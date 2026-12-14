@@ -50,6 +50,12 @@ const MAGNET_TIME := 9.0
 const X2_TIME := 10.0
 const MAGNET_RADIUS := 210.0
 
+# ------------------------------------------------------- rewarded boosts ----
+const BOOST_TIME := 4.0            # rocket start (rewarded ad) duration
+const BOOST_SPEED_MULT := 2.6
+const RESULT_MULTS := [2, 3, 5, 3, 2]   # needle segments on the results card
+const NEEDLE_SPEED := 1.35         # full sweeps per second (left->right->left = 2)
+
 # ------------------------------------------------------------------ tiers ---
 ## 10 plane tiers. price = cost to buy this tier (tier 1 is free/default).
 const TIERS := [
@@ -82,6 +88,12 @@ const UPGRADE_TRACKS := [
 	{"key": "wings",  "name": "WINGS",     "desc": "+7% LIFT",   "per": 0.07, "icon": "W"},
 	{"key": "tank",   "name": "FUEL TANK", "desc": "+10% FUEL",  "per": 0.10, "icon": "F"},
 ]
+## Upgrade levels at which the plane visibly changes (see plane.gd _draw).
+const LOOKS := {
+	"engine": {4: "3 BLADES", 6: "AFTERBURNER", 8: "4 BLADES", 10: "GOLD TWIN ENGINE"},
+	"wings":  {5: "TOP WING", 10: "GOLD WINGS"},
+	"tank":   {3: "DROP TANK", 7: "TWIN TANKS", 11: "GOLD TANKS"},
+}
 const UPGRADE_BASE_COST := 60.0
 const UPGRADE_COST_GROWTH := 1.40
 
@@ -92,14 +104,14 @@ const THEMES := [
 		"sky_top": Color(0.30, 0.62, 0.92), "sky_bottom": Color(0.78, 0.93, 1.00),
 		"hill_far": Color(0.55, 0.78, 0.62), "hill_near": Color(0.33, 0.62, 0.40),
 		"ground": Color(0.30, 0.58, 0.33), "ground_dark": Color(0.20, 0.42, 0.24),
-		"kinds": ["bird", "balloon"],
+		"kinds": ["bird", "balloon", "cow"],
 	},
 	{
 		"name": "DESERT", "night": false,
 		"sky_top": Color(0.96, 0.72, 0.42), "sky_bottom": Color(1.00, 0.93, 0.76),
 		"hill_far": Color(0.85, 0.66, 0.42), "hill_near": Color(0.74, 0.53, 0.30),
 		"ground": Color(0.80, 0.60, 0.35), "ground_dark": Color(0.60, 0.42, 0.22),
-		"kinds": ["bird", "drone", "balloon"],
+		"kinds": ["bird", "drone", "balloon", "slipper"],
 	},
 	{
 		"name": "OCEAN", "night": false,
@@ -113,14 +125,14 @@ const THEMES := [
 		"sky_top": Color(0.40, 0.50, 0.70), "sky_bottom": Color(0.82, 0.88, 0.96),
 		"hill_far": Color(0.38, 0.44, 0.58), "hill_near": Color(0.24, 0.29, 0.40),
 		"ground": Color(0.30, 0.34, 0.43), "ground_dark": Color(0.19, 0.22, 0.30),
-		"kinds": ["bird", "storm", "drone"],
+		"kinds": ["bird", "storm", "drone", "cow"],
 	},
 	{
 		"name": "NIGHT CITY", "night": true,
 		"sky_top": Color(0.04, 0.06, 0.14), "sky_bottom": Color(0.14, 0.20, 0.36),
 		"hill_far": Color(0.10, 0.14, 0.26), "hill_near": Color(0.05, 0.08, 0.16),
 		"ground": Color(0.08, 0.11, 0.19), "ground_dark": Color(0.04, 0.06, 0.11),
-		"kinds": ["ufo", "drone", "bird"],
+		"kinds": ["ufo", "drone", "bird", "slipper"],
 	},
 	{
 		"name": "STRATOSPHERE", "night": true,
@@ -139,6 +151,8 @@ const OBSTACLES := {
 	"ufo":     {"r": 34.0, "speed": -95.0,  "label": "UFO"},
 	"storm":   {"r": 58.0, "speed": -30.0,  "label": "STORM"},
 	"meteor":  {"r": 30.0, "speed": -150.0, "label": "METEOR"},
+	"slipper": {"r": 22.0, "speed": -330.0, "label": "SLIPPER"},
+	"cow":     {"r": 34.0, "speed": -40.0,  "label": "COW"},
 }
 
 

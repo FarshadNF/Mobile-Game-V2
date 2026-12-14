@@ -43,7 +43,12 @@ var results: Control
 var res_title: Label
 var res_body: Label
 var res_coins: Label
+var res_quip: Label
 var revive_btn: Button
+var mult_btn: Button
+var mult_bar: Control
+var mult_needle: ColorRect
+var boost_btn: Button
 var pause_menu: Control
 
 # --------------------------------------------------------------- state -----
@@ -74,6 +79,30 @@ var x2_t := 0.0
 var elapsed := 0.0
 var revives := 0
 var _last_dist_text := ""
+
+# results / rewarded flow
+var run_total := 0
+var banked := false
+var _needle_t := 0.0
+var _needle_on := false
+var _needle_mult := 2
+var _leaving := false
+var _ad_busy := false
+
+const QUIPS := {
+	"bird": ["The pigeon won. Again.", "Bird strike! The bird is fine, thanks for asking.",
+		"That bird has 40 friends. They saw everything."],
+	"balloon": ["You popped a kid's birthday. Rude.", "Pop goes the plane."],
+	"drone": ["Your pizza delivery has been cancelled.", "The drone files a complaint."],
+	"ufo": ["Abducted. Results will be beamed shortly.", "They only wanted directions."],
+	"storm": ["You ate a cloud. The cloud ate back.", "Weather: 1  ·  You: 0"],
+	"meteor": ["Space rock says hi.", "Dinosaurs know how this feels."],
+	"slipper": ["Mom's slipper never misses.", "You dodged homework. Not the slipper.",
+		"Should have cleaned your room."],
+	"cow": ["Holy cow. Literally.", "Moo-ve out of the way next time."],
+	"ground": ["That's not the runway. That's the ground.", "Gravity: still undefeated.",
+		"Landing gear? Never heard of her.", "Technically, you did land."],
+}
 
 
 func _ready() -> void:
@@ -134,6 +163,8 @@ func _build_plane() -> void:
 		GameState.plane_color(), GameState.plane_accent(), GameState.plane_is_jet(),
 		play_top, play_bottom
 	)
+	plane.set_parts(GameState.upgrade_level("wings"), GameState.upgrade_level("engine"),
+		GameState.upgrade_level("tank"))
 	plane.position = Vector2(186.0, ground_y - 84.0)
 	world.add_child(plane)
 	plane.crashed.connect(_on_plane_crashed)
@@ -179,7 +210,7 @@ func _next_stage() -> void:
 # ================================================================= input ====
 
 func _unhandled_input(event: InputEvent) -> void:
-	if state == State.ENDED or state == State.LANDING:
+	if state == State.ENDED or state == State.LANDING or _ad_busy:
 		return
 	var pressed := false
 	var released := false
@@ -202,6 +233,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			charging = true
 			charge = 0.0
 			charge_wrap.visible = true
+			boost_btn.visible = false
 			hint_lbl.text = "RELEASE TO LAUNCH"
 		elif state == State.CHARGING:
 			charging = true
@@ -220,6 +252,7 @@ func _launch() -> void:
 	plane.launch(charge)
 	state = State.FLYING
 	charge_wrap.visible = false
+	boost_btn.visible = false
 	hint_lbl.text = "HOLD TO CLIMB  ·  RELEASE TO DIVE"
 	Audio.play("launch", 1.0 + charge * 0.15, -3.0)
 	Juice.haptic(24)
@@ -241,6 +274,9 @@ func _process(delta: float) -> void:
 		_tick_combo(delta)
 		_spawn_until(plane.position.x + view.x + 520.0)
 		_despawn_behind()
+
+	if _needle_on:
+		_tick_needle(delta)
 
 	_update_camera()
 	backdrop.update_scroll(cam.position.x, delta)
@@ -310,6 +346,10 @@ func _spawn_obstacles(x: float) -> void:
 		if kname == "meteor":
 			y = play_top + randf_range(0.0, 140.0)
 			ox += 260.0
+		elif kname == "slipper":
+			# thrown from far ahead, arcs down through the flight band
+			y = randf_range(play_top + 120.0, (play_top + play_bottom) * 0.5)
+			ox += 520.0
 		_add_obstacle(kname, Vector2(ox, y))
 
 
@@ -317,7 +357,7 @@ func _spawn_gate(x: float, kinds: Array) -> void:
 	# meteors fall and balloons rise, so neither makes a stable gate
 	var pool: Array = []
 	for k in kinds:
-		if str(k) != "meteor" and str(k) != "balloon":
+		if str(k) != "meteor" and str(k) != "balloon" and str(k) != "slipper":
 			pool.append(k)
 	if pool.is_empty():
 		pool = ["bird"]
@@ -424,6 +464,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var px := plane.position
+	_update_mood(px)
 
 	# --- hazards -------------------------------------------------------
 	for ob in obstacles:
@@ -469,6 +510,21 @@ func _physics_process(delta: float) -> void:
 		runway.setup(runway_x, ground_y, ConfigBalance.RUNWAY_LEN)
 
 
+func _update_mood(px: Vector2) -> void:
+	var m := "normal"
+	if plane.fuel < plane.fuel_cap * ConfigBalance.FUEL_WARN:
+		m = "scared"
+	else:
+		for ob in obstacles:
+			if not is_instance_valid(ob):
+				continue
+			var dx: float = ob.position.x - px.x
+			if dx > -10.0 and dx < 200.0 and absf(ob.position.y - px.y) < ob.hit_radius + 70.0:
+				m = "scared"
+				break
+	plane.set_ambient(m)
+
+
 func _take_hit(ob: Node2D) -> bool:
 	## returns true if the run ended
 	if plane.invuln_time > 0.0:
@@ -488,7 +544,7 @@ func _take_hit(ob: Node2D) -> bool:
 
 func _obstacle_label(ob: Node2D) -> String:
 	var k: int = ob.get("kind")
-	var names := ["BIRD", "BALLOON", "DRONE", "UFO", "STORM", "METEOR"]
+	var names := ["BIRD", "BALLOON", "DRONE", "UFO", "STORM", "METEOR", "SLIPPER", "COW"]
 	if k >= 0 and k < names.size():
 		return names[k]
 	return "HAZARD"
@@ -507,11 +563,13 @@ func _collect(pk: Node2D) -> void:
 			Audio.play_coin(combo)
 			Juice.burst(pk.position, Color(1.0, 0.88, 0.3), 5, 120.0)
 			if combo % ConfigBalance.COMBO_STEP == 0:
+				plane.react("happy", 0.9)
 				Juice.float_text(pk.position, "x%d" % mult, UIKit.GOLD, 34)
 				Audio.play("combo", 1.0 + 0.05 * float(mult), -8.0)
 				Juice.haptic(12)
 			GameState.report_stat("coins", gain)
 		Pickup.FUEL:
+			plane.react("wow", 0.7)
 			plane.add_fuel(ConfigBalance.FUEL_PICKUP)
 			Audio.play("powerup", 1.15, -4.0)
 			Juice.float_text(pk.position, "+FUEL", UIKit.GREEN, 30)
@@ -543,6 +601,7 @@ func _coin_mult() -> int:
 
 func _near_miss(ob: Node2D) -> void:
 	near_misses += 1
+	plane.react("happy", 0.8)
 	var gain := ConfigBalance.NEAR_MISS_BONUS
 	coins_run += gain
 	GameState.report_stat("near", 1)
@@ -573,7 +632,9 @@ func _land() -> void:
 		UIKit.GREEN, 34)
 	Juice.haptic(35)
 	plane.fuel = plane.fuel_cap
-	_banner("LANDED  +$%d" % bonus, UIKit.GREEN)
+	var words := ["BUTTER!", "SMOOTH!", "NAILED IT!", "CAPTAIN MATERIAL!"] if soft \
+		else ["WE'RE DOWN!", "BUMPY... BUT ALIVE", "PASSENGERS SCREAMED"]
+	_banner("%s  +$%d" % [words[randi() % words.size()], bonus], UIKit.GREEN)
 
 	await get_tree().create_timer(1.05).timeout
 	if not is_inside_tree() or state != State.LANDING:
@@ -597,41 +658,34 @@ func _crash(reason: String) -> void:
 	_show_results(reason)
 
 
-func _show_results(reason: String) -> void:
-	var distance_m := (plane.position.x - run_start_x) / ConfigBalance.PX_PER_METER
-	var dist_coins := int(distance_m * ConfigBalance.DIST_COIN_RATE)
-	var total := coins_run + dist_coins
+func _quip_for(reason: String) -> String:
+	var key := "ground"
+	if reason.begins_with("HIT "):
+		key = reason.substr(4).to_lower()
+	var pool: Array = QUIPS.get(key, QUIPS["ground"])
+	return str(pool[randi() % pool.size()])
 
-	GameState.total_runs += 1
-	GameState.add_coins(total)
-	if distance_m > GameState.best_distance:
-		GameState.best_distance = distance_m
-	GameState.best_combo = maxi(GameState.best_combo, max_combo)
-	GameState.report_stat("distance", int(distance_m))
-	GameState.report_stat("combo", max_combo)
-	GameState.report_stat("run", 1)
-	GameState.report_stat("coins", 0)
-	GameState.save_game()
-	Monetization.note_run_finished()
+
+func _run_distance_m() -> float:
+	return maxf(0.0, (plane.position.x - run_start_x) / ConfigBalance.PX_PER_METER)
+
+
+func _show_results(reason: String) -> void:
+	# Nothing is banked yet: the player may still revive (run continues) or
+	# multiply the payout. Coins are banked exactly once, in _bank().
+	var distance_m := _run_distance_m()
+	var dist_coins := int(distance_m * ConfigBalance.DIST_COIN_RATE)
+	run_total = coins_run + dist_coins
 
 	res_title.text = reason
 	res_title.add_theme_color_override("font_color", UIKit.CORAL)
+	res_quip.text = "\"%s\"" % _quip_for(reason)
 	res_body.text = "%d m  ·  STAGE %d  ·  BEST %d m" % [
 		int(distance_m), stage, int(maxf(GameState.best_distance, distance_m))
 	]
-	res_coins.text = "COINS  +$%d\ncollected $%d  +  distance $%d" % [total, coins_run, dist_coins]
+	res_coins.text = "+$%d\ncollected $%d  +  distance $%d" % [run_total, coins_run, dist_coins]
 
-	var cost := _revive_cost()
-	if revives >= 2:
-		revive_btn.visible = false
-	else:
-		revive_btn.visible = true
-		if Monetization.can_show_rewarded():
-			revive_btn.text = "REVIVE  (WATCH AD)"
-			revive_btn.disabled = false
-		else:
-			revive_btn.text = "REVIVE  $%d" % cost
-			revive_btn.disabled = GameState.coins < cost
+	_refresh_result_buttons()
 
 	results.visible = true
 	results.modulate.a = 0.0
@@ -639,28 +693,63 @@ func _show_results(reason: String) -> void:
 	tw.tween_property(results, "modulate:a", 1.0, 0.22)
 
 
+func _refresh_result_buttons() -> void:
+	var ads := Monetization.can_show_rewarded()
+
+	# revive: first one is free with an ad, after that it costs coins
+	if banked or revives >= 2:
+		revive_btn.visible = false
+	else:
+		revive_btn.visible = true
+		if revives == 0 and ads:
+			revive_btn.text = "REVIVE  ·  FREE (AD)"
+			revive_btn.disabled = false
+		else:
+			var cost := _revive_cost()
+			revive_btn.text = "REVIVE  $%d" % cost
+			revive_btn.disabled = GameState.coins < cost
+
+	# payout multiplier
+	var show_mult := ads and not banked and run_total > 0
+	mult_bar.visible = show_mult
+	mult_btn.visible = show_mult
+	_needle_on = show_mult
+	if show_mult:
+		mult_btn.disabled = false
+		_update_mult_text()
+
+
 func _revive_cost() -> int:
-	return 50 * (revives + 1)
+	return 50 * (revives + 1) + 25 * stage
 
 
 func _on_revive_pressed() -> void:
-	if state != State.ENDED:
+	if state != State.ENDED or banked or _ad_busy:
 		return
-	if Monetization.can_show_rewarded():
-		Monetization.show_rewarded("revive")
-		await Monetization.rewarded_finished
-		# fall through: the no-op implementation emits false, so charge coins
-	if GameState.coins >= _revive_cost() and not Monetization.can_show_rewarded():
-		GameState.spend(_revive_cost())
-	_do_revive()
+	if revives == 0 and Monetization.can_show_rewarded():
+		_ad_busy = true
+		_needle_on = false
+		var ok: bool = await Monetization.rewarded("revive")
+		_ad_busy = false
+		if not is_inside_tree():
+			return
+		if ok:
+			_do_revive()
+		else:
+			_refresh_result_buttons()
+		return
+	if GameState.spend(_revive_cost()):
+		_do_revive()
 
 
 func _do_revive() -> void:
 	revives += 1
 	results.visible = false
+	_needle_on = false
 	state = State.FLYING
 	plane.position.y = play_bottom - 280.0
 	plane.launch(0.35)
+	plane.react("wow", 1.2)
 	plane.grant_invuln(2.0)
 	plane.add_fuel(plane.fuel_cap)
 	# clear the road ahead so the revive is not instantly wasted
@@ -672,6 +761,94 @@ func _do_revive() -> void:
 	Juice.flash(Color(0.4, 1.0, 0.6), 0.25, 0.4)
 	_banner("BACK IN THE SKY", UIKit.GREEN)
 	plane.grant_shield(2.5)
+
+
+# ------------------------------------------------------ payout multiplier ---
+
+func _tick_needle(delta: float) -> void:
+	_needle_t += delta * ConfigBalance.NEEDLE_SPEED
+	var pos := pingpong(_needle_t, 1.0)
+	var w := mult_bar.size.x
+	mult_needle.position.x = pos * (w - mult_needle.size.x)
+	var segs: Array = ConfigBalance.RESULT_MULTS
+	var idx := clampi(int(pos * float(segs.size())), 0, segs.size() - 1)
+	var m := int(segs[idx])
+	if m != _needle_mult:
+		_needle_mult = m
+		_update_mult_text()
+
+
+func _update_mult_text() -> void:
+	mult_btn.text = "CLAIM x%d  ·  $%d  (AD)" % [_needle_mult, run_total * _needle_mult]
+
+
+func _on_mult_pressed() -> void:
+	if banked or _ad_busy or state != State.ENDED:
+		return
+	_needle_on = false
+	var m := _needle_mult
+	mult_btn.disabled = true
+	_ad_busy = true
+	var ok: bool = await Monetization.rewarded("results_x")
+	_ad_busy = false
+	if not is_inside_tree():
+		return
+	if ok:
+		_bank(m)
+	else:
+		_refresh_result_buttons()
+
+
+## Pays out the run exactly once. mult = 1 for a plain collect.
+func _bank(mult: int) -> void:
+	if banked:
+		return
+	banked = true
+	_needle_on = false
+	var distance_m := _run_distance_m()
+	var total := run_total * maxi(mult, 1)
+
+	GameState.total_runs += 1
+	GameState.add_coins(total)
+	if distance_m > GameState.best_distance:
+		GameState.best_distance = distance_m
+	GameState.best_combo = maxi(GameState.best_combo, max_combo)
+	GameState.report_stat("distance", int(distance_m))
+	GameState.report_stat("combo", max_combo)
+	GameState.report_stat("run", 1)
+	GameState.save_game()
+
+	if mult > 1:
+		res_coins.text = "+$%d\nx%d BONUS!" % [total, mult]
+		Audio.play("combo", 1.2, -2.0)
+		Juice.haptic(30)
+		res_coins.pivot_offset = res_coins.size * 0.5
+		res_coins.scale = Vector2(1.35, 1.35)
+		var tw := create_tween()
+		tw.tween_property(res_coins, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_refresh_result_buttons()
+
+
+# ------------------------------------------------------------ rocket start ---
+
+func _on_boost_pressed() -> void:
+	if state != State.READY or _ad_busy:
+		return
+	boost_btn.visible = false
+	_ad_busy = true
+	var ok: bool = await Monetization.rewarded("head_start")
+	_ad_busy = false
+	if not is_inside_tree() or state != State.READY:
+		return
+	if not ok:
+		boost_btn.visible = Monetization.can_show_rewarded()
+		return
+	charge = 1.0
+	_launch()
+	plane.boost(ConfigBalance.BOOST_TIME)
+	magnet_t = ConfigBalance.BOOST_TIME + 1.0
+	Juice.shake(0.5)
+	_banner("ROCKET START!", UIKit.GOLD)
 
 
 func _on_plane_crashed(_reason: String) -> void:
@@ -802,6 +979,20 @@ func _build_hud() -> void:
 	charge_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cbg.add_child(charge_fill)
 
+	# rocket start (rewarded) ---------------------------------------------
+	boost_btn = UIKit.gold_button("ROCKET START  ·  FREE (AD)", 92, 28)
+	boost_btn.anchor_left = 0.5
+	boost_btn.anchor_right = 0.5
+	boost_btn.anchor_top = 1.0
+	boost_btn.anchor_bottom = 1.0
+	boost_btn.offset_left = -230
+	boost_btn.offset_right = 230
+	boost_btn.offset_top = -470
+	boost_btn.offset_bottom = -378
+	boost_btn.visible = Monetization.can_show_rewarded()
+	boost_btn.pressed.connect(_on_boost_pressed)
+	hud_root.add_child(boost_btn)
+
 	_build_results()
 	_build_pause_menu()
 
@@ -821,41 +1012,80 @@ func _build_results() -> void:
 	UIKit.fill_parent(center)
 
 	var panel := UIKit.card(28)
-	panel.custom_minimum_size = Vector2(600, 0)
+	panel.custom_minimum_size = Vector2(620, 0)
 	center.add_child(panel)
 
-	var vb := UIKit.vbox(14)
+	var vb := UIKit.vbox(12)
 	panel.add_child(vb)
 
 	res_title = UIKit.label("CRASHED", 54, UIKit.CORAL)
 	res_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(res_title)
 
-	res_body = UIKit.label("", 28, Color(1, 1, 1, 0.8))
+	res_quip = UIKit.label("", 24, Color(1, 1, 1, 0.62))
+	res_quip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	res_quip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(res_quip)
+
+	res_body = UIKit.label("", 26, Color(1, 1, 1, 0.8))
 	res_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(res_body)
 
-	res_coins = UIKit.label("", 28, UIKit.GOLD)
+	res_coins = UIKit.label("", 34, UIKit.GOLD)
 	res_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(res_coins)
 
-	vb.add_child(UIKit.hsep(8))
+	vb.add_child(UIKit.hsep(4))
 
-	revive_btn = UIKit.gold_button("REVIVE", 100, 32)
+	# payout multiplier: a needle sweeps over x2 x3 x5 x3 x2 -----------------
+	mult_bar = Control.new()
+	mult_bar.custom_minimum_size = Vector2(0, 52)
+	mult_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(mult_bar)
+	var segs := UIKit.hbox(4)
+	segs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mult_bar.add_child(segs)
+	UIKit.fill_parent(segs)
+	for m in ConfigBalance.RESULT_MULTS:
+		var seg := PanelContainer.new()
+		var col := UIKit.GREEN if int(m) == 2 else (UIKit.GOLD if int(m) == 3 else UIKit.CORAL)
+		seg.add_theme_stylebox_override("panel", UIKit.box(col.darkened(0.35), 10))
+		seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		segs.add_child(seg)
+		var l := UIKit.label("x%d" % int(m), 26, col.lightened(0.35))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		seg.add_child(l)
+	mult_needle = ColorRect.new()
+	mult_needle.color = Color(1, 1, 1, 0.95)
+	mult_needle.size = Vector2(8, 64)
+	mult_needle.position = Vector2(0, -6)
+	mult_needle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mult_bar.add_child(mult_needle)
+
+	mult_btn = UIKit.gold_button("CLAIM x2", 96, 30)
+	mult_btn.pressed.connect(_on_mult_pressed)
+	vb.add_child(mult_btn)
+
+	revive_btn = UIKit.gold_button("REVIVE", 92, 30)
 	revive_btn.pressed.connect(_on_revive_pressed)
 	vb.add_child(revive_btn)
 
-	var again := UIKit.primary_button("FLY AGAIN", 104, 34)
+	var again := UIKit.primary_button("FLY AGAIN", 100, 34)
 	again.pressed.connect(_retry)
 	vb.add_child(again)
 
-	var hangar := UIKit.button("HANGAR", 88, 28)
+	var row := UIKit.hbox(12)
+	vb.add_child(row)
+	var hangar := UIKit.button("HANGAR", 84, 28)
+	hangar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hangar.pressed.connect(_go_hangar)
-	vb.add_child(hangar)
-
-	var menu := UIKit.button("MENU", 80, 26)
+	row.add_child(hangar)
+	var menu := UIKit.button("MENU", 84, 28)
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu.pressed.connect(_go_menu)
-	vb.add_child(menu)
+	row.add_child(menu)
 
 
 func _build_pause_menu() -> void:
@@ -959,15 +1189,30 @@ func _notification(what: int) -> void:
 
 
 func _retry() -> void:
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_leave("")
 
 
 func _go_hangar() -> void:
-	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/hangar.tscn")
+	_leave("res://scenes/hangar.tscn")
 
 
 func _go_menu() -> void:
+	_leave("res://scenes/menu.tscn")
+
+
+## Leaving a finished run banks its coins (x1) and is the ONLY place an
+## interstitial may appear — never on the crash itself, never mid-reward.
+func _leave(scene: String) -> void:
+	if _leaving or _ad_busy:
+		return
+	_leaving = true
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	if state == State.ENDED:
+		_bank(1)
+		await Monetization.after_run()
+		if not is_inside_tree():
+			return
+	if scene == "":
+		get_tree().reload_current_scene()
+	else:
+		get_tree().change_scene_to_file(scene)

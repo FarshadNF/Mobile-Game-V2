@@ -8,8 +8,10 @@ const DRONE := 2
 const UFO := 3
 const STORM := 4
 const METEOR := 5
+const SLIPPER := 6   # mom's flying slipper: thrown in an arc, never misses (almost)
+const COW := 7       # a cow on party balloons. don't ask.
 
-const NAMES := ["bird", "balloon", "drone", "ufo", "storm", "meteor"]
+const NAMES := ["bird", "balloon", "drone", "ufo", "storm", "meteor", "slipper", "cow"]
 
 var kind: int = BIRD
 var hit_radius: float = 24.0
@@ -50,6 +52,10 @@ func setup(kind_name: String, pos: Vector2, tough: float = 1.0) -> void:
 			vel = Vector2(spd, 0.0)
 		METEOR:
 			vel = Vector2(spd, 250.0)
+		SLIPPER:
+			vel = Vector2(spd, -170.0)
+		COW:
+			vel = Vector2(spd, 0.0)
 	z_index = 20
 	queue_redraw()
 
@@ -77,6 +83,12 @@ func _physics_process(delta: float) -> void:
 				_flash = 1.0
 		METEOR:
 			rotation += delta * 5.0
+		SLIPPER:
+			vel.y += 300.0 * delta          # thrown arc
+			rotation += delta * 13.0
+		COW:
+			position.y = base_y + sin(t * 1.4) * 22.0
+			rotation = sin(t * 1.1) * 0.12
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 6.0)
 	queue_redraw()
@@ -98,6 +110,10 @@ func _draw() -> void:
 			_draw_storm()
 		METEOR:
 			_draw_meteor()
+		SLIPPER:
+			_draw_slipper()
+		COW:
+			_draw_cow()
 
 
 func _draw_bird() -> void:
@@ -108,8 +124,10 @@ func _draw_bird() -> void:
 
 	# wings: filled, flapping, outlined so they read against sky and ground
 	for s in [-1.0, 1.0]:
-		var tip := Vector2(30.0 * s, -4.0 - flap * 20.0 * s)
-		var mid := Vector2(16.0 * s, -2.0 - flap * 9.0 * s)
+		# clamp so the tip never dips below the trailing edge (self-intersecting
+		# polygons fail to triangulate)
+		var tip := Vector2(30.0 * s, minf(-4.0 - flap * 20.0 * s, 1.5))
+		var mid := Vector2(16.0 * s, minf(-2.0 - flap * 9.0 * s, 1.0))
 		var wing := PackedVector2Array([
 			Vector2(2.0 * s, -2), mid, tip, Vector2(26.0 * s, 6.0), Vector2(6.0 * s, 5),
 		])
@@ -240,3 +258,71 @@ func _draw_meteor() -> void:
 	draw_circle(Vector2(-3, -3), 15.0, Color(0.62, 0.34, 0.18))
 	draw_circle(Vector2(-6, -6), 9.0, Color(1.0, 0.60, 0.22))
 	draw_circle(Vector2(-7, -7), 5.0, Color(1.0, 0.90, 0.62))
+
+
+func _draw_slipper() -> void:
+	var ink := Color(0.13, 0.16, 0.24)
+	var sole := Color(0.25, 0.55, 0.95)
+	var strap := Color(1.0, 0.85, 0.25)
+	# motion streaks (drawn unrotated would be nicer, but spin sells the throw)
+	var pts := PackedVector2Array()
+	for i in 16:
+		var a := TAU * float(i) / 16.0
+		var rx := 24.0
+		var ry := 10.0 + (2.5 if cos(a) > 0.0 else 0.0)   # wider at the toe
+		pts.append(Vector2(cos(a) * rx, sin(a) * ry))
+	draw_colored_polygon(pts, sole)
+	var closed := pts.duplicate()
+	closed.append(pts[0])
+	draw_polyline(closed, ink, 2.6, true)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-12, -6), Vector2(-4, -6), Vector2(-6, 6), Vector2(-14, 6)]), sole.darkened(0.2))
+	# the V strap
+	draw_line(Vector2(10, 0), Vector2(0, -8), strap, 4.0, true)
+	draw_line(Vector2(10, 0), Vector2(0, 8), strap, 4.0, true)
+	draw_circle(Vector2(10, 0), 2.8, ink)
+
+
+func _draw_cow() -> void:
+	var ink := Color(0.13, 0.16, 0.24)
+	var white := Color(0.98, 0.98, 0.98)
+	var spot := Color(0.15, 0.15, 0.18)
+	var pink := Color(1.0, 0.70, 0.75)
+	# balloons on strings
+	var cols := [Color(1.0, 0.36, 0.40), Color(0.35, 0.75, 1.0), Color(1.0, 0.82, 0.25)]
+	for i in 3:
+		var bp := Vector2(-14.0 + float(i) * 14.0, -60.0 - float(i % 2) * 8.0 + sin(t * 2.0 + float(i)) * 2.0)
+		draw_line(Vector2(-4.0 + float(i) * 4.0, -14), bp + Vector2(0, 10), Color(1, 1, 1, 0.8), 1.5, true)
+		draw_circle(bp, 10.0, cols[i])
+		draw_arc(bp, 10.0, 0.0, TAU, 18, ink, 2.0, true)
+		draw_circle(bp + Vector2(-3, -3), 2.5, Color(1, 1, 1, 0.6))
+	# legs dangling
+	for lx in [-16.0, -6.0, 8.0, 18.0]:
+		var sw := sin(t * 3.0 + lx) * 3.0
+		draw_line(Vector2(lx, 8), Vector2(lx + sw, 24), ink, 4.0, true)
+	# body
+	var body := PackedVector2Array()
+	for i in 18:
+		var a := TAU * float(i) / 18.0
+		body.append(Vector2(cos(a) * 26.0, sin(a) * 15.0))
+	draw_colored_polygon(body, white)
+	draw_circle(Vector2(-8, -3), 6.0, spot)
+	draw_circle(Vector2(10, 5), 4.5, spot)
+	var bc := body.duplicate()
+	bc.append(body[0])
+	draw_polyline(bc, ink, 2.6, true)
+	# head (facing the player, i.e. left)
+	draw_circle(Vector2(-28, -6), 11.0, white)
+	draw_arc(Vector2(-28, -6), 11.0, 0.0, TAU, 20, ink, 2.4, true)
+	draw_circle(Vector2(-33, 0), 6.0, pink)
+	draw_circle(Vector2(-35, 0), 1.3, ink)
+	draw_circle(Vector2(-31, 0), 1.3, ink)
+	# surprised eyes
+	draw_circle(Vector2(-30, -10), 3.4, Color(1, 1, 1))
+	draw_arc(Vector2(-30, -10), 3.4, 0.0, TAU, 10, ink, 1.5, true)
+	draw_circle(Vector2(-31, -10), 1.6, ink)
+	# horns
+	draw_line(Vector2(-24, -15), Vector2(-20, -21), Color(0.95, 0.88, 0.7), 3.0, true)
+	draw_line(Vector2(-32, -16), Vector2(-34, -22), Color(0.95, 0.88, 0.7), 3.0, true)
+	# tail
+	draw_line(Vector2(25, -2), Vector2(33, -8 + sin(t * 5.0) * 3.0), ink, 2.0, true)

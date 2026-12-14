@@ -11,7 +11,7 @@ signal missions_changed()
 signal settings_changed()
 signal daily_changed()
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const SAVE_PATH := "user://skysave.json"
 
 # ---------------------------------------------------------------- profile ---
@@ -27,6 +27,10 @@ var total_runs: int = 0
 var total_landings: int = 0
 var total_coins: int = 0
 var best_combo: int = 0
+
+# -------------------------------------------------------------- purchases ---
+## Survives "reset progress": it was paid for.
+var no_ads: bool = false
 
 # --------------------------------------------------------------- missions ---
 ## Each entry: {"id": String, "target": int, "progress": int, "claimed": bool}
@@ -105,6 +109,16 @@ func buy_upgrade(track: String) -> bool:
 		return false
 	var cost := upgrade_cost(track)
 	if cost < 0 or not spend(cost):
+		return false
+	upgrades[track] = lvl + 1
+	save_game()
+	return true
+
+
+## Rewarded-ad upgrade: same as buy_upgrade but free.
+func grant_upgrade(track: String) -> bool:
+	var lvl := upgrade_level(track)
+	if lvl >= ConfigBalance.UPGRADE_MAX or not upgrades.has(track):
 		return false
 	upgrades[track] = lvl + 1
 	save_game()
@@ -319,6 +333,7 @@ func to_dict() -> Dictionary:
 		"mission_day": mission_day,
 		"daily_claim_day": daily_claim_day,
 		"settings": settings,
+		"no_ads": no_ads,
 	}
 
 
@@ -355,6 +370,7 @@ func load_game() -> void:
 	best_combo = maxi(0, int(d.get("best_combo", 0)))
 	mission_day = str(d.get("mission_day", ""))
 	daily_claim_day = str(d.get("daily_claim_day", ""))
+	no_ads = bool(d.get("no_ads", false))
 
 	var saved_up: Variant = d.get("upgrades", {})
 	if typeof(saved_up) == TYPE_DICTIONARY:

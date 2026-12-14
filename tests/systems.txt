@@ -24,14 +24,39 @@ ok    save/load coins   coins=4307
 ok    save/load tier
 ok    save/load stage
 ok    save/load upgrades
-FAIL  crash ends the run   state=2
-FAIL  results shown
+ok    crash ends the run   state=4
+ok    results shown
+ok    crash has a quip   "Technically, you did land."
+ok    nothing banked before choice
+ok    plane looks dizzy after crash
+ok    first revive is a free ad   REVIVE  ·  FREE (AD)
 ok    revive resumes flight   state=2
 ok    revive hides results
 ok    revive keeps collected coins
-ok    revive gives fuel   fuel=28.9
-ok    distance label updated   7 m
+ok    revive gives fuel   fuel=29.0
+ok    revive banks nothing   4307 vs 4307
+ok    second crash shows results
+ok    multiplier offered
+ok    second revive costs coins   REVIVE  $125
+ok    multiplier banks x3   got 24 expected 24
+ok    run counted once
+ok    bank is idempotent
+ok    multiplier hidden after claim
+ok    revive hidden after claim
+ok    mock ads in desktop debug
+ok    no interstitial right after a rewarded ad
+ok    no_ads purchase granted
+ok    no_ads survives progress reset
+ok    coin pack granted   coins=2500
+ok    free upgrade ready
+ok    free upgrade cooldown
+ok    rocket start offered on READY
+ok    rocket start launches   state=2
+ok    rocket start boosts
+ok    boost is fast   325 px
+ok    parts stored
+ok    distance label updated   63 m
 ok    fuel bar has width
 
-FAILURES: 2
-RESULT: FAIL
+FAILURES: 0
+RESULT: PASS

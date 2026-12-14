@@ -9,6 +9,7 @@ var name_lbl: Label
 var stats_lbl: Label
 var content: VBoxContainer
 var toast_lbl: Label
+var _ad_busy := false
 
 
 func _ready() -> void:
@@ -110,6 +111,8 @@ func _refresh() -> void:
 		GameState.plane_color(), GameState.plane_accent(), GameState.plane_is_jet(),
 		0.0, 10000.0
 	)
+	preview.set_parts(GameState.upgrade_level("wings"), GameState.upgrade_level("engine"),
+		GameState.upgrade_level("tank"))
 
 	for c in content.get_children():
 		c.queue_free()
@@ -118,6 +121,7 @@ func _refresh() -> void:
 	_build_upgrade_header()
 	for tr in ConfigBalance.UPGRADE_TRACKS:
 		_build_upgrade_row(tr)
+	_build_shop_card()
 	_build_career_card()
 
 
@@ -233,7 +237,11 @@ func _build_upgrade_row(tr: Dictionary) -> void:
 		pip.color = UIKit.CYAN if i < lvl else Color(1, 1, 1, 0.12)
 		pips.add_child(pip)
 
-	var desc := UIKit.label(str(tr["desc"]), 20, UIKit.MUTED)
+	var desc_text := str(tr["desc"])
+	var look := _next_look(key, lvl)
+	if look != "":
+		desc_text += "   ·   NEW LOOK " + look
+	var desc := UIKit.label(desc_text, 20, UIKit.MUTED)
 	info.add_child(desc)
 
 	var btn: Button
@@ -243,19 +251,47 @@ func _build_upgrade_row(tr: Dictionary) -> void:
 		btn.disabled = true
 	else:
 		var cost := GameState.upgrade_cost(key)
-		btn = UIKit.button("$%d" % cost, 80, 24)
-		btn.custom_minimum_size = Vector2(190, 80)
-		btn.disabled = GameState.coins < cost
-		btn.pressed.connect(_on_upgrade.bind(key))
+		if GameState.coins < cost and Monetization.free_upgrade_ready():
+			# can't afford it: offer it for an ad instead of a dead button
+			btn = UIKit.gold_button("FREE (AD)", 80, 22)
+			btn.custom_minimum_size = Vector2(190, 80)
+			btn.pressed.connect(_on_free_upgrade.bind(key))
+		else:
+			btn = UIKit.button("$%d" % cost, 80, 24)
+			btn.custom_minimum_size = Vector2(190, 80)
+			btn.disabled = GameState.coins < cost
+			btn.pressed.connect(_on_upgrade.bind(key))
 	row.add_child(btn)
+
+
+func _next_look(key: String, lvl: int) -> String:
+	var looks: Dictionary = ConfigBalance.LOOKS.get(key, {})
+	var best := 999
+	for at in looks:
+		if int(at) > lvl and int(at) < best:
+			best = int(at)
+	return "" if best == 999 else "Lv%d %s" % [best, str(looks[best])]
+
+
+func _celebrate(big: bool) -> void:
+	preview.react("wow" if big else "happy", 1.6)
+	preview.scale = Vector2(1.5, 1.5) * (1.35 if big else 1.15)
+	var tw := create_tween()
+	tw.tween_property(preview, "scale", Vector2(1.5, 1.5), 0.45 if big else 0.3) \
+		.set_trans(Tween.TRANS_ELASTIC if big else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if big:
+		Juice.flash(Color(1, 1, 1), 0.2, 0.5)
+		Juice.burst(preview.position, UIKit.GOLD, 40, 420.0)
+		Juice.burst(preview.position, UIKit.CYAN, 24, 300.0)
+		Juice.haptic(40)
 
 
 func _on_buy_plane(next_tier: int) -> void:
 	if GameState.buy_next_tier():
 		Audio.play("upgrade", 1.0, -2.0)
-		Juice.flash(Color(1, 1, 1), 0.15, 0.25)
-		_toast("NEW AIRCRAFT UNLOCKED!")
 		_refresh()
+		_celebrate(true)
+		_toast("EVOLVED!  %s" % GameState.plane_name())
 	else:
 		Audio.play("click", 0.7, -6.0)
 		_toast("NOT ENOUGH COINS")
@@ -266,9 +302,76 @@ func _on_upgrade(key: String) -> void:
 		Audio.play("upgrade", 1.15, -4.0)
 		_toast("UPGRADED")
 		_refresh()
+		_celebrate(_just_hit_look(key))
 	else:
 		Audio.play("click", 0.7, -6.0)
 		_toast("NOT ENOUGH COINS")
+
+
+func _just_hit_look(key: String) -> bool:
+	var looks: Dictionary = ConfigBalance.LOOKS.get(key, {})
+	return looks.has(GameState.upgrade_level(key))
+
+
+func _on_free_upgrade(key: String) -> void:
+	if _ad_busy:
+		return
+	_ad_busy = true
+	var ok: bool = await Monetization.rewarded("free_upgrade")
+	_ad_busy = false
+	if not is_inside_tree():
+		return
+	if ok and GameState.grant_upgrade(key):
+		Monetization.mark_free_upgrade()
+		Audio.play("upgrade", 1.15, -4.0)
+		_toast("FREE UPGRADE!")
+		_refresh()
+		_celebrate(_just_hit_look(key))
+	else:
+		_toast("AD NOT AVAILABLE")
+
+
+func _build_shop_card() -> void:
+	if not Monetization.iap_available():
+		return
+	var card := UIKit.card(22)
+	content.add_child(card)
+	var vb := UIKit.vbox(10)
+	card.add_child(vb)
+	vb.add_child(UIKit.label("SHOP", 22, UIKit.MUTED))
+	var ids := ["starter_pack", "coins_small", "coins_medium", "coins_large"]
+	if not GameState.no_ads:
+		ids.push_front("no_ads")
+	else:
+		ids.erase("starter_pack")
+	for id in ids:
+		var p: Dictionary = Monetization.PRODUCTS[id]
+		var row := UIKit.hbox(10)
+		vb.add_child(row)
+		var txt := str(p["label"])
+		if int(p["coins"]) > 0:
+			txt += "   $%d" % int(p["coins"])
+		if bool(p["no_ads"]) and id != "no_ads":
+			txt += " + NO ADS"
+		var l := UIKit.label(txt, 24, UIKit.TEXT)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var b := UIKit.gold_button("BUY", 72, 24)
+		b.custom_minimum_size = Vector2(150, 72)
+		b.pressed.connect(_on_purchase.bind(id))
+		row.add_child(b)
+
+
+func _on_purchase(id: String) -> void:
+	Monetization.purchase(id)
+	var res: Array = await Monetization.purchase_finished
+	if not is_inside_tree():
+		return
+	if bool(res[1]):
+		Audio.play("upgrade", 1.0, -2.0)
+		_toast("THANK YOU!")
+		_refresh()
+		_celebrate(false)
 
 
 func _toast(text: String) -> void:

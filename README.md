@@ -18,13 +18,16 @@ Godot 4.7  →  Import  →  F:\Mobile Game V2\project.godot  →  F5
 
 ## تست‌های خودکار
 
-دو هارنس تست داخل پروژه هست که بدون باز کردن ادیتور اجرا می‌شوند (فیزیک، دوربین، فرود، اقتصاد، موانع):
+چند هارنس تست داخل پروژه هست که بدون باز کردن ادیتور اجرا می‌شوند (فیزیک، دوربین، فرود، اقتصاد، موانع):
 
 ```bash
 # ۱) تست‌های گیم‌پلی (نتیجه در tests/result.txt نوشته می‌شود)
 godot --headless --path . res://tests/run_test.tscn
 
-# ۲) اسکرین‌شات گرفتن از صحنه‌ها (برای بازبینی ظاهر)
+# ۲) گالری ظاهر: تکامل هواپیما، حالت‌های چهره، موانع جدید → tests/shots/gallery_*.png
+godot --path . res://tests/gallery.tscn
+
+# ۳) اسکرین‌شات گرفتن از صحنه‌ها (برای بازبینی ظاهر)
 godot --path . res://tests/shot.tscn -- menu res://tests/shots/menu.png "" 720 1280
 godot --path . res://tests/shot.tscn -- main res://tests/shots/showcase.png showcase 1080 1920
 ```
@@ -53,7 +56,7 @@ scripts/
     game_state.gd       ذخیره/بازیابی پیشرفت، اقتصاد، مأموریت‌ها
     audio.gd            پول صدا + موسیقی لوپ
     juice.gd            لرزش دوربین، فلاش، پاپ‌آپ اعداد
-    monetization.gd     نقطه‌ی اتصال تبلیغات/IAP (فعلاً no-op)
+    monetization.gd     تبلیغات/IAP برای گوگل‌پلی، بازار و مایکت (حالت تست داخلی) — docs/08
 assets/
   audio/*.wav      افکت‌ها و موسیقی (تولیدشده)
   icon/            آیکون ۵۱۲/۱۹۲/۱۴۴ + آیکون adaptive + featue graphic
@@ -61,6 +64,7 @@ tools/
   gen_assets.py    تولید مجدد صداها
   build_android.sh اسکریپت خروجی APK/AAB/Windows
 docs/              مستندات طراحی (فارسی) + راهنمای انتشار اندروید
+                   ★ 07_Strategy_FA.md = مسیر بازی · 08_Monetization_FA.md = تبلیغ و خرید
 build/             خروجی بیلد و اسکرین‌شات‌های استور (git-ignored)
 ```
 

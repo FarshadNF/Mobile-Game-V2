@@ -1,0 +1,74 @@
+# راهنمای درآمدزایی — تبلیغات و خرید درون‌برنامه‌ای
+
+> همه‌ی منطق در `scripts/autoload/monetization.gd` است. بقیه‌ی بازی فقط با همین فایل حرف می‌زند.
+
+## ۱) سه حالت کار
+
+| حالت | کِی فعال است | چه اتفاقی می‌افتد |
+|---|---|---|
+| **MOCK** | ادیتور یا بیلد debug دسکتاپ، یا هر بیلد با تگ `mockads` (پریست «Android APK (test)») | یک صفحه‌ی «TEST AD» حدود ۱٫۶ ثانیه نمایش داده می‌شود و جایزه داده می‌شود. خرید هم همیشه موفق است. |
+| **NONE** | بیلد release بدون آداپتر واقعی | دکمه‌های تبلیغ پنهان می‌شوند. ریوایو با سکه است و فروشگاه نمایش داده نمی‌شود. |
+| **REAL** | وقتی آداپتر SDK در `_install_adapters()` نصب شده باشد | تبلیغ و پرداخت واقعی |
+
+## ۲) فروشگاه با feature tag مشخص می‌شود
+
+| پریست خروجی | تگ | تبلیغات | پرداخت |
+|---|---|---|---|
+| Android AAB (Play Store) | `gplay` | AdMob | Google Play Billing |
+| Android APK (Cafe Bazaar) | `bazaar` | عدیوری یا تپسل | Poolakey |
+| Android APK (Myket) | `myket` | عدیوری یا تپسل | Myket IAB |
+| Android APK (test) | `mockads` | تبلیغ آزمایشی | خرید آزمایشی |
+
+## ۳) جایگاه‌های تبلیغ (placement)
+
+| شناسه | کجا | جایزه |
+|---|---|---|
+| `results_x` | صفحه‌ی پایان، عقربه‌ی ×۲/×۳/×۵ | سکه‌ی پرواز × عدد عقربه |
+| `revive` | صفحه‌ی پایان (فقط ریوایو اول) | ادامه‌ی پرواز با سوخت پر و سپر |
+| `head_start` | قبل از پرتاب | پرتاب موشکی: ۴ ثانیه سرعت ×۲٫۶، شکست‌ناپذیر و آهنربا |
+| `free_upgrade` | آشیانه، وقتی سکه کافی نیست | یک سطح ارتقای رایگان (هر ۳ دقیقه یک بار) |
+
+## ۴) قانون‌های ضدآزار (در کد اعمال شده‌اند)
+- در ۴ پرواز اول عمر بازیکن هیچ interstitial نمایش داده نمی‌شود.
+- حداکثر یک interstitial در هر ۳ پرواز، با فاصله‌ی حداقل ۱۵۰ ثانیه.
+- تا ۹۰ ثانیه بعد از یک تبلیغ جایزه‌دار هیچ interstitial نمایش داده نمی‌شود.
+- interstitial فقط **موقع خروج از صفحه‌ی نتایج** نمایش داده می‌شود؛ نه لحظه‌ی سقوط و نه وسط گرفتن جایزه.
+- خرید «حذف تبلیغات» یا «بسته‌ی شروع» interstitial را کامل حذف می‌کند و با «ریست پیشرفت» هم پاک نمی‌شود.
+- سکه‌ی هر پرواز **دقیقاً یک بار** واریز می‌شود (`_bank`). این باگ قبلی هم رفع شد که ریوایو با سکه باعث می‌شد سکه‌ها دو بار حساب شوند.
+
+## ۵) محصولات (شناسه‌ها باید در کنسول فروشگاه دقیقاً همین باشند)
+
+| شناسه | نوع | محتوا |
+|---|---|---|
+| `no_ads` | غیرمصرفی | حذف تبلیغات |
+| `starter_pack` | غیرمصرفی | حذف تبلیغات + ۵۰۰۰ سکه |
+| `coins_small` | مصرفی | ۲۵۰۰ سکه |
+| `coins_medium` | مصرفی | ۸۰۰۰ سکه |
+| `coins_large` | مصرفی | ۲۵۰۰۰ سکه |
+
+## ۶) نوشتن آداپتر واقعی (فاز ۳)
+
+آداپتر تبلیغ یک `RefCounted` یا `Node` است که این‌ها را دارد:
+```gdscript
+signal rewarded_done(success: bool)
+signal interstitial_done()
+func is_rewarded_ready() -> bool
+func show_rewarded(placement: String) -> void
+func is_interstitial_ready() -> bool
+func show_interstitial() -> void
+```
+آداپتر پرداخت:
+```gdscript
+signal purchase_done(product_id: String, success: bool)
+func purchase(product_id: String) -> void
+```
+بعد در `_install_adapters()` بسته به `store` نمونه‌سازی می‌شود. وقتی کاربر وارد فروشگاه شد، برای برگرداندن «حذف تبلیغات»
+تابع `Monetization.restore(["no_ads"])` را صدا بزنید.
+
+### پلاگین‌های پیشنهادی
+- **گوگل‌پلی:** AdMob از Poing Studios (Asset Library؛ Godot 4.2+) و پلاگین رسمی GodotGooglePlayBilling
+- **بازار:** Poolakey Plugin (DexterFstone، Godot 4.5) و Adivery Plugin (DexterFstone)
+- **مایکت:** Myket Plugin (DexterFstone، Godot 4.5) و Adivery Plugin
+
+> همه‌ی این پلاگین‌ها به **Gradle build** نیاز دارند (`Project > Install Android Build Template`). در پریست‌های اندروید این گزینه از قبل روشن است.
+> پرداخت هر فروشگاه را فقط در پریست همان فروشگاه فعال کنید.
