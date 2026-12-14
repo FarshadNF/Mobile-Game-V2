@@ -1,0 +1,37 @@
+ok    add_coins   coins=5000
+ok    spend ok
+ok    spend deducts   coins=4000
+ok    spend refuses overdraft
+ok    coins unchanged after refusal
+ok    tier 2 price > 0   price=250
+ok    buy tier 2
+ok    tier advanced   tier=2
+ok    speed improved   250 -> 272
+ok    tier cost charged   coins=3750
+ok    upgrade cost > 0   cost=78
+ok    buy engine upgrade
+ok    upgrade level up
+ok    upgrade cost grows
+ok    missions progressed   claimable=2
+ok    mission reward paid   +500
+ok    coins increased by reward
+ok    double claim blocked
+ok    daily available
+ok    daily paid   +135
+ok    daily not repeatable
+ok    daily claim blocked
+ok    save/load coins   coins=4307
+ok    save/load tier
+ok    save/load stage
+ok    save/load upgrades
+FAIL  crash ends the run   state=2
+FAIL  results shown
+ok    revive resumes flight   state=2
+ok    revive hides results
+ok    revive keeps collected coins
+ok    revive gives fuel   fuel=28.9
+ok    distance label updated   7 m
+ok    fuel bar has width
+
+FAILURES: 2
+RESULT: FAIL
