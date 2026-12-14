@@ -20,8 +20,10 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/shots"))
 	GameState.reset_progress()
 	GameState.coins = 4321
-	GameState.level = 3
-	GameState.tier = 4
+	GameState.level = 5
+	GameState.tier = 7
+	GameState.win_streak = 3
+	GameState.star_chest = 11
 	GameState.total_runs = 6
 	GameState.upgrades = {"squad": 3, "power": 2, "income": 1}
 	if what == "all" or what == "menu":
@@ -30,6 +32,10 @@ func _ready() -> void:
 		await _scene("hangar", "hangar")
 	if what == "all" or what == "game":
 		await _game()
+	if what == "all" or what == "themes":
+		await _themes()
+	if what == "all" or what == "cast":
+		await _cast()
 	get_tree().quit()
 
 
@@ -94,18 +100,12 @@ func _game() -> void:
 		frames += 1
 		sim._bot(g)
 		await get_tree().process_frame
-		if not shots["gates"] and frames > 60 * 2:
-			for th in g.things.get_children():
-				if th is SquadGate and th.position.y > 520.0 and th.position.y < 640.0:
-					shots["gates"] = true
-					await _snap(sv, "game_gates")
-					break
-		if not shots["flock"]:
-			for th in g.things.get_children():
-				if th is PigeonFlock and th.position.y > 420.0 and th.position.y < 520.0:
-					shots["flock"] = true
-					await _snap(sv, "game_flock")
-					break
+		if frames == 60 * 12:
+			await _snap(sv, "game_gates")
+		if frames == 60 * 24:
+			await _snap(sv, "game_flock")
+		if frames == 60 * 36:
+			await _snap(sv, "game_mid")
 		if not shots["boss"] and g.state == g.State.BOSS and g.boss != null and g.boss._enter >= 1.0:
 			await _wait(60)
 			shots["boss"] = true
@@ -131,3 +131,71 @@ func _game() -> void:
 	await _snap(sv2, "game_lose")
 	sv2.queue_free()
 	sim.free()
+
+
+func _themes() -> void:
+	for i in ConfigBalance.THEMES.size():
+		var sv := _vp()
+		var sky := SquadSky.new()
+		sv.add_child(sky)
+		sky.setup(ConfigBalance.THEMES[i], Vector2(size))
+		sky.offset = 4.0 * SquadSky.ROW - 300.0       # a landmark row on screen
+		await _wait(12)
+		await _snap(sv, "theme%d" % i)
+		sv.queue_free()
+
+
+## Every enemy and boss on one screen each, for art review.
+func _cast() -> void:
+	var sv := _vp()
+	var sky := SquadSky.new()
+	sv.add_child(sky)
+	sky.setup(ConfigBalance.THEMES[0], Vector2(size))
+	var sq := Squad.new()
+	sq.position = Vector2(360, 1060)
+	sv.add_child(sq)
+	sq.setup(24, 6)
+	var kinds := [["crow", Vector2(130, 260)], ["kite", Vector2(360, 470)], ["bomber", Vector2(560, 200)],
+		["ufo", Vector2(170, 760)], ["storm", Vector2(520, 720)], ["chest", Vector2(580, 470)]]
+	for kd in kinds:
+		var e := SquadEnemy.new()
+		e.setup(str(kd[0]), 100.0, 5, Vector2(size), sq)
+		e.position = kd[1]
+		e.anchored = true
+		e.span = 300.0
+		sv.add_child(e)
+		e.set_process(false)
+		e.position = kd[1]
+		e._st = 1.0
+		e._state = 1
+		e.t = 1.0
+		e.queue_redraw()
+	var f := PigeonFlock.new()
+	f.setup(9, 10.0)
+	f.gun_interval = 1.0
+	f.position = Vector2(150, 520)
+	sv.add_child(f)
+	await _wait(8)
+	await _snap(sv, "cast_enemies")
+	sv.queue_free()
+	var sv2 := _vp()
+	var sky2 := SquadSky.new()
+	sv2.add_child(sky2)
+	sky2.setup(ConfigBalance.THEMES[4], Vector2(size))
+	var pos := [Vector2(190, 250), Vector2(540, 300), Vector2(190, 860), Vector2(540, 900)]
+	for i in 4:
+		var b := SquadBoss.new()
+		b.setup(SquadBoss.KINDS[i], 1000.0, 3, 720.0, null, 3)
+		b.position = pos[i]
+		b.scale = Vector2(0.75, 0.75)
+		b._enter = 1.0
+		if i % 2 == 1:
+			b._enter_phase2()
+		b.t = 1.0
+		sv2.add_child(b)
+		b.set_process(false)
+		b.position = pos[i]
+		b.queue_redraw()
+	await _wait(8)
+	await _snap(sv2, "cast_bosses")
+	sv2.queue_free()

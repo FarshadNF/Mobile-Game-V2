@@ -1,49 +1,105 @@
 class_name SquadBoss
 extends SquadThing
-## THE KING OF PIGEONS. Hovers at the top, sways, and drops eggs on the squad.
-## Huge HP bar; the squad's combined pie power takes it down.
+## End-of-level bosses, rotating by level. Each has 2 phases (the second
+## starts at 50% HP, 65% on MEGA levels) — intro, baseline attacks, escalation,
+## "it's ON!" (after Mike Stout's boss-battle beats).
+##   king   - KING OF PIGEONS: egg drops -> egg fans + summons pigeon guards
+##   mama   - MAMA: aimed slipper throws -> slipper storms + rolling-pin slams
+##   mother - UFO MOTHERSHIP: laser lanes -> SHIELD; shoot the 3 pods to break it
+##   storm  - STORM KING: lightning lanes -> hail + wind that drags your squad
 
-signal drop_egg(at: Vector2)
+signal drop(at: Vector2, kind: String, vx: float)
+signal lane(x: float, w: float, warn: float, kind: String, cost: int)
+signal shoot(from: Vector2, vel: Vector2, kind: String, cost: int)
+signal summon(kind: String, at: Vector2)
 signal defeated()
+signal phase_changed(phase: int)
+
+const KINDS := ["king", "mama", "mother", "storm"]
 
 var hp := 500.0
 var max_hp := 500.0
-var egg_interval := 1.6
-var eggs_per_drop := 2
+var level := 1
+var mega := false
+var phase := 1
 var target_y := 250.0
-var _egg_t := 1.2
+var view_w := 720.0
+var target: Node2D
+var lane_cost := 3
+var interval := 1.6
+var _atk_t := 1.4
+var _summon_t := 4.0
 var _enter := 0.0
 var _hurt := 0.0
-var view_w := 720.0
+var _throw := 0.0
+# mothership shield
+var shield := false
+var pods: Array = []          # [{a: angle, hp: float}]
+var _last_pod := -1
 
 
-func setup(p_hp: float, level: int, p_view_w: float) -> void:
-	kind = "boss"
-	hp = p_hp
-	max_hp = p_hp
+static func kind_for_level(lv: int) -> String:
+	return KINDS[(maxi(lv, 1) - 1) % KINDS.size()]
+
+
+func setup(p_kind: String, p_hp: float, p_level: int, p_view_w: float, p_target: Node2D, p_lane_cost: int) -> void:
+	kind = p_kind
+	level = p_level
+	mega = p_level % 5 == 0
+	hp = p_hp * (1.6 if mega else 1.0)
+	max_hp = hp
 	view_w = p_view_w
-	egg_interval = maxf(0.8, 2.0 - 0.06 * float(level))
-	eggs_per_drop = mini(1 + level / 3, 5)
+	target = p_target
+	lane_cost = p_lane_cost
+	interval = maxf(0.85, 1.9 - 0.05 * float(level))
 	z_index = 12
+	if mega:
+		scale = Vector2(1.15, 1.15)
 
 
 func extent() -> Vector2:
-	return Vector2(120, 80)
+	return Vector2(130, 90)
+
+
+func phase_threshold() -> float:
+	return 0.65 if mega else 0.5
 
 
 func hit_test(p: Vector2) -> bool:
 	if not alive:
 		return false
-	var lp := p - global_position
-	return absf(lp.x) < 130.0 and absf(lp.y) < 90.0
+	var lp := (p - global_position) / scale.x
+	_last_pod = -1
+	if shield:
+		for i in pods.size():
+			if float(pods[i]["hp"]) > 0.0 and lp.distance_to(_pod_pos(i)) < 30.0:
+				_last_pod = i
+				return true
+		return lp.length() < 150.0       # bounce off the shield
+	return absf(lp.x) < 140.0 and absf(lp.y) < 100.0
 
 
 func hit(dmg: float) -> bool:
 	if not alive:
 		return false
+	if shield:
+		if _last_pod >= 0:
+			pods[_last_pod]["hp"] = float(pods[_last_pod]["hp"]) - dmg
+			if float(pods[_last_pod]["hp"]) <= 0.0:
+				Audio.play("pop", 0.7, 0.0)
+				Juice.burst(global_position + _pod_pos(_last_pod) * scale.x, Color(0.5, 1.0, 0.8), 18, 300.0)
+				var any := false
+				for pd in pods:
+					any = any or float(pd["hp"]) > 0.0
+				if not any:
+					shield = false
+					Audio.play("boss", 1.3, -2.0)
+		return true
 	hp -= dmg
 	hit_flash = 1.0
 	_hurt = 0.4
+	if phase == 1 and hp <= max_hp * phase_threshold():
+		_enter_phase2()
 	if hp <= 0.0:
 		hp = 0.0
 		alive = false
@@ -51,9 +107,33 @@ func hit(dmg: float) -> bool:
 	return true
 
 
+func _enter_phase2() -> void:
+	phase = 2
+	interval *= 0.75
+	phase_changed.emit(2)
+	if kind == "mother":
+		shield = true
+		pods.clear()
+		for i in 3:
+			pods.append({"a": TAU * float(i) / 3.0, "hp": max_hp * 0.07})
+
+
+func wind() -> float:
+	## Storm King phase 2 drags the squad toward itself (px/s, signed).
+	if kind != "storm" or phase < 2 or not alive or target == null:
+		return 0.0
+	return clampf(position.x - target.position.x, -1.0, 1.0) * 150.0
+
+
+func _pod_pos(i: int) -> Vector2:
+	var a: float = float(pods[i]["a"]) + t * 1.2
+	return Vector2(cos(a) * 165.0, sin(a) * 70.0)
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	_hurt = maxf(0.0, _hurt - delta)
+	_throw = maxf(0.0, _throw - delta * 3.0)
 	if not alive:
 		rotation += delta * 4.0
 		scale = scale.move_toward(Vector2.ZERO, delta * 1.2)
@@ -62,21 +142,80 @@ func _process(delta: float) -> void:
 			queue_free()
 		return
 	_enter = minf(1.0, _enter + delta * 0.6)
-	position.y = lerpf(-200.0, target_y, ease(_enter, 0.4))
-	position.x = view_w * 0.5 + sin(t * 0.9) * (view_w * 0.30)
-	if _enter >= 1.0:
-		_egg_t -= delta
-		if _egg_t <= 0.0:
-			_egg_t = egg_interval
-			for i in eggs_per_drop:
-				drop_egg.emit(global_position + Vector2(randf_range(-110.0, 110.0), 70.0))
+	position.y = lerpf(-220.0, target_y, ease(_enter, 0.4))
+	var sway := 0.30 if kind != "mother" else 0.22
+	position.x = view_w * 0.5 + sin(t * (0.9 if phase == 1 else 1.3)) * (view_w * sway)
+	if _enter < 1.0:
+		return
+	_atk_t -= delta
+	if _atk_t <= 0.0:
+		_atk_t = interval
+		_attack()
+	if phase == 2 and kind == "king":
+		_summon_t -= delta
+		if _summon_t <= 0.0:
+			_summon_t = 5.0
+			summon.emit("guards", global_position + Vector2(0, 90))
 
+
+func _aim_x() -> float:
+	return target.position.x if target != null else view_w * 0.5
+
+
+func _attack() -> void:
+	var tx := _aim_x()
+	match kind:
+		"king":
+			var n := mini(1 + level / 3, 4) + (2 if phase == 2 else 0)
+			for i in n:
+				var spread := 0.0 if n == 1 else (float(i) / float(n - 1) - 0.5) * (240.0 if phase == 2 else 140.0)
+				drop.emit(global_position + Vector2(spread * 0.4, 70.0), "egg", spread * 0.5)
+		"mama":
+			_throw = 1.0
+			var n2 := 1 + mini(level / 4, 2) + (2 if phase == 2 else 0)
+			var hand := global_position + Vector2(110.0, 40.0)
+			for i in n2:
+				var off := 0.0 if n2 == 1 else (float(i) / float(n2 - 1) - 0.5) * 220.0
+				var travel := maxf(0.6, ((target.position.y if target else 1000.0) - hand.y) / 630.0)
+				drop.emit(hand, "slipper", (tx + off - hand.x) / travel)
+			if phase == 2 and randf() < 0.55:
+				lane.emit(clampf(tx + randf_range(-90.0, 90.0), 90.0, view_w - 90.0), 130.0, 0.9, "pin", lane_cost)
+		"mother":
+			var lanes := 1 if phase == 1 else 2
+			for i in lanes:
+				var x := tx if i == 0 else clampf(tx + (200.0 if randf() < 0.5 else -200.0), 80.0, view_w - 80.0)
+				lane.emit(x, 120.0, 1.0, "laser", lane_cost)
+			if phase == 1 and randf() < 0.25:
+				summon.emit("thief", global_position + Vector2(0, 80))
+		"storm":
+			var n3 := 1 if phase == 1 else 2
+			for i in n3:
+				var x2 := tx if i == 0 else randf_range(90.0, view_w - 90.0)
+				lane.emit(clampf(x2 + randf_range(-40, 40), 80.0, view_w - 80.0), 140.0, 0.9, "bolt", lane_cost)
+			if phase == 2:
+				for k in 5:
+					var vx := (float(k) - 2.0) * 90.0
+					shoot.emit(global_position + Vector2(0, 80), Vector2(vx, 430.0), "hail", 1)
+
+
+# ------------------------------------------------------------------ draw ---
 
 func _draw() -> void:
-	var flap := sin(t * 7.0)
+	match kind:
+		"king": _draw_king()
+		"mama": _draw_mama()
+		"mother": _draw_mother()
+		"storm": _draw_storm()
+	if mega and alive:
+		text("MEGA", Vector2(0, -130), 34, Color(1.0, 0.85, 0.3))
+
+
+func _draw_king() -> void:
+	var flap := sin(t * (7.0 if phase == 1 else 11.0))
 	var body := Color(0.66, 0.70, 0.82).lerp(Color(1, 1, 1), hit_flash * 0.6)
-	var wing := Color(0.50, 0.55, 0.70).lerp(Color(1, 1, 1), hit_flash * 0.4)
-	# wings
+	if phase == 2:
+		body = body.lerp(Color(1.0, 0.55, 0.55), 0.35)
+	var wing := body.darkened(0.2)
 	for s: float in [-1.0, 1.0]:
 		var span := 150.0 + flap * 20.0
 		var w := PackedVector2Array([Vector2(30 * s, -30), Vector2(span * s, -60 + flap * 25.0),
@@ -85,24 +224,116 @@ func _draw() -> void:
 		for k in 3:
 			var fx := (span - 30.0 - k * 25.0) * s
 			draw_line(Vector2(fx, -40 + flap * 20.0 + k * 10.0), Vector2(fx - 10 * s, 0), Color(INK, 0.4), 3.0)
-	# tail
 	poly(PackedVector2Array([Vector2(-26, -60), Vector2(26, -60), Vector2(36, -100), Vector2(-36, -100)]), wing, 4.0)
-	# body
 	poly(ell(0, 0, 58, 72, 22), body, 4.0)
 	draw_circle(Vector2(0, 36), 40.0, Color(0.42, 0.65, 0.58))
-	# head (looking down at you)
 	poly(ell(0, 58, 42, 38, 20), body, 4.0)
-	# crown
 	var crown := PackedVector2Array([Vector2(-28, 30), Vector2(-28, 6), Vector2(-14, 20), Vector2(0, 0),
 		Vector2(14, 20), Vector2(28, 6), Vector2(28, 30)])
 	poly(crown, Color(1.0, 0.82, 0.2), 3.0)
 	draw_circle(Vector2(0, 18), 5.0, Color(1.0, 0.3, 0.4))
-	# angry eyes
 	for s: float in [-1.0, 1.0]:
 		var e := Vector2(16 * s, 60)
 		draw_circle(e, 11.0, INK)
-		draw_circle(e, 9.0, Color(1.0, 0.95, 0.75))
+		draw_circle(e, 9.0, Color(1.0, 0.95, 0.75) if phase == 1 else Color(1.0, 0.7, 0.6))
 		draw_circle(e + Vector2(0, 2), 4.5 if _hurt <= 0.0 else 2.5, INK)
 		draw_line(e + Vector2(-12 * s, -14), e + Vector2(6 * s, -8), INK, 5.0, true)
-	# beak
 	poly(PackedVector2Array([Vector2(-12, 78), Vector2(12, 78), Vector2(0, 104)]), Color(1.0, 0.62, 0.18), 3.0)
+
+
+func _draw_mama() -> void:
+	var skin := Color(1.0, 0.82, 0.66).lerp(Color(1, 1, 1), hit_flash * 0.5)
+	if phase == 2:
+		skin = skin.lerp(Color(1.0, 0.45, 0.4), 0.45 + 0.1 * sin(t * 10.0))
+	var hair := Color(0.35, 0.22, 0.15)
+	# hair puffs + curlers
+	for i in 9:
+		var a := PI + PI * float(i) / 8.0
+		draw_circle(Vector2(cos(a) * 82.0, sin(a) * 72.0 - 4.0), 30.0, hair)
+	for i in 4:
+		var cx := -60.0 + i * 40.0
+		round_rect(Rect2(cx - 13, -92, 26, 18), Color(1.0, 0.5, 0.7), 8, INK, 3)
+	poly(ell(0, 0, 78, 86, 26), skin, 4.0)
+	# glasses
+	for s: float in [-1.0, 1.0]:
+		var e := Vector2(30 * s, -8)
+		draw_circle(e, 22.0, INK)
+		draw_circle(e, 18.0, Color(0.85, 0.95, 1.0))
+		draw_circle(e + Vector2(0, 3), 7.0 if _hurt <= 0.0 else 4.0, INK)
+		draw_line(e + Vector2(-20 * s, -34), e + Vector2(14 * s, -24), INK, 7.0, true)    # furious brows
+	draw_line(Vector2(-10, -8), Vector2(10, -8), INK, 4.0)
+	# yelling mouth
+	poly(ell(0, 46, 26 + 6.0 * _throw, 16 + 8.0 * _throw, 16), Color(0.6, 0.12, 0.18), 3.0)
+	draw_rect(Rect2(-14, 34, 28, 6), Color.WHITE)
+	if phase == 2:     # steam from the ears
+		for s: float in [-1.0, 1.0]:
+			for k in 3:
+				var sp := Vector2((92.0 + k * 16.0) * s, -20.0 - k * 18.0 - fmod(t * 60.0, 18.0))
+				draw_circle(sp, 10.0 - k * 2.0, Color(1, 1, 1, 0.7))
+	# throwing hand with a slipper
+	var hand := Vector2(112, 40 - 30.0 * _throw)
+	draw_circle(hand, 26.0, INK)
+	draw_circle(hand, 22.0, skin)
+	if _throw < 0.3:
+		draw_set_transform(hand + Vector2(16, -26), 0.5, Vector2.ONE)
+		poly(ell(0, 0, 13, 28, 16), Color(0.25, 0.55, 0.95), 3.0)
+		draw_line(Vector2(0, -10), Vector2(-9, 2), Color(1.0, 0.85, 0.25), 4.0)
+		draw_line(Vector2(0, -10), Vector2(9, 2), Color(1.0, 0.85, 0.25), 4.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_mother() -> void:
+	var body := Color(0.62, 0.67, 0.80).lerp(Color.WHITE, hit_flash * 0.5)
+	if shield:
+		draw_circle(Vector2.ZERO, 150.0, Color(0.4, 1.0, 0.8, 0.12 + 0.05 * sin(t * 6.0)))
+		draw_arc(Vector2.ZERO, 150.0, 0, TAU, 48, Color(0.5, 1.0, 0.85, 0.7), 4.0, true)
+	poly(ell(0, 0, 150, 58, 40), body, 4.5)
+	poly(ell(0, 6, 120, 34, 32), body.darkened(0.15), 3.0)
+	for i in 12:
+		var a := TAU * float(i) / 12.0 + t * 1.5
+		draw_circle(Vector2(cos(a) * 128.0, sin(a) * 46.0), 6.0, Color(1.0, 0.9, 0.3) if i % 2 == 0 else Color(1.0, 0.35, 0.55))
+	poly(ell(0, -20, 54, 44, 24), Color(0.55, 1.0, 0.8, 0.9), 3.5)
+	# the boss alien
+	draw_circle(Vector2(0, -20), 26.0, Color(0.45, 0.85, 0.4))
+	for s: float in [-1.0, 1.0]:
+		poly(ell(11 * s, -24, 9, 13, 12), INK, 2.0)
+		draw_circle(Vector2(13 * s, -28), 3.0, Color.WHITE)
+		draw_line(Vector2(6 * s, -44), Vector2(16 * s, -60), Color(0.45, 0.85, 0.4), 4.0)
+		draw_circle(Vector2(16 * s, -60), 5.0, Color(1.0, 0.4, 0.6))
+	draw_arc(Vector2(0, -8), 8.0, 0.2, PI - 0.2, 8, INK, 3.0)
+	if shield:
+		for i in pods.size():
+			if float(pods[i]["hp"]) > 0.0:
+				var pp := _pod_pos(i)
+				poly(ell(pp.x, pp.y, 24, 24, 16), Color(0.3, 0.95, 0.7), 3.0)
+				draw_circle(pp, 9.0, Color(1, 1, 1, 0.8 + 0.2 * sin(t * 12.0)))
+
+
+func _draw_storm() -> void:
+	var c := Color(0.42, 0.45, 0.58).lerp(Color.WHITE, hit_flash * 0.4)
+	if phase == 2:
+		c = c.darkened(0.25)
+		# tornado tail
+		for k in 6:
+			var w := 70.0 - k * 10.0
+			var yy := 80.0 + k * 34.0
+			var ox := sin(t * 6.0 + k) * 14.0
+			draw_arc(Vector2(ox, yy), w, 0.0, TAU, 20, Color(0.75, 0.78, 0.9, 0.6), 7.0, true)
+	for i in 8:
+		var ox2 := (float(i) - 3.5) * 36.0
+		draw_circle(Vector2(ox2, sin(float(i) * 1.7) * 14.0), 56.0 - absf(float(i) - 3.5) * 5.0, c.darkened(0.15))
+	for i in 7:
+		var ox3 := (float(i) - 3.0) * 38.0
+		draw_circle(Vector2(ox3, -12 + sin(float(i)) * 8.0), 48.0 - absf(float(i) - 3.0) * 4.0, c)
+	# crown of lightning
+	for k in 3:
+		var bx := -40.0 + k * 40.0
+		draw_polyline(PackedVector2Array([Vector2(bx, -70), Vector2(bx + 10, -92), Vector2(bx - 4, -92), Vector2(bx + 8, -118)]),
+			Color(1.0, 0.9, 0.3), 6.0, true)
+	for s: float in [-1.0, 1.0]:
+		draw_circle(Vector2(36 * s, 0), 14.0, Color.WHITE)
+		draw_circle(Vector2(36 * s, 4), 6.0 if _hurt <= 0.0 else 3.0, INK)
+		draw_line(Vector2(58 * s, -24), Vector2(16 * s, -12), INK, 7.0, true)
+	poly(ell(0, 44, 30, 12, 14), INK, 2.0)
+	for k in 5:
+		draw_line(Vector2(-24 + k * 12, 36), Vector2(-24 + k * 12, 52), Color.WHITE, 3.0)

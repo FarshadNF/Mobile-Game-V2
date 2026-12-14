@@ -7,7 +7,7 @@ extends Node
 
 const VOICES := 14
 const SFX := ["click", "coin", "pie", "splat", "coo", "gate_good", "gate_bad", "pop", "moo",
-	"thwack", "whistle", "boss", "win", "lose", "land", "upgrade"]
+	"thwack", "whistle", "boss", "win", "lose", "land", "upgrade", "boing", "zap"]
 const MUSIC := {"game": "res://assets/audio/music_game.wav", "menu": "res://assets/audio/music_menu.wav"}
 
 var clips := {}

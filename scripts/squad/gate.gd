@@ -4,7 +4,9 @@ extends SquadThing
 ## its operation to the squad and disables its siblings.
 ## Shooting a +/- gate raises its value (a "-8" can be shot up into a "+3").
 
-var op := "+"            # "+", "-", "x", "/"
+var op := "+"            # "+", "-", "x", "/", "?" (mystery: revealed on pass)
+var hidden_op := ""
+var hidden_value := 0
 var value := 5
 var width := 300.0
 var height := 120.0
@@ -26,10 +28,35 @@ func setup(p_op: String, p_value: int, p_width: float, p_row: int, p_step_dmg: f
 	row_id = p_row
 	shootable = op == "+" or op == "-"
 	z_index = 5
+	if op == "?":
+		# a gamble: usually great, sometimes awful
+		var r := randf()
+		if r < 0.30:
+			hidden_op = "x"
+			hidden_value = 3
+		elif r < 0.60:
+			hidden_op = "+"
+			hidden_value = maxi(10, p_value * 2)
+		elif r < 0.82:
+			hidden_op = "-"
+			hidden_value = maxi(5, p_value)
+		else:
+			hidden_op = "/"
+			hidden_value = 2
+
+
+func reveal() -> void:
+	if op == "?":
+		op = hidden_op
+		value = hidden_value
 
 
 func good() -> bool:
 	return op == "+" or op == "x"
+
+
+func mystery() -> bool:
+	return op == "?"
 
 
 func apply(n: int) -> int:
@@ -42,6 +69,8 @@ func apply(n: int) -> int:
 
 
 func label() -> String:
+	if op == "?":
+		return "?"
 	var sym: String = {"+": "+", "-": "-", "x": "×", "/": "÷"}[op]
 	return sym + Loc.num(value)
 
@@ -82,6 +111,8 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var col := Color(0.25, 0.62, 1.0) if good() else Color(1.0, 0.30, 0.36)
+	if op == "?":
+		col = Color.from_hsv(fmod(t * 0.4, 1.0), 0.55, 1.0)
 	var a := 0.30 if used else 0.62
 	var r := Rect2(-width * 0.5 + 6, -height * 0.5, width - 12, height)
 	var sc := 1.0 + 0.06 * _pulse

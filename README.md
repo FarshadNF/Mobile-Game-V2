@@ -14,11 +14,12 @@
 
 ## تست‌ها
 ```bash
-# تست سیستم‌ها (۵۰ بررسی) → tests/systems.txt
+# تست سیستم‌ها (۶۶ بررسی) → tests/systems.txt
 godot --headless --fixed-fps 60 --path . res://tests/systems_test.tscn
-# شبیه‌سازی بالانس: ربات ۱۰ مرحله بازی می‌کند → tests/sim.txt
-godot --headless --fixed-fps 60 --path . res://tests/sim_test.tscn -- 10 1.0
-# اسکرین‌شات همه‌ی صفحه‌ها (fa یا en) → tests/shots/
+# شبیه‌سازی بالانس: ربات بازی می‌کند → tests/sim.txt
+#   -- <تا مرحله> <دقت انتخاب 0..1> [مرحله‌ی شروع]
+godot --headless --fixed-fps 60 --path . res://tests/sim_test.tscn -- 6 0.7
+# اسکرین‌شات (fa یا en): all | menu | hangar | game | themes | cast → tests/shots/
 godot --path . --fixed-fps 60 res://tests/shot.tscn -- fa all
 ```
 
@@ -32,7 +33,9 @@ scripts/
     game.gd        ★ حلقه‌ی مرحله، ساخت مرحله (مدل E)، باس، باند، نتیجه
     squad.gd       اسکادران: آرایش گل‌آفتابگردانی، عدد، سقوط هواپیماها
     craft.gd       ۲۰ مدل هواپیما از نمای بالا (با چشم!)
-    gate.gd · flock.gd · hazards.gd · boss.gd · runway.gd
+    gate.gd · flock.gd · hazards.gd · runway.gd
+    enemies.gd     کلاغ، بادبادک، بالن آب‌پاش، بشقاب دزد، ابر طوفانی، صندوق گنج
+    boss.gd        ۴ باس دوفازی: سلطان کفترها، مامان، ناو مادر، شاه طوفان
     field.gd       پای‌ها، سکه‌ها و عددهای شناور (رسم یکجا)
     sky.gd         زمین اسکرول‌شونده (۶ تم) + ابرها
     results_panel.gd
@@ -44,5 +47,5 @@ scripts/
     monetization.gd    فقط تبلیغ جایزه‌دار + IAP (بازار/مایکت/گوگل‌پلی)
     audio.gd · juice.gd
 tools/gen_sfx.py   ساخت همه‌ی صداها و موسیقی‌ها
-docs/              07 استراتژی · 08 درآمد · 09 طراحی نسخه‌ی ۲ · archive/ اسناد قدیمی
+docs/              07 استراتژی · 08 درآمد · 09 طراحی نسخه‌ی ۲ · ★ 10 تحقیق و نسخه‌ی ۳ · archive/
 ```

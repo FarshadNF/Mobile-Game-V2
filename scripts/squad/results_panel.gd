@@ -39,8 +39,38 @@ func build(p_game: Node, p_res: Dictionary, quip: String, can_revive: bool) -> v
 		UIKit.GOLD if win else UIKit.CORAL)
 	vb.add_child(title)
 	if win:
+		var star_row := HBoxContainer.new()
+		star_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		star_row.add_theme_constant_override("separation", 6)
+		vb.add_child(star_row)
+		for i in 3:
+			var st := UIIcon.make("star", 84.0 if i == 1 else 66.0)
+			st.size_flags_vertical = Control.SIZE_SHRINK_END
+			if i >= int(res.get("stars", 1)):
+				st.modulate = Color(0.2, 0.25, 0.4, 0.9)
+			star_row.add_child(st)
+			st.pivot_offset = st.custom_minimum_size * 0.5
+			st.scale = Vector2.ZERO
+			var tw := st.create_tween()
+			tw.tween_interval(0.25 + 0.22 * i)
+			tw.tween_property(st, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			if i < int(res.get("stars", 1)):
+				tw.tween_callback(func() -> void: Audio.play("land", 1.0 + 0.15 * i, -4.0))
 		var badge := UIKit.title(Loc.f("landed_x", [int(res["mult"])]), 34, UIKit.GREEN)
 		vb.add_child(badge)
+		if int(res.get("streak", 0)) >= 2:
+			var pct := int(round((float(res.get("streak_mult", 1.0)) - 1.0) * 100.0))
+			var sl := UIKit.label(Loc.f("streak", [int(res["streak"]), pct]), 26, UIKit.ORANGE)
+			sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vb.add_child(sl)
+	else:
+		if int(res.get("lost_streak", 0)) >= 2:
+			var ll := UIKit.label(Loc.f("streak_lost", [int(res["lost_streak"])]), 28, UIKit.ORANGE)
+			ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vb.add_child(ll)
+		var kl := UIKit.small(Loc.t("lose_keep"), 20, Color(1, 0.8, 0.8))
+		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(kl)
 	var q := UIKit.small("«" + quip + "»" if Loc.is_rtl() else "\"" + quip + "\"", 24, Color(1, 1, 1, 0.8))
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

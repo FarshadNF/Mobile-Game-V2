@@ -161,7 +161,12 @@ func _run() -> void:
 	for i in 3:
 		await get_tree().process_frame
 	_check("boss spawns at the end", g.state == g.State.BOSS and g.boss != null)
-	g.squad.set_count(200)
+	var need := 0
+	for c in g.runway_costs:
+		need += int(c)
+	g.squad.set_count(need + 10)
+	g.boss.hit(g.boss.max_hp * 0.6)
+	_check("boss enters phase 2 at half HP", g.boss.phase == 2)
 	g.boss.hit(g.boss.max_hp + 1.0)
 	for i in 150:
 		await get_tree().process_frame
@@ -184,6 +189,9 @@ func _run() -> void:
 	_check("win advances level", GameState.level == lvl_before + 1)
 	g.bank(1)
 	_check("bank is idempotent", GameState.coins == coins_before + int(g._res["total"]) * 3)
+	_check("x10 earns 3 stars", int(g._res["stars"]) == 3)
+	_check("win starts a streak", GameState.win_streak == 1)
+	_check("stars go to the star chest", GameState.star_chest >= 3)
 	g.queue_free()
 	await get_tree().process_frame
 
@@ -199,11 +207,74 @@ func _run() -> void:
 		await get_tree().process_frame
 	_check("lose card shown", g2.results != null)
 	_check("revive offered (optional ad)", g2.results.revive_btn.visible)
+	_check("losing keeps only 30%", int(g2._res["total"]) == int(round(float(g2.level_coins) * GameState.income_mult() * ConfigBalance.LOSE_KEEP)))
 	g2.revive()
 	_check("revive resumes with planes", g2.state == g2.State.PLAY and g2.squad.count >= ConfigBalance.REVIVE_MIN_PLANES)
 	g2.revive()
 	_check("only one revive", g2.squad.count == maxi(ConfigBalance.REVIVE_MIN_PLANES, 20))
 	g2.queue_free()
+
+	# --------------------------------------------------------- v3 enemies
+	GameState.level = 6
+	var g3 = load("res://scenes/game.tscn").instantiate()
+	add_child(g3)
+	await get_tree().process_frame
+	g3._start()
+	g3.squad.set_count(50)
+	var plan_types := {}
+	for ev in g3.plan:
+		plan_types[str(ev["type"])] = true
+	_check("level 6 plan has fighting enemies", plan_types.has("crow") or plan_types.has("gunner") or plan_types.has("kite"), str(plan_types.keys()))
+	_check("level 6 is long (22+ events)", g3.plan.size() >= 22, "events=%d" % g3.plan.size())
+	# UFO steals, and gives back when shot down
+	var u = g3._add_enemy("ufo", 50.0, 0)
+	u.position = Vector2(g3.squad.position.x, 300)
+	u._st = 2.0
+	u.steal_rate = 30.0
+	for i in 20:
+		await get_tree().process_frame
+	var after_steal: int = g3.squad.count
+	_check("UFO steals planes", after_steal < 50 and u.stolen > 0, "count=%d stolen=%d" % [after_steal, u.stolen])
+	var stolen: int = u.stolen
+	u.hit(999.0)
+	await get_tree().process_frame
+	_check("killing the UFO returns them", g3.squad.count == after_steal + stolen, "%d" % g3.squad.count)
+	# lightning lane strikes only inside the lane
+	var k0: int = g3.squad.count
+	g3.field.add_lane(g3.squad.position.x, 150.0, 0.05, "bolt", 4)
+	for i in 10:
+		await get_tree().process_frame
+	_check("lightning in your lane costs planes", g3.squad.count == k0 - 4, "%d -> %d" % [k0, g3.squad.count])
+	var k1: int = g3.squad.count
+	g3.field.add_lane(fposmod(g3.squad.position.x + 330.0, g3.view.x), 120.0, 0.05, "bolt", 4)
+	for i in 10:
+		await get_tree().process_frame
+	_check("lightning elsewhere is harmless", g3.squad.count == k1)
+	# enemy seed shot
+	var k2: int = g3.squad.count
+	g3.field.add_shot(g3.squad.position + Vector2(0, -30), Vector2(0, 300), "seed", 1)
+	for i in 6:
+		await get_tree().process_frame
+	_check("seed shot costs 1 plane", g3.squad.count == k2 - 1)
+	# mystery gate reveals into a real operation
+	var mg := SquadGate.new()
+	mg.setup("?", 10, 300, 77)
+	mg.reveal()
+	_check("mystery gate reveals", mg.op in ["x", "+", "-", "/"] and not mg.mystery())
+	mg.free()
+	# mothership shield
+	var mb := SquadBoss.new()
+	mb.setup("mother", 1000.0, 3, 720.0, null, 3)
+	mb.hit(600.0)
+	_check("mothership raises a shield in phase 2", mb.shield and mb.pods.size() == 3)
+	var hp_before := mb.hp
+	mb._last_pod = -1
+	mb.hit(100.0)
+	_check("shield blocks damage", mb.hp == hp_before)
+	mb.free()
+	_check("sawtooth: level 5 harder than 6", g3.difficulty(5) > g3.difficulty(6))
+	g3.queue_free()
+	await get_tree().process_frame
 
 	# ------------------------------------------------------------- VIP
 	Monetization.purchase("no_ads")

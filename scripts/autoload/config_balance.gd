@@ -3,7 +3,7 @@ extends Node
 ## Screen space: 720 x 1280 portrait, world scrolls DOWN past the squad.
 
 # ------------------------------------------------------------------ flight --
-const SCROLL_SPEED := 300.0           # px/s the world moves toward the squad
+const SCROLL_SPEED := 300.0           # px/s the world moves toward the squad (+4/level, max 360)
 const SQUAD_Y_FROM_BOTTOM := 330.0    # squad centre height above the screen bottom
 const STEER_GAIN := 1.15              # finger dx -> squad dx
 const STEER_LERP := 18.0              # how snappily the squad follows
@@ -34,6 +34,10 @@ const BOSS_COINS_GROWTH := 3
 const LEVEL_BONUS := 8
 const LEVEL_BONUS_GROWTH := 4
 const INCOME_PER_LEVEL := 0.10
+const LOSE_KEEP := 0.3                # losing keeps only 30% of the coins picked up
+const STREAK_STEP := 0.10             # +10% payout per consecutive win...
+const STREAK_MAX := 0.5               # ...up to +50%
+const STAR_CHEST_SIZE := 15           # stars needed to open the star chest
 
 # ----------------------------------------------------------------- runway ---
 ## Each strip costs planes to "land" on; the last one you can pay is your x.
