@@ -118,16 +118,57 @@ func _house(p: Vector2, s: float, roof: Color) -> void:
 	draw_line(p + Vector2(0, s * 0.4), p + Vector2(s, s * 0.4), roof.darkened(0.4), 2.0)
 
 
+# -------------------------------------------------------------- set pieces --
+# Every theme mixes static scenery with little MOVING lives (tractors, camels,
+# boats, skiers, cars, asteroids) and an occasional LANDMARK, so the ground
+# below is a place, not a wallpaper.
+
+func _landmark(k: int) -> bool:
+	return posmod(k, 9) == 4
+
+
+func _mover_x(k: int, salt: int, speed: float) -> float:
+	## x that drifts with time and wraps around the screen
+	return fposmod(_h(k, salt) * view.x + _t * speed * (1.0 if _h(k, salt + 1) < 0.5 else -1.0), view.x + 160.0) - 80.0
+
+
 func _row_meadow(k: int, y: float) -> void:
-	# field patches
 	if _h(k, 1) < 0.55:
 		var w := 140.0 + _h(k, 2) * 160.0
 		var x := _h(k, 3) * (view.x - w)
 		var r := Rect2(x, y + 20, w, ROW - 40)
-		draw_rect(r, theme["ground2"])
+		var crop: Color = theme["ground2"]
+		if _h(k, 4) < 0.3:
+			crop = Color(0.95, 0.85, 0.35)       # wheat
+		elif _h(k, 4) < 0.45:
+			crop = Color(0.85, 0.55, 0.75)       # lavender
+		draw_rect(r, crop)
 		for i in int(r.size.y / 16.0):
 			draw_line(Vector2(r.position.x, r.position.y + i * 16 + 8), Vector2(r.end.x, r.position.y + i * 16 + 8),
-				Color(theme["detail"], 0.35), 3.0)
+				Color(crop.darkened(0.25), 0.5), 3.0)
+	if _landmark(k):
+		_windmill(Vector2(_h(k, 70) * (view.x - 200.0) + 100.0, y + ROW * 0.5))
+		return
+	# sheep flock
+	if _h(k, 50) < 0.4:
+		var c := Vector2(_h(k, 51) * view.x, y + _h(k, 52) * ROW)
+		if _far_from_ribbon(c.x, c.y, 80.0):
+			for i in 6:
+				var sp := c + Vector2(cos(i * 2.4) * 22.0 * sqrt(i), sin(i * 2.4) * 16.0 * sqrt(i)) + Vector2(sin(_t + i) * 3.0, 0)
+				draw_circle(sp + Vector2(2, 3), 8, Color(0, 0, 0, 0.12))
+				draw_circle(sp, 8, Color(0.98, 0.98, 0.95))
+				draw_circle(sp + Vector2(0, -7), 3.5, Color(0.2, 0.2, 0.25))
+	# tractor on a dirt track
+	if _h(k, 60) < 0.3:
+		var ty := y + ROW * 0.82
+		draw_line(Vector2(0, ty), Vector2(view.x, ty), Color(0.70, 0.55, 0.35, 0.8), 10.0)
+		var tx := _mover_x(k, 61, 40.0)
+		draw_rect(Rect2(tx - 14, ty - 10, 28, 20), Color(0.85, 0.2, 0.2))
+		draw_rect(Rect2(tx - 4, ty - 8, 10, 16), Color(0.6, 0.85, 1.0))
+		draw_circle(Vector2(tx - 10, ty - 12), 5, INK)
+		draw_circle(Vector2(tx - 10, ty + 12), 5, INK)
+		for j in 3:
+			draw_circle(Vector2(tx - 22 - j * 10, ty + sin(_t * 8.0 + j) * 3.0), 5.0 - j, Color(0.9, 0.8, 0.6, 0.6))
 	for i in 4:
 		var px := _h(k, 10 + i) * view.x
 		var py := y + _h(k, 20 + i) * ROW
@@ -136,15 +177,61 @@ func _row_meadow(k: int, y: float) -> void:
 				_tree(Vector2(px, py), 14.0 + _h(k, 40 + i) * 12.0, Color(0.30, 0.62, 0.28))
 			else:
 				_house(Vector2(px, py), 30.0, Color(0.85, 0.32, 0.28) if i % 2 == 0 else Color(0.95, 0.62, 0.25))
+	# flower dots
+	for i in 6:
+		var fp := Vector2(_h(k, 80 + i) * view.x, y + _h(k, 90 + i) * ROW)
+		draw_circle(fp, 3.0, [Color(1, 0.4, 0.5), Color(1, 0.9, 0.3), Color(1, 1, 1)][i % 3])
+
+
+func _windmill(c: Vector2) -> void:
+	draw_circle(c + Vector2(6, 8), 24, Color(0, 0, 0, 0.15))
+	draw_circle(c, 22, Color(0.95, 0.92, 0.85))
+	draw_arc(c, 22, 0, TAU, 20, INK, 3.0)
+	for i in 4:
+		var a := _t * 2.0 + i * PI * 0.5
+		var tip := c + Vector2(cos(a), sin(a)) * 70.0
+		draw_line(c, tip, INK, 9.0)
+		draw_line(c, tip, Color(0.95, 0.95, 1.0), 5.0)
+		draw_line(c + Vector2(cos(a), sin(a)) * 30.0 + Vector2(-sin(a), cos(a)) * 10.0, tip + Vector2(-sin(a), cos(a)) * 10.0,
+			Color(0.85, 0.3, 0.3), 6.0)
+	draw_circle(c, 7, INK)
 
 
 func _row_desert(k: int, y: float) -> void:
 	for i in 3:
 		var px := _h(k, 10 + i) * view.x
 		var py := y + _h(k, 20 + i) * ROW
-		var c: Color = theme["ground2"]
-		draw_colored_polygon(_ellp(px, py, 70.0, 26.0), c)
+		draw_colored_polygon(_ellp(px, py, 70.0, 26.0), theme["ground2"])
 		draw_colored_polygon(_ellp(px - 10, py - 6, 50.0, 14.0), (theme["ground"] as Color).lightened(0.12))
+	if _landmark(k):
+		_caravanserai(Vector2(_h(k, 70) * (view.x - 260.0) + 130.0, y + ROW * 0.5))
+		return
+	if _h(k, 40) < 0.25:
+		# oasis
+		var o := Vector2(_h(k, 41) * (view.x - 160.0) + 80.0, y + ROW * 0.5)
+		if _far_from_ribbon(o.x, o.y, 110.0):
+			draw_colored_polygon(_ellp(o.x, o.y, 58, 36), theme["water"])
+			draw_arc(o, 50, 0.4, 2.6, 10, Color(1, 1, 1, 0.5), 3.0)
+			for j in 4:
+				var pp := o + Vector2(cos(j * 1.6) * 62.0, sin(j * 1.6) * 40.0)
+				_palm(pp)
+	elif _h(k, 42) < 0.45:
+		# qanat: a line of well shafts
+		var qx := _h(k, 43) * view.x
+		for j in 5:
+			var qp := Vector2(qx + j * 34.0, y + ROW * 0.3 + j * 18.0)
+			draw_circle(qp, 11, (theme["ground"] as Color).darkened(0.2))
+			draw_circle(qp, 6, Color(0.25, 0.18, 0.12))
+	# camel caravan
+	if _h(k, 60) < 0.35:
+		var cy := y + ROW * 0.7
+		var cx := _mover_x(k, 61, 22.0)
+		for j in 4:
+			var cp := Vector2(cx - j * 34.0, cy)
+			draw_colored_polygon(_ellp(cp.x, cp.y, 15, 8), Color(0.75, 0.55, 0.32))
+			draw_circle(cp + Vector2(-3, 0), 5, Color(0.62, 0.42, 0.24))
+			draw_circle(cp + Vector2(5, 0), 5, Color(0.62, 0.42, 0.24))
+			draw_circle(cp + Vector2(16, -3), 4, Color(0.75, 0.55, 0.32))
 	for i in 2:
 		var px := _h(k, 50 + i) * view.x
 		var py := y + _h(k, 60 + i) * ROW
@@ -154,26 +241,84 @@ func _row_desert(k: int, y: float) -> void:
 			draw_rect(Rect2(px - 16, py - 6, 32, 8), Color(0.30, 0.60, 0.30))
 
 
+func _palm(p: Vector2) -> void:
+	draw_circle(p + Vector2(4, 6), 14, Color(0, 0, 0, 0.15))
+	for i in 5:
+		var a := i * TAU / 5.0 + 0.3
+		draw_line(p, p + Vector2(cos(a), sin(a)) * 20.0, Color(0.25, 0.6, 0.3), 7.0)
+	draw_circle(p, 4, Color(0.55, 0.38, 0.2))
+
+
+func _caravanserai(c: Vector2) -> void:
+	var r := Rect2(c - Vector2(110, 70), Vector2(220, 140))
+	draw_rect(Rect2(r.position + Vector2(8, 10), r.size), Color(0, 0, 0, 0.18))
+	draw_rect(r, Color(0.85, 0.68, 0.45))
+	draw_rect(r.grow(-26), (theme["ground"] as Color).lightened(0.05))
+	draw_rect(r, INK, false, 3.0)
+	for i in 7:
+		draw_rect(Rect2(r.position.x + 14 + i * 29, r.position.y + 6, 14, 14), Color(0.55, 0.38, 0.25))
+		draw_rect(Rect2(r.position.x + 14 + i * 29, r.end.y - 20, 14, 14), Color(0.55, 0.38, 0.25))
+	draw_circle(c, 18, Color(0.35, 0.65, 0.85))
+	draw_circle(c, 18, INK, false, 3.0)
+	for corner in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		draw_circle(corner, 14, Color(0.75, 0.55, 0.35))
+		draw_circle(corner, 14, INK, false, 3.0)
+
+
 func _row_sea(k: int, y: float) -> void:
 	for i in 5:
 		var px := fmod(_h(k, 10 + i) * view.x + _t * 12.0, view.x)
 		var py := y + _h(k, 20 + i) * ROW
 		draw_arc(Vector2(px, py), 12, PI * 1.15, PI * 1.85, 6, Color(1, 1, 1, 0.45), 3.0)
+	if _landmark(k):
+		var lp := Vector2(_h(k, 70) * (view.x - 200.0) + 100.0, y + ROW * 0.5)
+		draw_colored_polygon(_ellp(lp.x, lp.y, 70, 50), Color(0.96, 0.86, 0.55))
+		draw_colored_polygon(_ellp(lp.x, lp.y, 52, 34), Color(0.55, 0.55, 0.6))
+		for j in 4:
+			draw_circle(lp, 26.0 - j * 6.0, Color(0.9, 0.2, 0.2) if j % 2 == 0 else Color.WHITE)
+		var beam := _t * 1.5
+		draw_colored_polygon(PackedVector2Array([lp, lp + Vector2(cos(beam - 0.15), sin(beam - 0.15)) * 260.0,
+			lp + Vector2(cos(beam + 0.15), sin(beam + 0.15)) * 260.0]), Color(1, 1, 0.7, 0.18))
+		return
 	if _h(k, 5) < 0.35:
 		var px2 := 60.0 + _h(k, 6) * (view.x - 120.0)
 		var py2 := y + ROW * 0.5
 		draw_colored_polygon(_ellp(px2, py2, 62, 40), Color(0.96, 0.86, 0.55))
 		draw_colored_polygon(_ellp(px2, py2, 48, 28), Color(0.45, 0.78, 0.36))
-		_tree(Vector2(px2 - 10, py2 - 4), 12, Color(0.25, 0.60, 0.30))
-	elif _h(k, 7) < 0.3:
-		var bx := _h(k, 8) * view.x
+		_palm(Vector2(px2 - 14, py2 - 6))
+		_palm(Vector2(px2 + 18, py2 + 4))
+		# beach umbrella
+		draw_circle(Vector2(px2 + 40, py2 + 26), 10, Color(1.0, 0.4, 0.4))
+		draw_arc(Vector2(px2 + 40, py2 + 26), 10, 0, PI, 6, Color.WHITE, 3.0)
+	if _h(k, 7) < 0.45:
+		# sailboat with a wake, actually sailing
+		var bx := _mover_x(k, 8, 30.0)
 		var by := y + ROW * 0.4
+		for j in 4:
+			draw_arc(Vector2(bx, by + 30 + j * 14.0), 10.0 + j * 7.0, 0.3, PI - 0.3, 8, Color(1, 1, 1, 0.5 - j * 0.1), 3.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(bx - 10, by - 20), Vector2(bx + 10, by - 20),
 			Vector2(bx + 8, by + 16), Vector2(bx, by + 24), Vector2(bx - 8, by + 16)]), Color(0.95, 0.4, 0.3))
-		draw_line(Vector2(bx, by + 24), Vector2(bx, by + 70), Color(1, 1, 1, 0.4), 6.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(bx, by - 18), Vector2(bx + 18, by + 6), Vector2(bx, by + 8)]), Color.WHITE)
+	if _h(k, 30) < 0.12:
+		# whale spout
+		var wp := Vector2(_h(k, 31) * view.x, y + ROW * 0.6)
+		draw_colored_polygon(_ellp(wp.x, wp.y, 40, 16), Color(0.25, 0.35, 0.55))
+		var sp := fmod(_t, 2.0)
+		if sp < 0.8:
+			for j in 5:
+				var a := -PI * 0.5 + (float(j) - 2.0) * 0.3
+				draw_circle(wp + Vector2(cos(a), sin(a)) * sp * 50.0, 5.0, Color(1, 1, 1, 0.8 - sp))
 
 
 func _row_snow(k: int, y: float) -> void:
+	if _landmark(k):
+		var lc := Vector2(_h(k, 70) * (view.x - 220.0) + 110.0, y + ROW * 0.5)
+		draw_colored_polygon(_ellp(lc.x, lc.y, 100, 60), Color(0.70, 0.85, 0.95))
+		draw_arc(lc, 80, 0.2, 1.4, 10, Color(1, 1, 1, 0.7), 3.0)
+		var sk := lc + Vector2(cos(_t * 1.3) * 70.0, sin(_t * 1.3) * 40.0)
+		draw_circle(sk, 6, Color(0.9, 0.2, 0.3))
+		draw_circle(sk + Vector2(0, -6), 4, Color(1.0, 0.85, 0.7))
+		return
 	for i in 5:
 		var px := _h(k, 10 + i) * view.x
 		var py := y + _h(k, 20 + i) * ROW
@@ -184,6 +329,21 @@ func _row_snow(k: int, y: float) -> void:
 				var rr := r * (1.0 - j * 0.28)
 				draw_colored_polygon(_starp(px, py, rr, 6), Color(0.20, 0.45, 0.35).lightened(j * 0.08))
 			draw_circle(Vector2(px, py), r * 0.18, Color(1, 1, 1, 0.9))
+	if _h(k, 40) < 0.4:
+		# skier carving down the slope, leaving a trail
+		var sx := _mover_x(k, 41, 50.0)
+		var sy := y + ROW * 0.5 + sin(_t * 2.0 + k) * 20.0
+		for j in 8:
+			draw_circle(Vector2(sx - j * 10.0 * (1.0 if _h(k, 42) < 0.5 else -1.0), sy + sin(_t * 2.0 + k - j * 0.3) * 20.0 - sin(_t * 2.0 + k) * 20.0),
+				2.0, Color(0.6, 0.7, 0.85, 0.6))
+		draw_circle(Vector2(sx, sy), 6, Color(0.2, 0.5, 1.0))
+		draw_circle(Vector2(sx, sy - 6), 4, Color(1.0, 0.85, 0.7))
+	if _h(k, 50) < 0.25:
+		var sm := Vector2(_h(k, 51) * view.x, y + ROW * 0.3)
+		draw_circle(sm, 16, Color.WHITE)
+		draw_circle(sm, 16, Color(0.6, 0.7, 0.85), false, 2.0)
+		draw_circle(sm + Vector2(0, -2), 9, Color.WHITE)
+		draw_circle(sm + Vector2(0, -2), 3, Color(1.0, 0.5, 0.1))
 
 
 func _row_city(k: int, y: float) -> void:
@@ -194,6 +354,13 @@ func _row_city(k: int, y: float) -> void:
 		var py := y + _h(k, 40 + i) * (ROW - h)
 		if not _far_from_ribbon(px + w * 0.5, py + h * 0.5, w * 0.5 + 40.0):
 			continue
+		if _landmark(k) and i == 1:
+			# TV tower, seen from above: rings around a glowing top
+			var tc := Vector2(px + w * 0.5, py + h * 0.5)
+			for j in 4:
+				draw_circle(tc, 46.0 - j * 9.0, Color(0.30, 0.34, 0.55) if j % 2 == 0 else Color(0.85, 0.85, 0.95))
+			draw_circle(tc, 8, Color(1.0, 0.3, 0.3, 0.6 + 0.4 * sin(_t * 4.0)))
+			continue
 		draw_rect(Rect2(px + 8, py + 10, w, h), Color(0, 0, 0, 0.3))
 		draw_rect(Rect2(px, py, w, h), Color(0.22, 0.25, 0.42))
 		draw_rect(Rect2(px + 6, py + 6, w - 12, h - 12), Color(0.18, 0.20, 0.34))
@@ -202,6 +369,21 @@ func _row_city(k: int, y: float) -> void:
 			for wy in int((h - 16) / 14.0):
 				if _h(k * 97 + i, wx * 13 + wy) < 0.4:
 					draw_rect(Rect2(px + 10 + wx * 14, py + 10 + wy * 14, 7, 7), Color(lit, 0.85))
+		if _h(k, 60 + i) < 0.4:   # blinking neon sign on the roof
+			var on := int(_t * 2.0 + i) % 3 != 0
+			draw_rect(Rect2(px + 10, py + h - 18, w * 0.5, 8), Color(1.0, 0.3, 0.7, 0.9 if on else 0.2))
+	# cars with headlights on the road
+	for j in 2:
+		var wy := offset + (view.y - (y + ROW * (0.3 + j * 0.4)))
+		var rx := _ribbon_x(wy)
+		var cy := y + ROW * (0.3 + j * 0.4)
+		var up := j == 0
+		var cx := rx + (-14.0 if up else 14.0)
+		var cyy := cy + fmod(_t * (60.0 if up else -60.0) + _h(k, 70 + j) * ROW, ROW)
+		draw_rect(Rect2(cx - 8, cyy - 13, 16, 26), Color.from_hsv(_h(k, 72 + j), 0.6, 0.9))
+		var front := -18.0 if up else 18.0
+		draw_colored_polygon(PackedVector2Array([Vector2(cx - 6, cyy + front * 0.7), Vector2(cx + 6, cyy + front * 0.7),
+			Vector2(cx + 16, cyy + front * 3.0), Vector2(cx - 16, cyy + front * 3.0)]), Color(1, 1, 0.7, 0.25))
 
 
 func _row_space(k: int, y: float) -> void:
@@ -210,12 +392,36 @@ func _row_space(k: int, y: float) -> void:
 		var py := y + _h(k, 30 + i) * ROW
 		var tw := 0.5 + 0.5 * sin(_t * 3.0 + i + k)
 		draw_circle(Vector2(px, py), 1.2 + _h(k, 50 + i) * 2.0, Color(1, 1, 1, 0.4 + 0.6 * tw))
-	if _h(k, 3) < 0.08:
+	if _landmark(k):
+		var sc := Vector2(_h(k, 70) * (view.x - 240.0) + 120.0, y + ROW * 0.5)
+		draw_set_transform(sc, _t * 0.3, Vector2.ONE)
+		draw_rect(Rect2(-90, -10, 180, 20), Color(0.3, 0.45, 0.8))
+		for j in 4:
+			draw_rect(Rect2(-86 + j * 46, -26, 36, 52), Color(0.25, 0.35, 0.7))
+			draw_rect(Rect2(-86 + j * 46, -26, 36, 52), Color(0.6, 0.75, 1.0), false, 2.0)
+		draw_circle(Vector2.ZERO, 26, Color(0.85, 0.87, 0.92))
+		draw_circle(Vector2.ZERO, 10, Color(1.0, 0.4, 0.4, 0.6 + 0.4 * sin(_t * 5.0)))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	if _h(k, 3) < 0.12:
 		var px2 := _h(k, 4) * view.x
 		var c := Color.from_hsv(_h(k, 5), 0.5, 0.9)
 		draw_circle(Vector2(px2, y + 60), 46, c.darkened(0.3))
 		draw_circle(Vector2(px2 - 8, y + 52), 40, c)
 		draw_arc(Vector2(px2, y + 60), 64, 2.6, 3.7, 12, Color(1, 1, 1, 0.5), 5.0)
+	if _h(k, 20) < 0.5:
+		# tumbling asteroids drifting sideways
+		var ax := _mover_x(k, 21, 25.0)
+		var ay := y + _h(k, 22) * ROW
+		draw_set_transform(Vector2(ax, ay), _t * (0.6 + _h(k, 23)), Vector2.ONE)
+		var r := 12.0 + _h(k, 24) * 14.0
+		var pts := PackedVector2Array()
+		for j in 8:
+			var a := j * TAU / 8.0
+			pts.append(Vector2(cos(a), sin(a)) * r * (0.75 + 0.25 * _h(k * 7 + j, 25)))
+		draw_colored_polygon(pts, Color(0.55, 0.48, 0.45))
+		draw_circle(Vector2(r * 0.2, -r * 0.2), r * 0.25, Color(0.42, 0.36, 0.34))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_clouds() -> void:

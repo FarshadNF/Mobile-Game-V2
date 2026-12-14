@@ -31,6 +31,7 @@ var hint: Control
 var banner_lbl: Label
 var boss_bar: Control
 var boss_fill: Panel
+var boss_name_lbl: Label
 var results: Control
 var pause_menu: Control
 
@@ -52,7 +53,7 @@ var _drag_x0 := 0.0
 var _target_x0 := 0.0
 var _rows_used := {}
 var _clash: PigeonFlock = null
-var _pending_slippers: Array = []   # {t, x}
+var _pending: Array = []            # timed spawns: slippers, crows
 var _warns: Array = []              # {x, life}
 var _runway_i := 0
 var mult := 1
@@ -70,6 +71,7 @@ func _ready() -> void:
 	squad_y = view.y - ConfigBalance.SQUAD_Y_FROM_BOTTOM
 	target_x = view.x * 0.5
 	level = GameState.level
+	scroll_speed = minf(ConfigBalance.SCROLL_SPEED + 4.0 * float(level - 1), 360.0)
 	rng.seed = level * 7919 + 13
 
 	cam = Camera2D.new()
@@ -112,72 +114,197 @@ func _exit_tree() -> void:
 ## to have at that moment (tracked while the plan is generated). Good choices
 ## put you above E (easy), bad ones below (tense). Upgrades are NOT in E, so
 ## they genuinely make the game easier.
+##
+## v3 structure: ACT 1 warm-up -> ELITE (mid-level threat) -> ACT 2 -> treasure
+## -> ACT 3 gauntlet with combos -> BOSS -> RUNWAY. A new enemy type unlocks on
+## almost every early level so there is always something new to learn.
 var e_end := 10.0
+var e_best := 10.0
 var runway_costs: Array = []
 var boss_hp := 300.0
+var boss_lane_cost := 3
+
+const UNLOCK := {
+	"flock": 1, "coins": 1, "cow": 1, "crow": 1, "wall": 2, "gunner": 2, "kite": 3,
+	"slippers": 3, "bomber": 4, "chest": 2, "mystery": 5, "ufo": 5, "storm": 6, "flock_sway": 4,
+}
 
 
 func _assumed_power(lv: int) -> float:
 	return 1.0 + 0.16 * float(lv - 1)
 
 
+func _unlocked(kind: String, lv: int) -> bool:
+	return lv >= int(UNLOCK.get(kind, 1))
+
+
 func _make_plan(lv: int) -> Array:
+	## Two expectations are tracked while the level is generated:
+	##   eb = squad of a player who always picks the BEST gate   -> sizes the rewards (runway)
+	##   ea = squad of a player who picks an AVERAGE gate        -> sizes the threats
+	## Early levels size threats for the average player (anyone can finish);
+	## later levels lean toward the best player (good choices become necessary).
 	var out: Array = []
 	var d := 700.0
-	var n := 9 + mini(lv, 9)
+	var n := 16 + mini(lv, 12)
 	var row := 0
-	var hard := 1.0 + 0.05 * float(lv - 1)
+	var hard := difficulty(lv)
 	var pw := _assumed_power(lv) * ConfigBalance.DPS_PER_PLANE
-	var e := float(ConfigBalance.BASE_START + lv)          # assumed start (some upgrades)
-	var challenges := ["flock", "coins", "flock"]
-	if lv >= 2: challenges.append("wall")
-	if lv >= 2: challenges.append("cow")
-	if lv >= 3: challenges.append("slippers")
-	if lv >= 4: challenges.append("flock_sway")
-	if lv >= 6: challenges.append("wall")
+	var start := float(ConfigBalance.BASE_START + lv)
+	var eb := start
+	var ea := start
+	var skill_need := clampf(0.06 * float(lv - 1), 0.0, 0.4)
+	var pool := ["flock", "coins", "flock"]
+	for k in ["crow", "wall", "gunner", "kite", "slippers", "bomber", "flock_sway", "gunner", "crow"]:
+		if _unlocked(k, lv):
+			pool.append(k)
+	var elite_i := int(n * 0.5) | 1                     # an odd (challenge) slot
+	var chest_i := int(n * 0.66) | 1
+	if chest_i == elite_i:
+		chest_i += 2
 	for i in n:
 		var progress := float(i) / float(maxi(n - 1, 1))
 		if i % 2 == 0:
-			var ops := _gate_row(lv, i, e)
+			var ops := _gate_row(lv, i, lerpf(ea, eb, 0.5))
 			var best := 0.0
+			var sum := 0.0
 			for o in ops:
-				best = maxf(best, float(_apply(str(o[0]), int(o[1]), int(e))))
-			e = maxf(4.0, best)
-			out.append({"at": d, "type": "gates", "row": row, "ops": ops, "step": e * pw * 0.22})
+				best = maxf(best, float(_apply(str(o[0]), int(o[1]), int(eb))))
+				sum += float(_apply(str(o[0]), int(o[1]), int(ea)))
+			var floor_e := start * (1.0 + 0.45 * float(row + 1))
+			eb = maxf(best, floor_e)
+			ea = maxf(sum / float(ops.size()), floor_e * 0.8)
+			out.append({"at": d, "type": "gates", "row": row, "ops": ops, "step": lerpf(ea, eb, 0.5) * pw * 0.22})
 			row += 1
-			d += 560.0
-		else:
-			var c: String = "flock" if i == 1 else str(challenges[rng.randi() % challenges.size()])
-			if lv == 1 and i == 5:
-				c = "cow"           # a cow on the very first level: the joke lands early
-			var ev := {"at": d, "type": c, "e": e}
-			match c:
-				"flock", "flock_sway":
-					var frac := (0.45 + 0.45 * progress) * hard
-					ev["count"] = maxi(4, int(round(e * frac)))
-					ev["hp"] = 2.6 * pw / maxf(frac, 0.3)          # ~2.6 s of focused fire clears it
-					e -= float(ev["count"]) * 0.15
-				"wall":
-					ev["hp"] = maxf(8.0, e * pw * 1.1 * hard)       # ~1.1 s to shoot one block down
-					ev["cost"] = maxi(2, int(round(e * 0.35)))
-				"slippers":
-					ev["n"] = 3 + lv / 3
-					ev["hp"] = maxf(3.0, e * pw * 0.18)
-					ev["cost"] = maxi(2, int(round(e * 0.08 * hard)))
-					e -= float(ev["cost"])
-				"cow":
-					ev["hp"] = maxf(6.0, e * pw * 0.9)
-			out.append(ev)
-			d += 640.0 if c != "slippers" else 820.0
-	e_end = maxf(6.0, e)
-	boss_hp = e_end * pw * (3.5 + 0.2 * float(mini(lv, 20)))
-	# runway: landing with E planes reaches ~x6; x10 needs ~1.5 E (great play)
-	var w := [0.05, 0.07, 0.09, 0.11, 0.14, 0.16, 0.19, 0.22, 0.26, 0.34]
+			d += 520.0
+			continue
+		var c := str(pool[rng.randi() % pool.size()])
+		if i == 1:
+			c = "flock"
+		elif lv == 1 and i == 5:
+			c = "cow"
+		elif lv == 1 and i == n - 3:
+			c = "crow"
+		elif i == elite_i:
+			c = _elite_for(lv)
+		elif i == chest_i and _unlocked("chest", lv):
+			c = "chest"
+		var e := lerpf(ea, eb, skill_need)
+		var ev := _event(c, e, pw, hard, progress, lv)
+		var loss := e - float(ev.get("e_after", e))
+		ea = maxf(3.0, ea - loss)
+		eb = maxf(3.0, eb - loss)
+		ev["at"] = d
+		out.append(ev)
+		d += float(ev.get("space", 620.0))
+		# ACT 3 combos: a second threat right behind the first
+		if progress > 0.7 and lv >= 3 and rng.randf() < 0.55:
+			var c2 := str(pool[rng.randi() % pool.size()])
+			if c2 != "coins":
+				e = lerpf(ea, eb, skill_need)
+				var ev2 := _event(c2, e, pw, hard * 0.8, progress, lv)
+				loss = e - float(ev2.get("e_after", e))
+				ea = maxf(3.0, ea - loss)
+				eb = maxf(3.0, eb - loss)
+				ev2["at"] = d - 260.0
+				out.append(ev2)
+				d += 160.0
+	var e_threat := lerpf(ea, eb, skill_need)
+	e_end = maxf(6.0, e_threat)
+	e_best = maxf(6.0, eb)
+	boss_hp = e_threat * pw * (5.0 + 0.25 * float(mini(lv, 20))) * hard
+	boss_lane_cost = maxi(2, int(round(e_threat * 0.05 * hard)))
+	# runway is sized on the BEST player: x10 needs near-perfect choices
+	var w := [0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16, 0.19, 0.22, 0.28]
 	runway_costs.clear()
 	for k in w.size():
-		# x1.25: attentive players also shoot "+" gates up, so they land with more than E
-		runway_costs.append(maxi(k + 1, int(ceil(e_end * 1.25 * float(w[k]) * hard))))
+		runway_costs.append(maxi(k + 1, int(ceil(e_best * float(w[k])))))
+	out.sort_custom(func(a, b): return float(a["at"]) < float(b["at"]))
 	return out
+
+
+## Sawtooth difficulty: gentle onboarding, a spike on every 5th (MEGA boss)
+## level, and a breather right after it.
+static func difficulty(lv: int) -> float:
+	var d := 1.0 + 0.04 * float(lv - 5)
+	if lv <= 4:
+		d = [0.55, 0.7, 0.85, 0.95][lv - 1]
+	if lv % 5 == 0:
+		d *= 1.15
+	elif lv % 5 == 1 and lv > 1:
+		d *= 0.88
+	return d
+
+
+func _elite_for(lv: int) -> String:
+	if lv >= 6 and lv % 3 == 0:
+		return "storm"
+	if lv >= 5 and lv % 2 == 1:
+		return "ufo"
+	if lv >= 4:
+		return "bomber"
+	return "big_gunner" if lv >= 2 else "big_flock"
+
+
+func _event(c: String, e: float, pw: float, hard: float, progress: float, lv: int) -> Dictionary:
+	var ev := {"type": c, "e": e, "space": 620.0}
+	match c:
+		"flock", "flock_sway", "big_flock":
+			var frac := (0.45 + 0.45 * progress) * hard * (1.4 if c == "big_flock" else 1.0)
+			ev["count"] = maxi(4, int(round(e * frac)))
+			ev["hp"] = 2.6 * pw / maxf(frac, 0.3)
+			ev["e_after"] = e - float(ev["count"]) * 0.15
+		"gunner", "big_gunner":
+			var frac2 := (0.35 + 0.35 * progress) * hard * (1.5 if c == "big_gunner" else 1.0)
+			ev["count"] = maxi(4, int(round(e * frac2)))
+			ev["hp"] = 2.4 * pw / maxf(frac2, 0.3)
+			ev["gun"] = maxf(0.45, 1.3 - 0.05 * float(lv)) * (0.7 if c == "big_gunner" else 1.0)
+			ev["e_after"] = e - float(ev["count"]) * 0.12 - 2.0
+			ev["space"] = 760.0 if c == "big_gunner" else 660.0
+		"wall":
+			ev["hp"] = maxf(8.0, e * pw * 1.1 * hard)
+			ev["cost"] = maxi(2, int(round(e * 0.35)))
+		"slippers":
+			ev["n"] = 3 + lv / 3
+			ev["hp"] = maxf(3.0, e * pw * 0.18)
+			ev["cost"] = maxi(2, int(round(e * 0.08 * hard)))
+			ev["e_after"] = e - float(ev["cost"])
+			ev["space"] = 820.0
+		"cow":
+			ev["hp"] = maxf(6.0, e * pw * 0.9)
+		"crow":
+			ev["n"] = mini(1 + lv / 3, 4)
+			ev["hp"] = maxf(3.0, e * pw * 0.25)
+			ev["cost"] = maxi(2, int(round(e * 0.10 * hard)))
+			ev["e_after"] = e - 0.3 * float(ev["cost"]) * float(ev["n"])
+			ev["space"] = 700.0
+		"kite":
+			ev["hp"] = maxf(5.0, e * pw * 0.35)
+			ev["cost"] = maxi(3, int(round(e * 0.25 * hard)))
+			ev["e_after"] = e - 0.15 * float(ev["cost"])
+		"bomber":
+			ev["hp"] = maxf(10.0, e * pw * 1.2)
+			ev["cost"] = maxi(1, int(round(e * 0.04 * hard)))
+			ev["e_after"] = e - 1.5 * float(ev["cost"])
+			ev["space"] = 900.0
+		"ufo":
+			ev["hp"] = maxf(15.0, e * pw * 2.0)
+			ev["rate"] = maxf(2.0, e * 0.12 * hard)
+			ev["e_after"] = e * 0.95
+			ev["space"] = 1100.0
+		"storm":
+			ev["hp"] = maxf(15.0, e * pw * 2.5)
+			ev["cost"] = maxi(2, int(round(e * 0.12 * hard)))
+			ev["e_after"] = e - 0.4 * float(ev["cost"])
+			ev["space"] = 1150.0
+		"chest":
+			ev["hp"] = maxf(12.0, e * pw * 2.2)
+			ev["reward"] = 30 + 10 * lv
+			ev["guard"] = maxi(4, int(round(e * 0.4 * hard)))
+			ev["ghp"] = 2.6 * pw / 0.4
+			ev["e_after"] = e - float(ev["guard"]) * 0.15
+			ev["space"] = 760.0
+	return ev
 
 
 func _apply(op: String, v: int, n: int) -> int:
@@ -189,17 +316,35 @@ func _apply(op: String, v: int, n: int) -> int:
 	return n
 
 
+var _mul_rows := 0
+
+
 func _gate_row(lv: int, i: int, e: float) -> Array:
+	var r := _gate_row_raw(lv, i, e)
+	# multipliers compound fast: cap them per level so levels stay comparable
+	for o in r:
+		if str(o[0]) == "x":
+			_mul_rows += 1
+			if _mul_rows > (2 if lv < 8 else 3):
+				o[0] = "+"
+				o[1] = maxi(3 + lv, int(round(e * 0.6)))
+			break
+	return r
+
+
+func _gate_row_raw(lv: int, i: int, e: float) -> Array:
 	var add := maxi(3 + lv, int(round(e * rng.randf_range(0.30, 0.55))))
 	var sub := maxi(2 + lv / 2, int(round(e * rng.randf_range(0.25, 0.45))))
 	var roll := rng.randf()
 	if i == 0:
 		return _shuffle([["+", add + 3], ["+", maxi(2, add / 2)]])  # friendly opener
-	if lv >= 5 and roll < 0.18:
+	if _unlocked("mystery", lv) and roll < 0.14:
+		return _shuffle([["?", add], ["+", maxi(2, add / 2)]])      # gamble vs. sure thing
+	if lv >= 5 and roll < 0.30:
 		return _shuffle([["+", add], ["x", 2], ["-", sub]])
-	if lv >= 3 and roll < 0.30:
+	if lv >= 3 and roll < 0.42:
 		return _shuffle([["-", sub], ["/", 2]])                     # lesser evil
-	if roll < 0.62:
+	if roll < 0.70:
 		return _shuffle([["+", add], ["-", sub]])
 	var m := 3 if (lv >= 6 and rng.randf() < 0.25) else 2
 	return _shuffle([["+", int(round(e * 0.8)) + 2], ["x", m]])    # + vs x: think!
@@ -215,7 +360,9 @@ func _shuffle(a: Array) -> Array:
 
 
 func _spawn(ev: Dictionary) -> void:
-	match str(ev["type"]):
+	var c := str(ev["type"])
+	_announce(c)
+	match c:
 		"gates":
 			var ops: Array = ev["ops"]
 			var w := view.x / float(ops.size())
@@ -224,12 +371,12 @@ func _spawn(ev: Dictionary) -> void:
 				g.setup(str(ops[k][0]), int(ops[k][1]), w, int(ev["row"]), float(ev["step"]))
 				g.position = Vector2(w * (float(k) + 0.5), -90.0)
 				things.add_child(g)
-		"flock", "flock_sway":
-			var f := PigeonFlock.new()
-			f.setup(int(ev["count"]), float(ev["hp"]), 120.0 if ev["type"] == "flock_sway" else 0.0)
-			f.position = Vector2(rng.randf_range(160.0, view.x - 160.0), -120.0)
-			f.shooed.connect(_on_shooed)
-			things.add_child(f)
+		"flock", "flock_sway", "big_flock":
+			_add_flock(int(ev["count"]), float(ev["hp"]), 120.0 if c == "flock_sway" else 0.0, 0.0,
+				Vector2(rng.randf_range(160.0, view.x - 160.0), -120.0))
+		"gunner", "big_gunner":
+			_add_flock(int(ev["count"]), float(ev["hp"]), 90.0, float(ev["gun"]),
+				Vector2(rng.randf_range(170.0, view.x - 170.0), -120.0))
 		"wall":
 			var lane_w := view.x / 3.0
 			var free := rng.randi() % 3
@@ -251,16 +398,77 @@ func _spawn(ev: Dictionary) -> void:
 			things.add_child(cw)
 		"slippers":
 			for k in int(ev["n"]):
-				_pending_slippers.append({"t": 0.9 + float(k) * 0.55, "x": -1.0,
+				_pending.append({"t": 0.9 + float(k) * 0.55, "x": -1.0, "kind": "slipper",
 					"hp": float(ev["hp"]), "cost": int(ev["cost"])})
-			_banner(Loc.t("slipper_warn"), UIKit.PINK)
 			Audio.play("whistle", 1.0, -4.0)
+		"crow":
+			for k in int(ev["n"]):
+				_pending.append({"t": float(k) * 0.6, "kind": "crow", "hp": float(ev["hp"]), "cost": int(ev["cost"])})
+		"kite":
+			var kt := _add_enemy("kite", float(ev["hp"]), int(ev["cost"]))
+			kt.span = view.x * rng.randf_range(0.5, 0.62)
+			kt.position = Vector2(view.x * 0.5, -60.0)
+		"bomber":
+			_add_enemy("bomber", float(ev["hp"]), int(ev["cost"]))
+		"ufo":
+			var u := _add_enemy("ufo", float(ev["hp"]), 0)
+			u.steal_rate = float(ev["rate"])
+			u.position = Vector2(view.x * 0.5, -80.0)
+		"storm":
+			var st := _add_enemy("storm", float(ev["hp"]), int(ev["cost"]))
+			st.position = Vector2(view.x * 0.5, -160.0)
+		"chest":
+			var ch := _add_enemy("chest", float(ev["hp"]), 0)
+			ch.reward = int(ev["reward"])
+			ch.position = Vector2(rng.randf_range(150.0, view.x - 150.0), -100.0)
+			_add_flock(int(ev["guard"]), float(ev["ghp"]), 0.0, 0.0, ch.position + Vector2(0, 150.0))
 		"coins":
 			var x0 := rng.randf_range(120.0, view.x - 120.0)
 			var zig := rng.randf() < 0.5
 			for k in 10:
 				var x := x0 + (sin(float(k) * 0.6) * 110.0 if zig else 0.0)
 				field.add_coin(Vector2(clampf(x, 60.0, view.x - 60.0), -60.0 - float(k) * 48.0))
+
+
+func _add_flock(count: int, hp: float, sway: float, gun: float, at: Vector2) -> PigeonFlock:
+	var f := PigeonFlock.new()
+	f.setup(count, hp, sway)
+	f.gun_interval = gun
+	f.target = squad
+	f.position = at
+	f.shooed.connect(_on_shooed)
+	f.shoot.connect(_on_enemy_shoot)
+	things.add_child(f)
+	return f
+
+
+func _add_enemy(kind: String, hp: float, cost: int) -> SquadEnemy:
+	var e := SquadEnemy.new()
+	e.setup(kind, hp, cost, view, squad)
+	if kind == "crow" or kind == "kite":
+		e.position = Vector2(rng.randf_range(100.0, view.x - 100.0), -60.0)
+	e.shoot.connect(_on_enemy_shoot)
+	e.lane.connect(_on_enemy_lane)
+	e.steal.connect(_on_steal)
+	e.returned.connect(_on_returned)
+	e.destroyed.connect(_on_enemy_destroyed)
+	things.add_child(e)
+	return e
+
+
+## First time the player meets something: a big "NEW!" banner teaches it.
+func _announce(c: String) -> void:
+	var key := c.trim_prefix("big_")
+	if key == "flock_sway":
+		key = "flock"
+	if not Loc.S.has("new_" + key):
+		return
+	if GameState.seen.has(key):
+		if c == "slippers":
+			_banner(Loc.t("slipper_warn"), UIKit.PINK)
+		return
+	GameState.seen[key] = true
+	_banner(Loc.t("new_" + key), UIKit.GOLD)
 
 
 # ==================================================================== input ==
@@ -323,31 +531,43 @@ func _process(delta: float) -> void:
 		if s == null:
 			continue
 		var prev_y := s.position.y
-		if not (s == _clash):
+		var anchored := s is SquadEnemy and (s as SquadEnemy).anchored
+		if not (s == _clash) and not anchored:
 			s.position.y += dy + s.extra_fall * delta
 		if s is SquadGate:
 			_check_gate(s as SquadGate, prev_y)
-		if s.position.y > view.y + 200.0:
+		if s.position.y > view.y + 200.0 and not anchored:
 			s.queue_free()
 
 	if state == State.RUNWAY:
 		_tick_runway(delta, dy)
 	else:
+		if boss != null and is_instance_valid(boss):
+			target_x = clampf(target_x + boss.wind() * delta, ConfigBalance.SQUAD_MARGIN, view.x - ConfigBalance.SQUAD_MARGIN)
 		squad.position.x = lerpf(squad.position.x, target_x, clampf(delta * ConfigBalance.STEER_LERP, 0.0, 1.0))
 		_fire(delta)
 		_move_pies(delta)
 		_contacts(delta)
+		_tick_shots(delta)
+		_tick_lanes()
 		_collect_coins(delta)
-		_tick_slippers(delta)
+		_tick_pending(delta)
 		if state == State.PLAY:
 			while plan_i < plan.size() and dist >= float(plan[plan_i]["at"]):
 				_spawn(plan[plan_i])
 				plan_i += 1
-			if plan_i >= plan.size() and dist >= plan_len and _pending_slippers.is_empty():
+			if plan_i >= plan.size() and dist >= plan_len and _pending.is_empty() and not _enemies_alive():
 				_start_boss()
 		elif state == State.BOSS and boss != null and is_instance_valid(boss):
 			boss_fill.size.x = maxf(0.0, (boss_bar.size.x - 8.0) * boss.hp / boss.max_hp)
 	_update_hud()
+
+
+func _enemies_alive() -> bool:
+	for th in things.get_children():
+		if th is SquadEnemy and (th as SquadEnemy).alive and (th as SquadEnemy).anchored:
+			return true
+	return false
 
 
 func _fire(delta: float) -> void:
@@ -380,6 +600,14 @@ func _move_pies(delta: float) -> void:
 		var p: Vector2 = (pie["p"] as Vector2) + Vector2(0, -ConfigBalance.PIE_SPEED * delta)
 		pie["p"] = p
 		var consumed := false
+		for sh in field.shots:
+			if str(sh["kind"]) == "water" and p.distance_to(sh["p"]) < float(sh["r"]) + 8.0:
+				sh["dead"] = true
+				consumed = true
+				field.splat(p, Color(0.5, 0.8, 1.0))
+				break
+		if consumed:
+			continue
 		for s in targets:
 			if is_instance_valid(s) and s.alive and s.hit_test(p):
 				consumed = s.hit(float(pie["dmg"]))
@@ -413,6 +641,18 @@ func _contacts(delta: float) -> void:
 	for th in things.get_children():
 		var s := th as SquadThing
 		if s == null or not s.alive or s is SquadGate:
+			continue
+		if s is SquadEnemy:
+			var en := s as SquadEnemy
+			var c := en.contact(squad)
+			if c > 0:
+				_lose_planes(c, en.kind)
+				field.pop(squad.position + Vector2(0, -90), "-" + Loc.num(c), UIKit.CORAL, 50)
+				Audio.play("thwack" if en.kind == "crow" else "pop", 0.9, 0.0)
+				Juice.shake(0.5)
+				Juice.haptic(30)
+				if squad.count <= 0:
+					return
 			continue
 		var e := s.extent()
 		if absf(s.position.y - sp.y) > e.y + sr * 0.6 or absf(s.position.x - sp.x) > e.x + sr * 0.6:
@@ -457,6 +697,10 @@ func _check_gate(g: SquadGate, prev_y: float) -> void:
 	for other in things.get_children():
 		if other is SquadGate and (other as SquadGate).row_id == g.row_id:
 			(other as SquadGate).used = true
+	if g.mystery():
+		g.reveal()
+		field.pop(Vector2(g.position.x, squad_y - 200), g.label(), Color(0.8, 0.6, 1.0), 72)
+		Audio.play("boing", 1.0, 0.0)
 	var before := squad.count
 	var after := g.apply(before)
 	var delta := after - before
@@ -506,25 +750,65 @@ func _collect_coins(delta: float) -> void:
 		Audio.play("coin", randf_range(1.0, 1.25), -10.0)
 
 
-func _tick_slippers(delta: float) -> void:
-	for s in _pending_slippers:
+func _tick_pending(delta: float) -> void:
+	for s in _pending:
 		s["t"] = float(s["t"]) - delta
-		if float(s["x"]) < 0.0 and float(s["t"]) < 0.75:
-			# aim at where the squad is NOW, then warn
-			s["x"] = clampf(squad.position.x + randf_range(-70.0, 70.0), 50.0, view.x - 50.0)
-			_warns.append({"x": float(s["x"]), "life": 0.75})
-		if float(s["t"]) <= 0.0:
-			var sl := SquadHazard.new()
-			sl.setup("slipper", float(s.get("hp", 4.0)))
-			sl.cost = int(s.get("cost", 3))
-			sl.position = Vector2(float(s["x"]), -60.0)
-			sl.destroyed.connect(_on_hazard_destroyed)
-			things.add_child(sl)
-	_pending_slippers = _pending_slippers.filter(func(s): return float(s["t"]) > 0.0)
+		if str(s["kind"]) == "slipper":
+			if float(s["x"]) < 0.0 and float(s["t"]) < 0.75:
+				# aim at where the squad is NOW, then warn
+				s["x"] = clampf(squad.position.x + randf_range(-70.0, 70.0), 50.0, view.x - 50.0)
+				_warns.append({"x": float(s["x"]), "life": 0.75})
+			if float(s["t"]) <= 0.0:
+				var sl := SquadHazard.new()
+				sl.setup("slipper", float(s.get("hp", 4.0)))
+				sl.cost = int(s.get("cost", 3))
+				sl.position = Vector2(float(s["x"]), -60.0)
+				sl.destroyed.connect(_on_hazard_destroyed)
+				things.add_child(sl)
+		elif float(s["t"]) <= 0.0:
+			_add_enemy("crow", float(s["hp"]), int(s["cost"]))
+	_pending = _pending.filter(func(s): return float(s["t"]) > 0.0)
 	for w in _warns:
 		w["life"] = float(w["life"]) - delta
 	_warns = _warns.filter(func(w): return float(w["life"]) > 0.0)
 	field.set_meta("warns", _warns)
+
+
+func _tick_shots(delta: float) -> void:
+	var sp := squad.position
+	var hit_r := squad.radius() * 0.8
+	var keep: Array = []
+	for sh in field.shots:
+		if sh.get("dead", false):
+			continue
+		var p: Vector2 = (sh["p"] as Vector2) + (sh["v"] as Vector2) * delta
+		sh["p"] = p
+		if p.distance_to(sp) < hit_r + float(sh["r"]):
+			var k := str(sh["kind"])
+			_lose_planes(int(sh["cost"]), {"seed": "seed", "water": "water", "hail": "bolt"}.get(k, "boss"))
+			field.splat(p, Color(0.5, 0.8, 1.0) if k == "water" else Color(0.9, 0.9, 1.0))
+			Audio.play("splat", 1.3 if k == "seed" else 0.8, -8.0)
+			if squad.count <= 0:
+				return
+			continue
+		if p.y < view.y + 40.0 and p.x > -40.0 and p.x < view.x + 40.0:
+			keep.append(sh)
+	field.shots = keep
+
+
+func _tick_lanes() -> void:
+	for l in field.lanes:
+		if bool(l["struck"]) or float(l["t"]) < float(l["warn"]):
+			continue
+		l["struck"] = true
+		Juice.shake(0.35)
+		Audio.play("thwack" if str(l["kind"]) == "pin" else "zap", 1.0, -4.0)
+		if absf(squad.position.x - float(l["x"])) < float(l["w"]) * 0.5 + squad.radius() * 0.35:
+			_lose_planes(int(l["cost"]), "bolt" if str(l["kind"]) != "pin" else "boss")
+			field.pop(squad.position + Vector2(0, -90), "ZAP! -" + Loc.num(int(l["cost"])), UIKit.GOLD, 48)
+			Juice.haptic(40)
+			if squad.count <= 0:
+				return
 
 
 # ================================================================ callbacks ==
@@ -539,6 +823,48 @@ func _on_shooed(n: int, at: Vector2) -> void:
 		field.pop(at + Vector2(randf_range(-30, 30), -20), "+" + Loc.num(n), UIKit.GOLD, 30)
 	if randf() < 0.3:
 		Audio.play("coo", randf_range(1.2, 1.6), -12.0)
+
+
+func _on_enemy_shoot(from: Vector2, vel: Vector2, kind: String, cost: int) -> void:
+	field.add_shot(from, vel, kind, cost)
+
+
+func _on_enemy_lane(x: float, w: float, warn: float, kind: String, cost: int) -> void:
+	field.add_lane(x, w, warn, kind, cost)
+
+
+func _on_steal(n: int) -> void:
+	_lose_planes(mini(n, squad.count), "ufo")
+	if randf() < 0.3:
+		Audio.play("whistle", 2.0, -10.0)
+
+
+func _on_returned(n: int, at: Vector2) -> void:
+	squad.set_count(squad.count + n, at)
+	field.pop(Vector2(squad.position.x, squad_y - 140), "+" + Loc.num(n), UIKit.GREEN, 60)
+	Audio.play("gate_good", 1.2, 0.0)
+
+
+func _on_enemy_destroyed(e: SquadEnemy) -> void:
+	var coins := 0
+	match e.kind:
+		"crow": coins = 2
+		"kite": coins = 3
+		"bomber": coins = 8
+		"ufo": coins = 12
+		"storm": coins = 12
+		"chest": coins = e.reward
+	level_coins += coins
+	if coins > 0:
+		field.pop(e.position + Vector2(0, -40), "+" + Loc.num(coins), UIKit.GOLD, 40 if e.kind != "chest" else 58)
+	if e.kind == "chest":
+		Audio.play("win", 1.4, -2.0)
+		Juice.flash(Color(1.0, 0.9, 0.5), 0.15, 0.4)
+		for k in 12:
+			field.add_coin(e.position + Vector2(randf_range(-70, 70), randf_range(-40, 40)), 2)
+	else:
+		Audio.play("pop", randf_range(0.7, 1.0), -2.0)
+	Juice.burst(e.position, Color(1, 1, 1), 16, 280.0)
 
 
 func _on_hazard_destroyed(h: SquadHazard) -> void:
@@ -563,27 +889,60 @@ func _on_hazard_destroyed(h: SquadHazard) -> void:
 
 # ===================================================================== boss ==
 
+var squad_at_boss := 0
+
+
 func _start_boss() -> void:
 	state = State.BOSS
+	squad_at_boss = squad.count
 	boss = SquadBoss.new()
-	boss.setup(boss_hp, level, view.x)
+	var bk := SquadBoss.kind_for_level(level)
+	boss.setup(bk, boss_hp, level, view.x, squad, boss_lane_cost)
 	boss.position = Vector2(view.x * 0.5, -200)
-	boss.drop_egg.connect(_on_drop_egg)
+	boss.drop.connect(_on_boss_drop)
+	boss.lane.connect(_on_enemy_lane)
+	boss.shoot.connect(_on_enemy_shoot)
+	boss.summon.connect(_on_boss_summon)
+	boss.phase_changed.connect(_on_boss_phase)
 	boss.defeated.connect(_on_boss_defeated)
 	world.add_child(boss)
 	boss_bar.visible = true
-	_banner(Loc.t("boss_incoming"), UIKit.CORAL)
+	boss_name_lbl.text = Loc.t("boss_" + bk) + ("  ·  MEGA" if boss.mega else "")
+	_banner(Loc.t("boss_" + bk + "_intro"), UIKit.CORAL)
 	Audio.play("boss", 1.0, 0.0)
 	Juice.shake(0.5)
 
 
-func _on_drop_egg(at: Vector2) -> void:
+func _on_boss_drop(at: Vector2, kind: String, vx: float) -> void:
 	var e := SquadHazard.new()
-	e.setup("egg", maxf(3.0, e_end * _assumed_power(level) * ConfigBalance.DPS_PER_PLANE * 0.08))
-	e.cost = maxi(2, int(round(e_end * 0.05)))
+	var pw := _assumed_power(level) * ConfigBalance.DPS_PER_PLANE
+	var hard := difficulty(level)
+	e.setup(kind, maxf(3.0, e_end * pw * (0.08 if kind == "egg" else 0.12)))
+	e.cost = maxi(1, int(round(e_end * (0.03 if kind == "egg" else 0.045) * hard)))
+	e.vel_x = vx
 	e.position = at
 	e.destroyed.connect(_on_hazard_destroyed)
 	things.add_child(e)
+
+
+func _on_boss_summon(kind: String, at: Vector2) -> void:
+	var pw := _assumed_power(level) * ConfigBalance.DPS_PER_PLANE
+	match kind:
+		"guards":
+			var f := _add_flock(maxi(4, int(e_end * 0.25)), 2.4 * pw / 0.4, 60.0, 1.1, at)
+			f.position = at
+		"thief":
+			var u := _add_enemy("ufo", maxf(15.0, e_end * pw * 1.2), 0)
+			u.steal_rate = maxf(2.0, e_end * 0.10)
+			u.life = 6.0
+			u.position = at
+
+
+func _on_boss_phase(_p: int) -> void:
+	_banner(Loc.t("boss_angry"), UIKit.CORAL)
+	Audio.play("boss", 0.8, 2.0)
+	Juice.shake(0.8)
+	Juice.flash(Color(1.0, 0.3, 0.3), 0.15, 0.4)
 
 
 func _on_boss_defeated() -> void:
@@ -598,8 +957,12 @@ func _on_boss_defeated() -> void:
 	for k in 14:
 		field.add_coin(boss.position + Vector2(randf_range(-140, 140), randf_range(-60, 60)), 3)
 	for th in things.get_children():
-		if th is SquadHazard and (th as SquadHazard).kind == "egg":
+		if th is SquadHazard and ((th as SquadHazard).kind == "egg" or (th as SquadHazard).kind == "slipper"):
 			(th as SquadHazard).kill()
+		elif th is SquadEnemy or th is PigeonFlock:
+			(th as SquadThing).kill()
+	field.shots.clear()
+	field.lanes.clear()
 	await get_tree().create_timer(1.6).timeout
 	if not is_inside_tree() or state != State.BOSS:
 		return
@@ -667,8 +1030,11 @@ func _finish_runway() -> void:
 func _win() -> void:
 	state = State.WIN
 	var base := level_coins + ConfigBalance.LEVEL_BONUS + ConfigBalance.LEVEL_BONUS_GROWTH * level
-	var total := int(round(float(base) * float(mult) * GameState.income_mult()))
-	_res = {"win": true, "total": total, "mult": mult}
+	var streak := GameState.streak_mult(GameState.win_streak + 1)
+	var total := int(round(float(base) * float(mult) * GameState.income_mult() * streak))
+	var stars := 1 + (1 if mult >= 4 else 0) + (1 if mult >= 7 else 0)
+	_res = {"win": true, "total": total, "mult": mult, "stars": stars, "streak": GameState.win_streak + 1,
+		"streak_mult": streak}
 	Audio.play("win", 1.0, 0.0)
 	_show_results()
 
@@ -678,8 +1044,9 @@ func _lose() -> void:
 	field.pies.clear()
 	_clash = null
 	squad.react("dizzy", 99.0)
-	var total := int(round(float(level_coins) * GameState.income_mult()))
-	_res = {"win": false, "total": total, "mult": 1}
+	# losing hurts: you keep only a slice of what you picked up, and the streak breaks
+	var total := int(round(float(level_coins) * GameState.income_mult() * ConfigBalance.LOSE_KEEP))
+	_res = {"win": false, "total": total, "mult": 1, "stars": 0, "streak": 0, "lost_streak": GameState.win_streak}
 	Audio.play("lose", 1.0, 0.0)
 	Juice.shake(0.8)
 	await get_tree().create_timer(0.7).timeout
@@ -720,6 +1087,10 @@ func bank(m: int) -> void:
 		GameState.report_stat("mult", mult)
 		GameState.level = level + 1
 		GameState.best_level = maxi(GameState.best_level, GameState.level)
+		GameState.win_streak += 1
+		GameState.add_stars(int(_res["stars"]))
+	else:
+		GameState.win_streak = 0
 	GameState.save_game()
 	_res["paid"] = total
 
@@ -739,7 +1110,7 @@ func revive() -> void:
 		if th is SquadThing and (th as SquadThing).position.y > squad_y - 500.0:
 			(th as SquadThing).kill()
 	_clash = null
-	_pending_slippers.clear()
+	_pending.clear()
 	state = State.BOSS if (boss != null and is_instance_valid(boss) and boss.alive) else State.PLAY
 	Audio.play("gate_good", 1.2, 0.0)
 	_banner("+" + Loc.num(n), UIKit.GREEN)
@@ -804,13 +1175,15 @@ func _build_hud() -> void:
 	UIKit.fill_parent(bb[0])
 	boss_fill = bb[1]
 	boss_fill.size.x = 512
-	var bl := UIKit.label("KING OF PIGEONS" if not Loc.is_rtl() else "سلطان کفترها", 22)
-	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_bar.add_child(bl)
-	UIKit.fill_parent(bl)
+	boss_name_lbl = UIKit.label("", 22)
+	boss_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_bar.add_child(boss_name_lbl)
+	UIKit.fill_parent(boss_name_lbl)
 
-	banner_lbl = UIKit.title("", 64)
-	UIKit.span_top(banner_lbl, 330, 90)
+	banner_lbl = UIKit.title("", 50)
+	banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UIKit.span_top(banner_lbl, 300, 150, 30)
 	banner_lbl.modulate.a = 0.0
 	hud.add_child(banner_lbl)
 
@@ -849,14 +1222,14 @@ func _update_hud() -> void:
 func _banner(text: String, color: Color) -> void:
 	banner_lbl.text = text
 	banner_lbl.add_theme_color_override("font_color", color)
-	banner_lbl.pivot_offset = Vector2(view.x * 0.5, 45)
+	banner_lbl.pivot_offset = Vector2(view.x * 0.5 - 30.0, 75)
 	banner_lbl.modulate.a = 0.0
 	banner_lbl.scale = Vector2(0.6, 0.6)
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(banner_lbl, "modulate:a", 1.0, 0.15)
 	tw.tween_property(banner_lbl, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.chain().tween_interval(0.9)
+	tw.chain().tween_interval(0.9 + 0.02 * float(text.length()))
 	tw.chain().tween_property(banner_lbl, "modulate:a", 0.0, 0.3)
 
 

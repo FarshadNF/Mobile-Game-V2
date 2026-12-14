@@ -127,6 +127,41 @@ func _build_ui() -> void:
 	gift_btn.pressed.connect(_open_daily)
 	row.add_child(gift_btn)
 
+	# star chest + streak (meta goals that make every win count) --------------
+	var meta := UIKit.card(26, Color(UIKit.PANEL, 0.88))
+	UIKit.span_center(meta, 300, 104, 560)
+	ui.add_child(meta)
+	var mh := UIKit.hbox(12)
+	meta.add_child(mh)
+	mh.add_child(UIIcon.make("star", 58))
+	var mv := UIKit.vbox(4)
+	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mh.add_child(mv)
+	var top := UIKit.hbox(8)
+	mv.add_child(top)
+	top.add_child(UIKit.label(Loc.t("star_chest"), 24))
+	var sc_lbl := UIKit.label("%s/%s" % [Loc.num(mini(GameState.star_chest, ConfigBalance.STAR_CHEST_SIZE)),
+		Loc.num(ConfigBalance.STAR_CHEST_SIZE)], 22, UIKit.GOLD)
+	top.add_child(sc_lbl)
+	var sb: Array = UIKit.bar(300, 22, UIKit.GOLD)
+	mv.add_child(sb[0])
+	(sb[1] as Control).size = Vector2(maxf(14.0, 292.0 * clampf(float(GameState.star_chest) / float(ConfigBalance.STAR_CHEST_SIZE), 0.0, 1.0)), 14)
+	if GameState.win_streak >= 2:
+		var stl := UIKit.small(Loc.f("streak", [GameState.win_streak,
+			int(round((GameState.streak_mult(GameState.win_streak + 1) - 1.0) * 100.0))]), 18, UIKit.ORANGE)
+		mv.add_child(stl)
+	if GameState.star_chest_ready():
+		var ob := UIKit.icon_button(Loc.t("open"), "gift", UIKit.PINK, 80, 26)
+		ob.custom_minimum_size = Vector2(150, 80)
+		ob.pressed.connect(func() -> void:
+			var r := GameState.open_star_chest()
+			Audio.play("win", 1.2, -2.0)
+			_toast(Loc.f("daily_got", [r]))
+			get_tree().create_timer(1.2).timeout.connect(func() -> void: get_tree().reload_current_scene()))
+		mh.add_child(ob)
+	else:
+		mh.add_child(UIIcon.make("gift", 54))
+
 	toast_lbl = UIKit.title("", 40, UIKit.GOLD)
 	UIKit.span_top(toast_lbl, 560, 60)
 	toast_lbl.modulate.a = 0.0

@@ -29,6 +29,11 @@ var total_cows: int = 0
 var total_gates: int = 0
 var best_squad: int = 0
 var best_mult: int = 0
+var win_streak: int = 0
+var best_streak: int = 0
+var stars_total: int = 0
+var star_chest: int = 0          # progress toward the next star chest
+var seen: Dictionary = {}        # enemy kinds already introduced
 
 # -------------------------------------------------------------- purchases ---
 ## Survives "reset progress": it was paid for.
@@ -137,6 +142,34 @@ func income_mult() -> float:
 
 func plane_name() -> String:
 	return Loc.plane_name(tier)
+
+
+func streak_mult(streak: int) -> float:
+	return 1.0 + minf(ConfigBalance.STREAK_MAX, ConfigBalance.STREAK_STEP * float(maxi(streak - 1, 0)))
+
+
+func add_stars(n: int) -> void:
+	stars_total += n
+	star_chest += n
+	best_streak = maxi(best_streak, win_streak)
+
+
+func star_chest_ready() -> bool:
+	return star_chest >= ConfigBalance.STAR_CHEST_SIZE
+
+
+func star_chest_reward() -> int:
+	return 400 + 60 * mini(level, 60)
+
+
+func open_star_chest() -> int:
+	if not star_chest_ready():
+		return 0
+	star_chest -= ConfigBalance.STAR_CHEST_SIZE
+	var r := star_chest_reward()
+	add_coins(r)
+	save_game()
+	return r
 
 
 # ============================================================= settings =====
@@ -300,6 +333,8 @@ func to_dict() -> Dictionary:
 		"total_gates": total_gates, "best_squad": best_squad, "best_mult": best_mult,
 		"missions": missions, "mission_day": mission_day, "daily_claim_day": daily_claim_day,
 		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads,
+		"win_streak": win_streak, "best_streak": best_streak, "stars_total": stars_total,
+		"star_chest": star_chest, "seen": seen,
 	}
 
 
@@ -339,8 +374,12 @@ func load_game() -> void:
 	level = maxi(1, int(d.get("level", 1)))
 	best_level = maxi(level, int(d.get("best_level", level)))
 	for k in ["total_runs", "total_levels", "total_coins", "total_pigeons", "total_bosses",
-			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak"]:
+			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak",
+			"win_streak", "best_streak", "stars_total", "star_chest"]:
 		set(k, maxi(0, int(d.get(k, 0))))
+	var sn: Variant = d.get("seen", {})
+	if typeof(sn) == TYPE_DICTIONARY:
+		seen = sn
 	mission_day = str(d.get("mission_day", ""))
 	daily_claim_day = str(d.get("daily_claim_day", ""))
 	var saved_up: Variant = d.get("upgrades", {})
@@ -360,8 +399,10 @@ func reset_progress() -> void:
 	best_level = 1
 	upgrades = {"squad": 0, "power": 0, "income": 0}
 	for k in ["total_runs", "total_levels", "total_coins", "total_pigeons", "total_bosses",
-			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak"]:
+			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak",
+			"win_streak", "best_streak", "stars_total", "star_chest"]:
 		set(k, 0)
+	seen = {}
 	missions = []
 	mission_day = ""
 	daily_claim_day = ""

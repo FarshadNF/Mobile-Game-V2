@@ -63,6 +63,33 @@ const S := {
 	"restart": {"en": "RESTART", "fa": "از اول"},
 	"quit": {"en": "MENU", "fa": "منو"},
 
+	"boss_angry": {"en": "IT'S ANGRY NOW!", "fa": "حالا عصبانی شد!"},
+	"boss_king": {"en": "KING OF PIGEONS", "fa": "سلطان کفترها"},
+	"boss_mama": {"en": "MAMA", "fa": "مامان"},
+	"boss_mother": {"en": "UFO MOTHERSHIP", "fa": "ناو مادر"},
+	"boss_storm": {"en": "STORM KING", "fa": "شاه طوفان"},
+	"boss_king_intro": {"en": "THE KING OF PIGEONS!", "fa": "سلطان کفترها اومد!"},
+	"boss_mama_intro": {"en": "MAMA FOUND OUT!", "fa": "مامان فهمید!"},
+	"boss_mother_intro": {"en": "THE MOTHERSHIP!", "fa": "ناو مادر رسید!"},
+	"boss_storm_intro": {"en": "STORM KING RISES!", "fa": "شاه طوفان بیدار شد!"},
+	"new_flock": {"en": "PIGEON GANG! SHOOT THEM", "fa": "باند کفترها! بزنشون"},
+	"new_crow": {"en": "NEW: CROW! WATCH THE RED LINE", "fa": "جدید: کلاغ! مراقب خط قرمز"},
+	"new_wall": {"en": "NEW: BALLOON WALL! GO AROUND", "fa": "جدید: دیوار بادکنکی! دور بزن"},
+	"new_gunner": {"en": "NEW: GUNNER PIGEONS!", "fa": "جدید: کفترهای تیرانداز!"},
+	"new_kite": {"en": "NEW: KITE STRING! SHOOT A KITE", "fa": "جدید: نخ بادبادک! بادبادک رو بزن"},
+	"new_slippers": {"en": "MOM IS ANGRY!", "fa": "مامان عصبانیه!"},
+	"new_bomber": {"en": "NEW: WATER BALLOON BOMBER!", "fa": "جدید: بالن آب‌پاش!"},
+	"new_ufo": {"en": "NEW: UFO THIEF! KILL IT TO GET PLANES BACK", "fa": "جدید: بشقاب دزد! بزنش تا هواپیماها برگردن"},
+	"new_storm": {"en": "NEW: STORM CLOUD! LEAVE THE YELLOW LANE", "fa": "جدید: ابر طوفانی! از نوار زرد برو بیرون"},
+	"new_chest": {"en": "TREASURE! BREAK IT OPEN", "fa": "گنج! بشکنش"},
+	"new_mystery": {"en": "MYSTERY GATE: FEELING LUCKY?", "fa": "دروازه‌ی شانسی: دل به دریا می‌زنی؟"},
+	"new_cow": {"en": "SAVE THE COW!", "fa": "گاوه رو نجات بده!"},
+	"streak": {"en": "WIN STREAK %s  ·  +%s%%", "fa": "بُرد پشت سر هم %s  ·  +%s٪"},
+	"streak_lost": {"en": "STREAK OF %s LOST!", "fa": "بُردهای پیاپی (%s) پرید!"},
+	"lose_keep": {"en": "you keep only 30%", "fa": "فقط ۳۰٪ سکه‌ها می‌مونه"},
+	"star_chest": {"en": "STAR CHEST", "fa": "صندوق ستاره"},
+	"open": {"en": "OPEN", "fa": "باز کن"},
+
 	# ------------------------------------------------------------- results --
 	"win_title": {"en": "LEVEL COMPLETE!", "fa": "مرحله رو ترکوندی!"},
 	"lose_title": {"en": "SQUAD LOST!", "fa": "اسکادران پَر!"},
@@ -98,6 +125,30 @@ const S := {
 	"quip_lose_gate": {
 		"en": ["Math is hard. Gates are harder.", "You chose... poorly."],
 		"fa": ["ریاضی سخته، دروازه سخت‌تر!", "انتخابت... افتضاح بود."],
+	},
+	"quip_lose_crow": {
+		"en": ["The crow called dibs.", "Never trust a bird with a plan."],
+		"fa": ["کلاغه اول نشون کرده بود!", "به پرنده‌ای که نقشه داره اعتماد نکن."],
+	},
+	"quip_lose_kite": {
+		"en": ["Tangled. Like grandma's yarn.", "The kite string always wins."],
+		"fa": ["گره خوردی، مثل کامواهای مامان‌بزرگ!", "نخ بادبادک همیشه می‌بره."],
+	},
+	"quip_lose_water": {
+		"en": ["Soaked. Planes hate baths.", "Splash! Wrong kind of shower."],
+		"fa": ["خیس شدی! هواپیما حموم دوست نداره.", "شَلپ! این دوش اشتباهی بود."],
+	},
+	"quip_lose_ufo": {
+		"en": ["Beamed up. Enjoy space.", "Aliens collect planes now."],
+		"fa": ["مکیده شدی! فضا خوش بگذره.", "آدم‌فضایی‌ها هواپیما جمع می‌کنن."],
+	},
+	"quip_lose_bolt": {
+		"en": ["Yellow lane means MOVE.", "Shocking. Literally."],
+		"fa": ["نوار زرد یعنی برو کنار!", "برق‌گرفتگی! واقعاً."],
+	},
+	"quip_lose_seed": {
+		"en": ["Death by sunflower seeds.", "Those pigeons had aim."],
+		"fa": ["تخمه‌بارون شدی!", "این کفترها نشونه‌گیریشون خوبه."],
 	},
 	"quip_lose_wall": {
 		"en": ["The balloon wall wins.", "Should have popped it first."],

@@ -171,6 +171,22 @@ def thwack():
     return 1.2 * slap + thump
 
 
+def boing():
+    d = 0.6
+    t = t_(d)
+    f = 180 + 260 * (t / d) + 90 * np.sin(2 * np.pi * 11 * t) * np.exp(-3.5 * t)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    return (np.sin(ph) + 0.3 * np.sin(2 * ph)) * env(len(t), 0.003, 0.3)
+
+
+def zap():
+    d = 0.35
+    n = int(SR * d)
+    nz = bp(rng.standard_normal(n), 2000, 8000) * env(n, 0.001, 0.3, 2)
+    buzz = sq(sweep(900, 120, d), 0.3) * env(n, 0.001, 0.32, 2)
+    return 0.8 * nz + 0.6 * lp(buzz, 3000)
+
+
 def whistle(up=True):
     d = 0.75
     ph = sweep(700, 1900, d, 1.3) if up else sweep(1900, 500, d, 0.8)
@@ -305,6 +321,8 @@ def main():
     save("lose", lose())
     save("land", land(), 0.7)
     save("upgrade", upgrade(), 0.7)
+    save("boing", boing(), 0.7)
+    save("zap", zap(), 0.75)
 
     C, D, E, F, G, A = 60, 62, 64, 65, 67, 69
     game_prog = [(C, ""), (A - 12, "m"), (F - 12, ""), (G - 12, "")]

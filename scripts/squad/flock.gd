@@ -12,6 +12,12 @@ var base_x := 0.0
 var clashing := false
 var _pop := 0.0
 signal shooed(n: int, at: Vector2)
+signal shoot(from: Vector2, vel: Vector2, kind: String, cost: int)
+
+## Gunner gangs spit sunflower seeds at the squad (1 plane per seed).
+var gun_interval := 0.0
+var target: Node2D
+var _gun_t := 1.0
 
 
 func setup(p_count: int, p_hp: float, p_sway: float = 0.0) -> void:
@@ -76,6 +82,14 @@ func remove(n: int) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	_pop = maxf(0.0, _pop - delta * 6.0)
+	if gun_interval > 0.0 and target != null and alive and position.y > 60.0 \
+			and position.y < target.position.y - 160.0:
+		_gun_t -= delta
+		if _gun_t <= 0.0:
+			_gun_t = gun_interval * randf_range(0.8, 1.2)
+			var from := global_position + (_slots[randi() % maxi(_slots.size(), 1)] as Vector2 if not _slots.is_empty() else Vector2.ZERO)
+			var dir := (target.global_position + Vector2(randf_range(-40, 40), 0) - from).normalized()
+			shoot.emit(from, dir * 520.0, "seed", 1)
 	if sway_amp > 0.0 and not clashing:
 		position.x = base_x + sin(t * 1.6) * sway_amp
 
@@ -110,6 +124,9 @@ func _pigeon(p: Vector2, flap: float) -> void:
 	draw_circle(p + Vector2(-2.5, 14), 1.6, INK)
 	draw_circle(p + Vector2(2.5, 14), 1.6, INK)
 	draw_colored_polygon(PackedVector2Array([p + Vector2(-2, 17), p + Vector2(2, 17), p + Vector2(0, 21)]), Color(1.0, 0.62, 0.2))
+	if gun_interval > 0.0:   # gunner gang: red bandana
+		draw_line(p + Vector2(-6, 9), p + Vector2(6, 9), Color(0.9, 0.15, 0.2), 3.0)
+		draw_line(p + Vector2(-6, 9), p + Vector2(-10, 5), Color(0.9, 0.15, 0.2), 2.0)
 	# angry eyebrows
 	draw_line(p + Vector2(-4.5, 11.5), p + Vector2(-1, 12.8), INK, 1.4)
 	draw_line(p + Vector2(4.5, 11.5), p + Vector2(1, 12.8), INK, 1.4)

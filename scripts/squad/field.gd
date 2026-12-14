@@ -10,6 +10,8 @@ var pies: Array = []        # {p: Vector2, dmg: float}
 var coins: Array = []       # {p: Vector2, v: int, magnet: bool}
 var pops: Array = []        # {p, text, col, size, life, vy}
 var splats: Array = []      # {p, life, col}
+var shots: Array = []       # enemy projectiles {p, v, kind, cost, r}
+var lanes: Array = []       # lightning / laser columns {x, w, warn, t, kind, cost, struck}
 var _t := 0.0
 
 
@@ -34,6 +36,19 @@ func splat(p: Vector2, col: Color = Color(1.0, 0.96, 0.85)) -> void:
 		splats.append({"p": p, "life": 1.0, "col": col, "r": randf_range(7, 12)})
 
 
+func add_shot(p: Vector2, v: Vector2, kind: String, cost: int) -> void:
+	var r := 9.0
+	match kind:
+		"water": r = 17.0
+		"hail": r = 11.0
+		"seed": r = 7.0
+	shots.append({"p": p, "v": v, "kind": kind, "cost": cost, "r": r})
+
+
+func add_lane(x: float, w: float, warn: float, kind: String, cost: int) -> void:
+	lanes.append({"x": x, "w": w, "warn": warn, "t": 0.0, "kind": kind, "cost": cost, "struck": false})
+
+
 func scroll(dy: float) -> void:
 	for c in coins:
 		c["p"] = (c["p"] as Vector2) + Vector2(0, dy)
@@ -50,6 +65,9 @@ func tick(delta: float) -> void:
 	for s in splats:
 		s["life"] = float(s["life"]) - delta * 2.2
 	splats = splats.filter(func(x): return float(x["life"]) > 0.0)
+	for l in lanes:
+		l["t"] = float(l["t"]) + delta
+	lanes = lanes.filter(func(x): return float(x["t"]) < float(x["warn"]) + 0.3)
 	queue_redraw()
 
 
@@ -70,6 +88,60 @@ func _draw() -> void:
 		for k in 4:
 			var ang := float(k) * 1.57 + p2.x
 			draw_circle(p2 + Vector2(cos(ang), sin(ang)) * r * 1.2, r * 0.35, Color(s["col"], a))
+	for l in lanes:
+		var lx: float = l["x"]
+		var lw: float = l["w"]
+		var t: float = l["t"]
+		var warn: float = l["warn"]
+		var laser := str(l["kind"]) == "laser"
+		var pin := str(l["kind"]) == "pin"
+		if pin and t >= warn:
+			var a2 := 1.0 - (t - warn) / 0.3
+			draw_rect(Rect2(lx - lw * 0.42, 0, lw * 0.84, 3000), Color(0.78, 0.55, 0.32, a2))
+			draw_rect(Rect2(lx - lw * 0.42, 0, lw * 0.84, 3000), Color(INK, a2), false, 5.0)
+			for k in 30:
+				draw_line(Vector2(lx - lw * 0.3, k * 100.0 + 20.0), Vector2(lx + lw * 0.3, k * 100.0 + 50.0), Color(0.6, 0.4, 0.2, a2), 4.0)
+			continue
+		laser = laser or pin
+		if t < warn:
+			var blink := 0.18 + 0.14 * (1.0 if int(t * 12.0) % 2 == 0 else 0.0)
+			var wc := Color(1.0, 0.25, 0.35) if laser else Color(1.0, 0.9, 0.3)
+			draw_rect(Rect2(lx - lw * 0.5, 0, lw, 3000), Color(wc, blink))
+			draw_line(Vector2(lx - lw * 0.5, 0), Vector2(lx - lw * 0.5, 3000), Color(wc, 0.7), 3.0)
+			draw_line(Vector2(lx + lw * 0.5, 0), Vector2(lx + lw * 0.5, 3000), Color(wc, 0.7), 3.0)
+		else:
+			var a := 1.0 - (t - warn) / 0.3
+			if laser:
+				draw_rect(Rect2(lx - lw * 0.35, 0, lw * 0.7, 3000), Color(1.0, 0.3, 0.5, 0.75 * a))
+				draw_rect(Rect2(lx - lw * 0.12, 0, lw * 0.24, 3000), Color(1, 1, 1, 0.95 * a))
+			else:
+				var pts := PackedVector2Array()
+				var y := 0.0
+				var k := 0
+				while y < 3000.0:
+					pts.append(Vector2(lx + (18.0 if k % 2 == 0 else -18.0) * (0.5 + float((k * 37) % 5) * 0.2), y))
+					y += 70.0
+					k += 1
+				draw_rect(Rect2(lx - lw * 0.5, 0, lw, 3000), Color(1, 1, 0.7, 0.25 * a))
+				draw_polyline(pts, Color(1.0, 0.95, 0.4, a), 12.0)
+				draw_polyline(pts, Color(1, 1, 1, a), 5.0)
+	for sh in shots:
+		var sp: Vector2 = sh["p"]
+		var r: float = sh["r"]
+		match str(sh["kind"]):
+			"water":
+				draw_circle(sp, r + 2.5, INK)
+				draw_circle(sp, r, Color(0.35, 0.7, 1.0))
+				draw_circle(sp + Vector2(-5, -5), r * 0.3, Color(1, 1, 1, 0.8))
+				draw_line(sp + Vector2(0, -r), sp + Vector2(3, -r - 7), INK, 3.0)
+			"hail":
+				draw_circle(sp, r + 2.0, INK)
+				draw_circle(sp, r, Color(0.85, 0.95, 1.0))
+			_:
+				draw_set_transform(sp, sh["v"].angle() + PI * 0.5, Vector2.ONE)
+				draw_colored_polygon(PackedVector2Array([Vector2(0, -r * 1.5), Vector2(r * 0.8, 0), Vector2(0, r * 1.2), Vector2(-r * 0.8, 0)]), Color(0.25, 0.2, 0.15))
+				draw_line(Vector2(0, -r), Vector2(0, r * 0.8), Color(1, 1, 1, 0.7), 2.0)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pie in pies:
 		var p3: Vector2 = pie["p"]
 		draw_circle(p3 + Vector2(0, 3), 9, Color(0, 0, 0, 0.18))

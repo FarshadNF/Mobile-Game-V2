@@ -13,6 +13,7 @@ var cost := 3              # planes lost on contact
 var max_cost := 3
 var _spin := 0.0
 var rescued := false
+var vel_x := 0.0
 signal destroyed(thing: SquadHazard)
 
 
@@ -79,6 +80,8 @@ func hit(dmg: float) -> bool:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if vel_x != 0.0:
+		position.x += vel_x * delta
 	if kind == "slipper":
 		_spin += delta * 10.0
 	if kind == "cow" and rescued:
