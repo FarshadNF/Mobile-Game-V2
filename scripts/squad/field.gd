@@ -1,0 +1,98 @@
+class_name SquadField
+extends Node2D
+## Lightweight batched drawing for the many small things: pies in flight,
+## coins on the track, and floating "+12" pop-ups. Plain arrays, one draw call
+## pass — far cheaper than hundreds of nodes.
+
+const INK := Color(0.106, 0.149, 0.286)
+
+var pies: Array = []        # {p: Vector2, dmg: float}
+var coins: Array = []       # {p: Vector2, v: int, magnet: bool}
+var pops: Array = []        # {p, text, col, size, life, vy}
+var splats: Array = []      # {p, life, col}
+var _t := 0.0
+
+
+func _ready() -> void:
+	z_index = 15
+
+
+func add_pie(p: Vector2, dmg: float) -> void:
+	pies.append({"p": p, "dmg": dmg})
+
+
+func add_coin(p: Vector2, v: int = 1) -> void:
+	coins.append({"p": p, "v": v, "magnet": false})
+
+
+func pop(p: Vector2, text: String, col: Color = Color(1, 1, 1), size: int = 40) -> void:
+	pops.append({"p": p, "text": text, "col": col, "size": size, "life": 1.0, "vy": -110.0})
+
+
+func splat(p: Vector2, col: Color = Color(1.0, 0.96, 0.85)) -> void:
+	if splats.size() < 40:
+		splats.append({"p": p, "life": 1.0, "col": col, "r": randf_range(7, 12)})
+
+
+func scroll(dy: float) -> void:
+	for c in coins:
+		c["p"] = (c["p"] as Vector2) + Vector2(0, dy)
+	for s in splats:
+		s["p"] = (s["p"] as Vector2) + Vector2(0, dy)
+
+
+func tick(delta: float) -> void:
+	_t += delta
+	for pp in pops:
+		pp["life"] = float(pp["life"]) - delta * 1.1
+		pp["p"] = (pp["p"] as Vector2) + Vector2(0, float(pp["vy"]) * delta)
+	pops = pops.filter(func(x): return float(x["life"]) > 0.0)
+	for s in splats:
+		s["life"] = float(s["life"]) - delta * 2.2
+	splats = splats.filter(func(x): return float(x["life"]) > 0.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	for c in coins:
+		var p: Vector2 = c["p"]
+		var sq := 0.55 + 0.45 * absf(cos(_t * 4.0 + p.x * 0.05))
+		draw_set_transform(p, 0.0, Vector2(sq, 1.0))
+		draw_circle(Vector2.ZERO, 15, INK)
+		draw_circle(Vector2.ZERO, 12.5, Color(1.0, 0.76, 0.16))
+		draw_circle(Vector2.ZERO, 8.5, Color(1.0, 0.88, 0.35))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for s in splats:
+		var a := clampf(float(s["life"]), 0.0, 1.0)
+		var p2: Vector2 = s["p"]
+		var r: float = float(s["r"]) * (1.6 - a * 0.6)
+		draw_circle(p2, r, Color(s["col"], a))
+		for k in 4:
+			var ang := float(k) * 1.57 + p2.x
+			draw_circle(p2 + Vector2(cos(ang), sin(ang)) * r * 1.2, r * 0.35, Color(s["col"], a))
+	for pie in pies:
+		var p3: Vector2 = pie["p"]
+		draw_circle(p3 + Vector2(0, 3), 9, Color(0, 0, 0, 0.18))
+		draw_circle(p3, 9, Color(0.86, 0.62, 0.32))        # crust
+		draw_circle(p3, 6.5, Color(1.0, 0.97, 0.90))       # cream
+		draw_circle(p3 + Vector2(1, -1), 2.6, Color(1.0, 0.30, 0.40))   # cherry
+	var f := UIKit.font()
+	if has_meta("warns"):
+		for w in get_meta("warns"):
+			var wx: float = float(w["x"])
+			var blink := int(float(w["life"]) * 10.0) % 2 == 0
+			var tri := PackedVector2Array([Vector2(wx, 150), Vector2(wx + 30, 202), Vector2(wx - 30, 202)])
+			draw_colored_polygon(tri, Color(1.0, 0.3, 0.35) if blink else Color(1.0, 0.85, 0.3))
+			var c := tri.duplicate()
+			c.append(tri[0])
+			draw_polyline(c, INK, 4.0, true)
+			draw_string_outline(f, Vector2(wx - 6, 196), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 6, INK)
+			draw_string(f, Vector2(wx - 6, 196), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color.WHITE)
+	for pp in pops:
+		var a2 := clampf(float(pp["life"]) * 1.6, 0.0, 1.0)
+		var size: int = pp["size"]
+		var s: String = pp["text"]
+		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var at: Vector2 = (pp["p"] as Vector2) + Vector2(-w * 0.5, 0)
+		draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(size * 0.3), Color(INK, a2))
+		draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(pp["col"], a2))

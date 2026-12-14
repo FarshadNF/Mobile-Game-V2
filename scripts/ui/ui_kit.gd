@@ -1,19 +1,68 @@
 class_name UIKit
 extends RefCounted
-## Shared look & feel: colour tokens plus factory helpers so every screen is
-## built from the same components instead of ad-hoc Control soup.
+## Shared look & feel — "candy cartoon" style:
+##   * chunky rounded buttons with a darker 3D lip that squashes when pressed
+##   * white text with a thick navy outline (reads on any background)
+##   * Lilita One for Latin + Vazirmatn Black for Persian (automatic fallback)
+## Every screen is built from these helpers so the whole game looks like one product.
 
 # ------------------------------------------------------------------ colors --
-static var BG := Color(0.039, 0.063, 0.125)
-static var CARD := Color(0.086, 0.137, 0.227)
-static var CARD_HI := Color(0.122, 0.200, 0.333)
-static var CARD_LO := Color(0.055, 0.090, 0.153)
-static var CYAN := Color(0.216, 0.843, 0.941)
-static var GOLD := Color(1.000, 0.788, 0.235)
-static var CORAL := Color(1.000, 0.373, 0.373)
-static var GREEN := Color(0.239, 0.863, 0.518)
-static var TEXT := Color(0.918, 0.949, 1.000)
-static var MUTED := Color(0.576, 0.651, 0.769)
+static var INK := Color(0.106, 0.149, 0.286)        # outlines, dark text
+static var BG := Color(0.106, 0.149, 0.286)
+static var PANEL := Color(0.157, 0.231, 0.451)       # card fill
+static var PANEL_HI := Color(0.235, 0.329, 0.612)
+static var PANEL_LO := Color(0.118, 0.173, 0.345)
+static var SKY := Color(0.369, 0.741, 0.965)
+static var ORANGE := Color(1.000, 0.569, 0.153)
+static var GOLD := Color(1.000, 0.808, 0.243)
+static var GREEN := Color(0.290, 0.831, 0.380)
+static var CYAN := Color(0.243, 0.812, 0.969)
+static var PINK := Color(1.000, 0.388, 0.553)
+static var PURPLE := Color(0.553, 0.396, 1.000)
+static var CORAL := Color(1.000, 0.388, 0.388)
+static var TEXT := Color(1, 1, 1)
+static var MUTED := Color(0.741, 0.804, 0.929)
+static var CARD := PANEL     # legacy names
+static var CARD_HI := PANEL_HI
+static var CARD_LO := PANEL_LO
+
+static var _font_display: Font
+static var _font_body: Font
+static var _theme: Theme
+
+
+# ------------------------------------------------------------------- fonts --
+
+static func font() -> Font:
+	if _font_display == null:
+		var fa: FontFile = load("res://assets/fonts/Vazirmatn-Black.ttf")
+		var lat: FontFile = load("res://assets/fonts/LilitaOne-Regular.ttf")
+		if Loc.is_rtl():
+			# Persian first; Lilita only catches what Vazirmatn lacks
+			var fv := FontVariation.new()
+			fv.base_font = fa
+			fv.fallbacks = [lat]
+			_font_display = fv
+		else:
+			var fv2 := FontVariation.new()
+			fv2.base_font = lat
+			fv2.fallbacks = [fa]
+			_font_display = fv2
+	return _font_display
+
+
+static func body_font() -> Font:
+	if _font_body == null:
+		_font_body = load("res://assets/fonts/Vazirmatn-Bold.ttf")
+	return _font_body
+
+
+## Call after the language changes so fonts/theme are rebuilt.
+static func reset() -> void:
+	_font_display = null
+	_font_body = null
+	_theme = null
+
 
 # -------------------------------------------------------------- styleboxes --
 
@@ -21,6 +70,7 @@ static func box(bg: Color, radius: int = 20, border: Color = Color(0, 0, 0, 0), 
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.set_corner_radius_all(radius)
+	s.anti_aliasing = true
 	if bw > 0:
 		s.set_border_width_all(bw)
 		s.border_color = border
@@ -33,104 +83,224 @@ static func box(bg: Color, radius: int = 20, border: Color = Color(0, 0, 0, 0), 
 
 static func shadowed(bg: Color, radius: int = 20) -> StyleBoxFlat:
 	var s := box(bg, radius)
-	s.shadow_color = Color(0, 0, 0, 0.35)
-	s.shadow_size = 10
-	s.shadow_offset = Vector2(0, 5)
+	s.shadow_color = Color(0, 0, 0, 0.30)
+	s.shadow_size = 12
+	s.shadow_offset = Vector2(0, 6)
+	return s
+
+
+## Panel: deep blue, light rim, soft drop shadow.
+static func panel_box(radius: int = 30, fill: Color = PANEL) -> StyleBoxFlat:
+	var s := box(fill, radius, Color(1, 1, 1, 0.22), 4)
+	s.shadow_color = Color(0.02, 0.04, 0.12, 0.45)
+	s.shadow_size = 18
+	s.shadow_offset = Vector2(0, 8)
+	s.content_margin_left = 26.0
+	s.content_margin_right = 26.0
+	s.content_margin_top = 22.0
+	s.content_margin_bottom = 24.0
+	return s
+
+
+## Candy button face. `lip` = height of the darker 3D edge.
+static func candy(col: Color, pressed: bool = false, radius: int = 28, lip: int = 10) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.anti_aliasing = true
+	s.bg_color = col
+	s.set_corner_radius_all(radius)
+	s.border_color = col.darkened(0.32)
+	s.border_width_bottom = 4 if pressed else lip
+	s.border_width_left = 0
+	s.border_width_right = 0
+	s.border_width_top = 0
+	s.shadow_color = Color(0.02, 0.04, 0.12, 0.35)
+	s.shadow_size = 4 if pressed else 8
+	s.shadow_offset = Vector2(0, 3 if pressed else 6)
+	s.content_margin_left = 22.0
+	s.content_margin_right = 22.0
+	# pressed: the face sinks by (lip - 4) px
+	s.content_margin_top = 8.0 + float(lip - 4 if pressed else 0)
+	s.content_margin_bottom = 8.0
 	return s
 
 
 # ------------------------------------------------------------------- theme --
 
 static func theme() -> Theme:
+	if _theme != null:
+		return _theme
 	var t := Theme.new()
-	t.default_font_size = 26
+	t.default_font = font()
+	t.default_font_size = 28
 
-	# Buttons ------------------------------------------------------------
-	t.set_stylebox("normal", "Button", shadowed(CARD_HI, 22))
-	t.set_stylebox("hover", "Button", shadowed(CARD_HI.lightened(0.10), 22))
-	t.set_stylebox("pressed", "Button", box(CARD_HI.darkened(0.18), 22))
-	t.set_stylebox("disabled", "Button", box(CARD_LO, 22))
+	t.set_stylebox("normal", "Button", candy(PANEL_HI))
+	t.set_stylebox("hover", "Button", candy(PANEL_HI.lightened(0.06)))
+	t.set_stylebox("pressed", "Button", candy(PANEL_HI, true))
+	t.set_stylebox("disabled", "Button", candy(Color(0.32, 0.36, 0.48)))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	t.set_color("font_color", "Button", TEXT)
-	t.set_color("font_hover_color", "Button", TEXT)
-	t.set_color("font_pressed_color", "Button", MUTED)
-	t.set_color("font_disabled_color", "Button", Color(MUTED.r, MUTED.g, MUTED.b, 0.45))
-	t.set_font_size("font_size", "Button", 30)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		t.set_color(c, "Button", TEXT)
+	t.set_color("font_disabled_color", "Button", Color(1, 1, 1, 0.55))
+	t.set_color("font_outline_color", "Button", INK)
+	t.set_constant("outline_size", "Button", 10)
+	t.set_font_size("font_size", "Button", 32)
 
-	# Labels -------------------------------------------------------------
 	t.set_color("font_color", "Label", TEXT)
-	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.45))
-	t.set_constant("shadow_offset_x", "Label", 0)
-	t.set_constant("shadow_offset_y", "Label", 2)
+	t.set_color("font_outline_color", "Label", INK)
+	t.set_constant("outline_size", "Label", 9)
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0))
 
-	# Panels -------------------------------------------------------------
-	t.set_stylebox("panel", "PanelContainer", shadowed(CARD, 26))
-	t.set_stylebox("panel", "Panel", shadowed(CARD, 26))
+	t.set_stylebox("panel", "PanelContainer", panel_box())
 
-	# Scroll -------------------------------------------------------------
-	t.set_stylebox("scroll", "VScrollBar", box(Color(1, 1, 1, 0.06), 8))
-	t.set_stylebox("grabber", "VScrollBar", box(Color(1, 1, 1, 0.22), 8))
-	t.set_stylebox("grabber_highlight", "VScrollBar", box(Color(1, 1, 1, 0.35), 8))
-	t.set_stylebox("grabber_pressed", "VScrollBar", box(CYAN, 8))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.25)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 6
+	t.set_stylebox("grabber", "VScrollBar", sb)
+	t.set_stylebox("grabber_highlight", "VScrollBar", sb)
+	t.set_stylebox("grabber_pressed", "VScrollBar", sb)
+	var sb2 := StyleBoxFlat.new()
+	sb2.bg_color = Color(0, 0, 0, 0.12)
+	sb2.set_corner_radius_all(6)
+	sb2.content_margin_left = 6
+	t.set_stylebox("scroll", "VScrollBar", sb2)
+	_theme = t
 	return t
 
 
-# ---------------------------------------------------------------- factories --
+# ---------------------------------------------------------------- widgets --
 
-static func label(text: String, size: int = 28, color: Color = TEXT) -> Label:
+static func label(text: String, size: int = 28, color: Color = TEXT, outline: int = -1) -> Label:
 	var l := Label.new()
 	l.text = text
+	l.add_theme_font_override("font", font())
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", INK)
+	l.add_theme_constant_override("outline_size", outline if outline >= 0 else maxi(4, int(size * 0.28)))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
-static func title(text: String, size: int = 62, color: Color = TEXT) -> Label:
-	var l := label(text, size, color)
+## Small body text (no heavy outline) for descriptions.
+static func small(text: String, size: int = 20, color: Color = MUTED) -> Label:
+	var l := label(text, size, color, 0)
+	l.add_theme_font_override("font", body_font())
+	return l
+
+
+static func title(text: String, size: int = 64, color: Color = TEXT) -> Label:
+	var l := label(text, size, color, int(size * 0.32))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_constant_override("outline_size", 0)
 	return l
 
 
-static func button(text: String, height: int = 96, font_size: int = 32) -> Button:
+static func button(text: String, height: int = 92, font_size: int = 30, col: Color = PANEL_HI) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, height)
+	b.add_theme_font_override("font", font())
 	b.add_theme_font_size_override("font_size", font_size)
-	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_constant_override("outline_size", maxi(6, int(font_size * 0.3)))
+	b.add_theme_color_override("font_outline_color", INK)
+	b.add_theme_stylebox_override("normal", candy(col))
+	b.add_theme_stylebox_override("hover", candy(col.lightened(0.06)))
+	b.add_theme_stylebox_override("pressed", candy(col, true))
+	b.add_theme_stylebox_override("disabled", candy(Color(0.34, 0.38, 0.50)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	juicy(b)
 	return b
 
 
-static func primary_button(text: String, height: int = 104, font_size: int = 36) -> Button:
-	var b := button(text, height, font_size)
-	b.add_theme_stylebox_override("normal", shadowed(CYAN, 24))
-	b.add_theme_stylebox_override("hover", shadowed(CYAN.lightened(0.12), 24))
-	b.add_theme_stylebox_override("pressed", box(CYAN.darkened(0.18), 24))
-	b.add_theme_stylebox_override("disabled", box(CARD_LO, 24))
-	b.add_theme_color_override("font_color", Color(0.024, 0.071, 0.122))
-	b.add_theme_color_override("font_hover_color", Color(0.024, 0.071, 0.122))
-	b.add_theme_color_override("font_pressed_color", Color(0.024, 0.071, 0.122))
-	b.add_theme_color_override("font_disabled_color", Color(MUTED.r, MUTED.g, MUTED.b, 0.5))
+static func primary_button(text: String, height: int = 112, font_size: int = 42) -> Button:
+	return button(text, height, font_size, GREEN)
+
+
+static func gold_button(text: String, height: int = 92, font_size: int = 30) -> Button:
+	return button(text, height, font_size, ORANGE)
+
+
+static func pink_button(text: String, height: int = 92, font_size: int = 30) -> Button:
+	return button(text, height, font_size, PINK)
+
+
+## Button with a drawn icon left of the text (icon kinds: see UIIcon).
+static func icon_button(text: String, icon_kind: String, col: Color, height: int = 92,
+		font_size: int = 30) -> Button:
+	var b := button("", height, font_size, col)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 10)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(hb)
+	fill_parent(hb)
+	var ic := UIIcon.make(icon_kind, float(font_size) * 1.25)
+	hb.add_child(ic)
+	if text != "":
+		var l := label(text, font_size)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hb.add_child(l)
+		b.set_meta("label", l)
+	b.set_meta("icon", ic)
 	return b
 
 
-static func gold_button(text: String, height: int = 96, font_size: int = 32) -> Button:
-	var b := button(text, height, font_size)
-	b.add_theme_stylebox_override("normal", shadowed(GOLD, 24))
-	b.add_theme_stylebox_override("hover", shadowed(GOLD.lightened(0.12), 24))
-	b.add_theme_stylebox_override("pressed", box(GOLD.darkened(0.18), 24))
-	b.add_theme_stylebox_override("disabled", box(CARD_LO, 24))
-	b.add_theme_color_override("font_color", Color(0.122, 0.078, 0.012))
-	b.add_theme_color_override("font_hover_color", Color(0.122, 0.078, 0.012))
-	b.add_theme_color_override("font_pressed_color", Color(0.122, 0.078, 0.012))
-	b.add_theme_color_override("font_disabled_color", Color(MUTED.r, MUTED.g, MUTED.b, 0.5))
-	return b
+## Little "optional ad" badge drawn on a button's corner.
+static func ad_badge(b: Control) -> void:
+	var badge := UIIcon.make("ad", 34.0)
+	badge.anchor_left = 1.0
+	badge.anchor_right = 1.0
+	badge.offset_left = -30
+	badge.offset_right = 6
+	badge.offset_top = -12
+	badge.offset_bottom = 24
+	b.add_child(badge)
 
 
-static func card(radius: int = 24) -> PanelContainer:
+## Squash-and-stretch on press + click sound.
+static func juicy(b: Button) -> void:
+	b.button_down.connect(func() -> void:
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.06))
+	b.button_up.connect(func() -> void:
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	b.pressed.connect(func() -> void: Audio.play("click", randf_range(0.95, 1.08), -4.0))
+
+
+static func card(radius: int = 30, fill: Color = PANEL) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", shadowed(CARD, radius))
+	p.add_theme_stylebox_override("panel", panel_box(radius, fill))
 	return p
+
+
+## Rounded pill (coins counter, level tag...).
+static func pill(fill: Color = Color(0, 0, 0, 0.35)) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := box(fill, 40, Color(1, 1, 1, 0.25), 3)
+	s.content_margin_left = 14
+	s.content_margin_right = 20
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
+	p.add_theme_stylebox_override("panel", s)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+## Coin counter pill: [coin icon] 12.5K
+static func coin_pill(size: int = 34) -> Array:
+	var p := pill()
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(hb)
+	hb.add_child(UIIcon.make("coin", float(size) * 1.15))
+	var l := label(Loc.num(0), size, GOLD)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hb.add_child(l)
+	return [p, l]
 
 
 static func hsep(h: int = 12) -> Control:
@@ -152,28 +322,41 @@ static func hbox(separation: int = 14) -> HBoxContainer:
 	return h
 
 
-## Thin progress bar built from two ColorRects inside a rounded Panel.
+## Rounded progress bar. Returns [bg Panel, fill Panel]. Set fill.size.x.
 static func bar(width: float, height: float, fill_color: Color) -> Array:
 	var bg := Panel.new()
 	bg.custom_minimum_size = Vector2(width, height)
-	bg.add_theme_stylebox_override("panel", box(Color(0, 0, 0, 0.35), int(height * 0.5)))
-	bg.clip_contents = true
-	var fill := ColorRect.new()
-	fill.color = fill_color
-	fill.position = Vector2(3, 3)
-	fill.size = Vector2(0, height - 6)
+	bg.add_theme_stylebox_override("panel", box(Color(0, 0, 0, 0.35), int(height * 0.5), Color(1, 1, 1, 0.25), 3))
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := Panel.new()
+	fill.add_theme_stylebox_override("panel", box(fill_color, int(height * 0.5) - 3))
+	fill.position = Vector2(4, 4)
+	fill.size = Vector2(0, height - 8)
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.add_child(fill)
 	return [bg, fill]
 
 
 ## Full-screen dim layer used behind popups.
-static func dim(alpha: float = 0.72) -> ColorRect:
+static func dim(alpha: float = 0.6) -> ColorRect:
 	var r := ColorRect.new()
-	r.color = Color(0.02, 0.03, 0.06, alpha)
+	r.color = Color(0.03, 0.05, 0.14, alpha)
 	fill_parent(r)
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	return r
+
+
+## Pop-in animation for cards/popups.
+static func pop_in(c: Control, delay: float = 0.0) -> void:
+	c.pivot_offset = c.size * 0.5
+	c.scale = Vector2(0.6, 0.6)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func() -> void: c.pivot_offset = c.size * 0.5)
+	tw.set_parallel(true)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "modulate:a", 1.0, 0.18)
 
 
 # ------------------------------------------------------------------- layout --
@@ -183,11 +366,6 @@ static func dim(alpha: float = 0.72) -> ColorRect:
 # size (0,0) never recomputes. These helpers therefore write anchors first, then
 # every offset, and finally force the layout cache to rebuild.
 
-## Force the control to rebuild its rect from its current anchors + offsets.
-## Godot's setters early-out when a value is unchanged, so a control that was
-## already "laid out" at size (0,0) would otherwise never recompute. Nudging one
-## offset by a hair makes the layout pass actually run; the value is restored
-## immediately afterwards.
 static func _commit(c: Control) -> void:
 	if not c.is_inside_tree():
 		return
@@ -196,15 +374,12 @@ static func _commit(c: Control) -> void:
 	c.offset_right = r
 
 
-## Run the layout lambda now, and again the moment the control enters the tree
-## (a control built before parenting has no parent rect to measure against).
 static func _arm(c: Control, fn: Callable) -> void:
 	fn.call()
 	if not c.is_inside_tree():
 		c.tree_entered.connect(fn, CONNECT_ONE_SHOT)
 
 
-## Stretch across the whole parent rect.
 static func fill_parent(c: Control) -> Control:
 	_arm(c, func() -> void:
 		c.anchor_left = 0.0
@@ -219,37 +394,34 @@ static func fill_parent(c: Control) -> Control:
 	return c
 
 
-## Full width, vertical band measured from the top edge.
-static func span_top(c: Control, top: float, height: float) -> Control:
+static func span_top(c: Control, top: float, height: float, margin: float = 0.0) -> Control:
 	_arm(c, func() -> void:
 		c.anchor_left = 0.0
 		c.anchor_top = 0.0
 		c.anchor_right = 1.0
 		c.anchor_bottom = 0.0
-		c.offset_left = 0.0
-		c.offset_right = 0.0
+		c.offset_left = margin
+		c.offset_right = -margin
 		c.offset_top = top
 		c.offset_bottom = top + height
 		_commit(c))
 	return c
 
 
-## Full width, vertical band measured upward from the bottom edge.
-static func span_bottom(c: Control, bottom_gap: float, height: float) -> Control:
+static func span_bottom(c: Control, bottom_gap: float, height: float, margin: float = 0.0) -> Control:
 	_arm(c, func() -> void:
 		c.anchor_left = 0.0
 		c.anchor_top = 1.0
 		c.anchor_right = 1.0
 		c.anchor_bottom = 1.0
-		c.offset_left = 0.0
-		c.offset_right = 0.0
+		c.offset_left = margin
+		c.offset_right = -margin
 		c.offset_top = -bottom_gap - height
 		c.offset_bottom = -bottom_gap
 		_commit(c))
 	return c
 
 
-## Horizontal band centred on the parent, measured from the top edge.
 static func span_center(c: Control, top: float, height: float, width: float) -> Control:
 	_arm(c, func() -> void:
 		c.anchor_left = 0.5
@@ -260,5 +432,22 @@ static func span_center(c: Control, top: float, height: float, width: float) -> 
 		c.offset_right = width * 0.5
 		c.offset_top = top
 		c.offset_bottom = top + height
+		_commit(c))
+	return c
+
+
+## Fixed-size box pinned to a corner. corner: "tl" | "tr" | "bl" | "br".
+static func corner(c: Control, which: String, w: float, h: float, mx: float = 18.0, my: float = 18.0) -> Control:
+	_arm(c, func() -> void:
+		var right := which.ends_with("r")
+		var bottom := which.begins_with("b")
+		c.anchor_left = 1.0 if right else 0.0
+		c.anchor_right = c.anchor_left
+		c.anchor_top = 1.0 if bottom else 0.0
+		c.anchor_bottom = c.anchor_top
+		c.offset_left = (-mx - w) if right else mx
+		c.offset_right = -mx if right else (mx + w)
+		c.offset_top = (-my - h) if bottom else my
+		c.offset_bottom = -my if bottom else (my + h)
 		_commit(c))
 	return c

@@ -1,0 +1,115 @@
+class_name PigeonFlock
+extends SquadThing
+## A gang of pigeons. The number is how many. Every pie hit shooes some away;
+## whatever reaches the squad trades 1 pigeon for 1 plane (squad battle).
+
+var count := 10
+var hp_each := 1.0
+var _dmg := 0.0
+var _slots: Array = []
+var sway_amp := 0.0
+var base_x := 0.0
+var clashing := false
+var _pop := 0.0
+signal shooed(n: int, at: Vector2)
+
+
+func setup(p_count: int, p_hp: float, p_sway: float = 0.0) -> void:
+	kind = "flock"
+	count = p_count
+	hp_each = p_hp
+	sway_amp = p_sway
+	z_index = 8
+	_layout()
+
+
+func _ready() -> void:
+	base_x = position.x
+
+
+func _layout() -> void:
+	_slots.clear()
+	var n := mini(count, 30)
+	for i in n:
+		var r := 24.0 * sqrt(float(i))
+		var a := float(i) * 2.39996
+		_slots.append(Vector2(cos(a) * r, sin(a) * r * 0.8))
+
+
+func radius() -> float:
+	return 36.0 + 24.0 * sqrt(float(mini(count, 30)))
+
+
+func extent() -> Vector2:
+	var r := radius()
+	return Vector2(r, r * 0.8)
+
+
+func hit_test(p: Vector2) -> bool:
+	return alive and p.distance_to(global_position) < radius()
+
+
+func hit(dmg: float) -> bool:
+	_dmg += dmg
+	hit_flash = 1.0
+	var gone := int(floor(_dmg / hp_each))
+	if gone > 0:
+		_dmg -= float(gone) * hp_each
+		remove(gone)
+	return true
+
+
+func remove(n: int) -> void:
+	var real := mini(n, count)
+	if real <= 0:
+		return
+	count -= real
+	_pop = 1.0
+	shooed.emit(real, global_position)
+	if count <= 0:
+		alive = false
+		queue_free()
+	elif count < 30:
+		_layout()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	_pop = maxf(0.0, _pop - delta * 6.0)
+	if sway_amp > 0.0 and not clashing:
+		position.x = base_x + sin(t * 1.6) * sway_amp
+
+
+func _draw() -> void:
+	var flap := sin(t * 16.0)
+	for i in _slots.size():
+		var p: Vector2 = _slots[i] + Vector2(sin(t * 3.0 + i) * 3.0, cos(t * 2.6 + i) * 3.0)
+		draw_set_transform(p, 0.0, Vector2(1.5, 1.5))
+		_pigeon(Vector2.ZERO, flap * (1.0 if i % 2 == 0 else -1.0))
+	var sc := 1.0 + 0.25 * _pop
+	draw_set_transform(Vector2(0, -radius() - 20), 0.0, Vector2(sc, sc))
+	# red badge so the enemy count reads instantly
+	var s := Loc.num(count)
+	var f := UIKit.font()
+	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x
+	round_rect(Rect2(-w * 0.5 - 22, -32, w + 44, 62), Color(0.85, 0.2, 0.28, 0.92), 30, Color(1, 1, 1, 0.9), 3)
+	text(s, Vector2(0, 0), 50, Color(1, 1, 1))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _pigeon(p: Vector2, flap: float) -> void:
+	# top-down pigeon flying DOWN toward the squad (head at +y)
+	var body := Color(0.70, 0.74, 0.84).lerp(Color(1, 1, 1), hit_flash * 0.6)
+	var wing := Color(0.55, 0.60, 0.72)
+	var span := 20.0 + flap * 5.0
+	poly(PackedVector2Array([p + Vector2(-4, -2), p + Vector2(-span, -6 + flap * 3.0), p + Vector2(-span + 6, 4), p + Vector2(-4, 6)]), wing, 2.0)
+	poly(PackedVector2Array([p + Vector2(4, -2), p + Vector2(span, -6 + flap * 3.0), p + Vector2(span - 6, 4), p + Vector2(4, 6)]), wing, 2.0)
+	poly(ell(p.x, p.y, 7, 11, 12), body, 2.0)
+	draw_circle(p + Vector2(0, 10), 6.0, Color(0.45, 0.62, 0.55))   # green neck sheen
+	draw_circle(p + Vector2(0, 13), 5.0, body)
+	draw_circle(p + Vector2(-2.5, 14), 1.6, INK)
+	draw_circle(p + Vector2(2.5, 14), 1.6, INK)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-2, 17), p + Vector2(2, 17), p + Vector2(0, 21)]), Color(1.0, 0.62, 0.2))
+	# angry eyebrows
+	draw_line(p + Vector2(-4.5, 11.5), p + Vector2(-1, 12.8), INK, 1.4)
+	draw_line(p + Vector2(4.5, 11.5), p + Vector2(1, 12.8), INK, 1.4)

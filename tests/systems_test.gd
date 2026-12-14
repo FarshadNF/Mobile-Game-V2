@@ -1,6 +1,9 @@
 extends Node
-## Meta-game integration test: economy, shop, missions, daily reward, save/load
-## and the revive flow. Writes a pass/fail report to res://tests/systems.txt
+## SKY SQUAD integration test: economy, upgrades, tiers, missions, daily streak,
+## save/load, localization, monetization policy, and the core level flow
+## (gates, pigeon battle, hazards, boss, runway, results, revive, banking).
+## Writes res://tests/systems.txt
+##   godot --headless --fixed-fps 60 --path . res://tests/systems_test.tscn
 
 var out: FileAccess
 var fails := 0
@@ -13,6 +16,7 @@ func _ready() -> void:
 	out.store_line("FAILURES: %d" % fails)
 	out.store_line("RESULT: %s" % ("PASS" if fails == 0 else "FAIL"))
 	out.close()
+	print("RESULT: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	get_tree().quit()
 
 
@@ -25,167 +29,189 @@ func _check(label: String, cond: bool, detail: String = "") -> void:
 
 
 func _run() -> void:
+	Loc.set_lang("en")
 	GameState.reset_progress()
 
-	# ---------------------------------------------------------------- economy
+	# ------------------------------------------------------------- economy
 	GameState.add_coins(5000)
-	_check("add_coins", GameState.coins == 5000, "coins=%d" % GameState.coins)
+	_check("add_coins", GameState.coins == 5000)
+	_check("spend refuses overdraft", not GameState.spend(999999) and GameState.coins == 5000)
+	var s0 := GameState.start_squad()
+	var cost := GameState.upgrade_cost("squad")
+	_check("upgrade squad", GameState.buy_upgrade("squad") and GameState.start_squad() == s0 + ConfigBalance.START_PER_LEVEL)
+	_check("upgrade charged", GameState.coins == 5000 - cost)
+	_check("upgrade cost grows", GameState.upgrade_cost("squad") > cost)
+	var p0 := GameState.power_mult()
+	_check("evolve to tier 2", GameState.buy_next_tier() and GameState.tier == 2)
+	_check("tier raises power", GameState.power_mult() > p0)
+	_check("20 plane tiers", ConfigBalance.TIERS.size() == 20 and Loc.PLANE_NAMES.size() == 20)
 
-	var before: int = GameState.coins
-	_check("spend ok", GameState.spend(1000))
-	_check("spend deducts", GameState.coins == before - 1000, "coins=%d" % GameState.coins)
-	_check("spend refuses overdraft", not GameState.spend(999999))
-	_check("coins unchanged after refusal", GameState.coins == before - 1000)
-
-	# ------------------------------------------------------------------ tiers
-	var t1_speed: float = GameState.plane_speed()
-	var price: int = GameState.plane_price(2)
-	_check("tier 2 price > 0", price > 0, "price=%d" % price)
-	_check("buy tier 2", GameState.buy_next_tier())
-	_check("tier advanced", GameState.tier == 2, "tier=%d" % GameState.tier)
-	_check("speed improved", GameState.plane_speed() > t1_speed,
-		"%.0f -> %.0f" % [t1_speed, GameState.plane_speed()])
-	_check("tier cost charged", GameState.coins == before - 1000 - price, "coins=%d" % GameState.coins)
-
-	# --------------------------------------------------------------- upgrades
-	var lvl0: int = GameState.upgrade_level("engine")
-	var cost0: int = GameState.upgrade_cost("engine")
-	_check("upgrade cost > 0", cost0 > 0, "cost=%d" % cost0)
-	_check("buy engine upgrade", GameState.buy_upgrade("engine"))
-	_check("upgrade level up", GameState.upgrade_level("engine") == lvl0 + 1)
-	_check("upgrade cost grows", GameState.upgrade_cost("engine") > cost0)
-
-	# --------------------------------------------------------------- missions
-	GameState.report_stat("distance", 5000)
-	GameState.report_stat("coins", 500)
-	GameState.report_stat("landings", 3)
-	GameState.report_stat("combo", 10)
-	var claimable: int = GameState.claimable_count()
-	_check("missions progressed", claimable > 0, "claimable=%d" % claimable)
-	var c_before: int = GameState.coins
-	var got: int = 0
-	for i in GameState.missions.size():
-		got += GameState.claim_mission(i)
-	_check("mission reward paid", got > 0, "+%d" % got)
-	_check("coins increased by reward", GameState.coins == c_before + got)
+	# ------------------------------------------------------------ missions
+	GameState.missions = [
+		{"id": "pigeons_150", "target": 150, "reward": 250, "progress": 0, "claimed": false},
+		{"id": "squad_40", "target": 40, "reward": 300, "progress": 0, "claimed": false},
+		{"id": "levels_3", "target": 3, "reward": 300, "progress": 0, "claimed": false},
+	]
+	GameState.report_stat("pigeons", 100)
+	GameState.report_stat("pigeons", 60)
+	GameState.report_stat("squad", 25)
+	GameState.report_stat("squad", 12)
+	_check("sum missions add up", int(GameState.missions[0]["progress"]) == 150)
+	_check("max missions keep best", int(GameState.missions[1]["progress"]) == 25)
+	var c0 := GameState.coins
+	_check("claim pays", GameState.claim_mission(0) == 250 and GameState.coins == c0 + 250)
 	_check("double claim blocked", GameState.claim_mission(0) == 0)
+	_check("mission text localized", GameState.mission_text(GameState.missions[1]).contains("40"))
 
-	# ----------------------------------------------------------------- daily
+	# --------------------------------------------------------------- daily
 	GameState.daily_claim_day = ""
-	_check("daily available", GameState.daily_available())
-	var d: int = GameState.claim_daily()
-	_check("daily paid", d > 0, "+%d" % d)
-	_check("daily not repeatable", not GameState.daily_available())
-	_check("daily claim blocked", GameState.claim_daily() == 0)
+	GameState.daily_streak = 0
+	var d1 := GameState.claim_daily()
+	_check("daily paid", d1 > 0 and GameState.daily_streak == 1)
+	_check("daily once per day", GameState.claim_daily() == 0)
 
-	# ------------------------------------------------------------- save/load
-	var snapshot: Dictionary = {
-		"coins": GameState.coins, "tier": GameState.tier, "stage": GameState.stage,
-		"engine": GameState.upgrade_level("engine"), "best": GameState.best_distance,
-	}
+	# ----------------------------------------------------------- save/load
+	GameState.level = 7
 	GameState.save_game()
+	var snap := GameState.to_dict()
 	GameState.coins = 0
+	GameState.level = 1
 	GameState.tier = 1
-	GameState.stage = 1
-	GameState.upgrades = {"engine": 0, "wings": 0, "tank": 0}
 	GameState.load_game()
-	_check("save/load coins", GameState.coins == snapshot["coins"], "coins=%d" % GameState.coins)
-	_check("save/load tier", GameState.tier == snapshot["tier"])
-	_check("save/load stage", GameState.stage == snapshot["stage"])
-	_check("save/load upgrades", GameState.upgrade_level("engine") == snapshot["engine"])
+	_check("save/load", GameState.coins == int(snap["coins"]) and GameState.level == 7 and GameState.tier == 2)
 
-	# ---------------------------------------------------------------- revive
-	var main = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	# -------------------------------------------------------- localization
+	Loc.set_lang("fa")
+	_check("fa digits", Loc.num(123) == "۱۲۳", Loc.num(123))
+	_check("fa big numbers", Loc.num(12500) == "۱۲.۵K", Loc.num(12500))
+	_check("fa strings", Loc.t("play") != "PLAY")
+	Loc.set_lang("en")
+	_check("en short numbers", Loc.num(3400000) == "3.4M" and Loc.num(950) == "950")
+	var missing := 0
+	for k in Loc.S:
+		var e: Dictionary = Loc.S[k]
+		if not e.has("fa") or not e.has("en"):
+			missing += 1
+	_check("every string has fa + en", missing == 0, "missing=%d" % missing)
+
+	# --------------------------------------------------------- monetization
+	_check("interstitials disabled", not Monetization.can_show_interstitial())
+	GameState.total_runs = 0
+	_check("no ad offers for new players", not Monetization.free_upgrade_ready())
+	GameState.total_runs = 5
+	_check("offers after a few runs", Monetization.free_upgrade_ready())
+
+	# ------------------------------------------------------------ gameplay
+	GameState.level = 1
+	var g = load("res://scenes/game.tscn").instantiate()
+	add_child(g)
 	await get_tree().process_frame
+	_check("level plan built", g.plan.size() >= 9)
+	_check("runway costs ascend", g.runway_costs.size() == 10 and int(g.runway_costs[9]) > int(g.runway_costs[0]))
+	_check("ready until touch", g.state == g.State.READY)
+	g._start()
+	_check("touch starts", g.state == g.State.PLAY)
+
+	var gate := SquadGate.new()
+	gate.setup("x", 2, 300, 99)
+	_check("gate x2", gate.apply(10) == 20)
+	gate.setup("-", 4, 300, 99)
+	_check("gate minus floors at 0", gate.apply(3) == 0)
+	gate.setup("-", 2, 300, 99, 1.0)
+	for i in 5:
+		gate.hit(1.0)
+	_check("shooting a minus gate flips it", gate.op == "+")
+	gate.free()
+
+	# gate pass through the controller
+	var before: int = g.squad.count
+	var gg := SquadGate.new()
+	gg.setup("+", 7, g.view.x, 500)
+	gg.position = Vector2(g.view.x * 0.5, g.squad_y - 5.0)
+	g.things.add_child(gg)
+	g.squad.position.x = g.view.x * 0.5
+	for i in 6:
+		await get_tree().process_frame
+	_check("flying through +7 adds 7", g.squad.count == before + 7, "%d -> %d" % [before, g.squad.count])
+
+	# pigeon battle: 1 pigeon costs 1 plane
+	var n0: int = g.squad.count
+	var f := PigeonFlock.new()
+	f.setup(3, 9999.0)
+	f.position = g.squad.position + Vector2(0, -10)
+	g.things.add_child(f)
+	for i in 30:
+		await get_tree().process_frame
+	_check("pigeon battle trades 1:1", g.squad.count == n0 - 3, "%d -> %d" % [n0, g.squad.count])
+
+	# slipper hit
+	var n1: int = g.squad.count
+	var sl := SquadHazard.new()
+	sl.setup("slipper", 9999.0)
+	sl.cost = 2
+	sl.position = g.squad.position
+	g.things.add_child(sl)
+	for i in 4:
+		await get_tree().process_frame
+	_check("slipper costs planes", g.squad.count == n1 - 2, "%d -> %d" % [n1, g.squad.count])
+
+	# boss + runway
+	g.plan_i = g.plan.size()
+	g.dist = g.plan_len + 1.0
+	for i in 3:
+		await get_tree().process_frame
+	_check("boss spawns at the end", g.state == g.State.BOSS and g.boss != null)
+	g.squad.set_count(200)
+	g.boss.hit(g.boss.max_hp + 1.0)
+	for i in 150:
+		await get_tree().process_frame
+		if g.state == g.State.RUNWAY:
+			break
+	_check("boss down -> runway", g.state == g.State.RUNWAY)
+	for i in 600:
+		await get_tree().process_frame
+		if g.state == g.State.WIN and g.results != null:
+			break
+	_check("runway -> win", g.state == g.State.WIN, "state=%d" % g.state)
+	_check("big squad lands on x10", g.mult == 10, "x%d" % g.mult)
+	for i in 5:
+		await get_tree().process_frame
+	_check("results shown", g.results != null and g.results.visible)
+	var coins_before := GameState.coins
+	var lvl_before := GameState.level
+	g.bank(3)
+	_check("bank pays total x3", GameState.coins == coins_before + int(g._res["total"]) * 3)
+	_check("win advances level", GameState.level == lvl_before + 1)
+	g.bank(1)
+	_check("bank is idempotent", GameState.coins == coins_before + int(g._res["total"]) * 3)
+	g.queue_free()
 	await get_tree().process_frame
 
-	main.charging = true
-	main.charge = 0.9
-	main._launch()
-	var plane = main.plane
-	await _dive_until_crash(main)
-	_check("crash ends the run", main.state == main.State.ENDED, "state=%d" % main.state)
-	_check("results shown", main.results.visible)
-	_check("crash has a quip", main.res_quip.text.length() > 4, main.res_quip.text)
-	_check("nothing banked before choice", not main.banked)
-	_check("plane looks dizzy after crash", plane.current_mood() == "dizzy")
-
-	var coins_before_revive: int = GameState.coins
-	var runs_before: int = main.coins_run
-	_check("first revive is a free ad", main.revive_btn.text.contains("AD"), main.revive_btn.text)
-	await main._on_revive_pressed()        # mock ad plays (~1.6 s) then revives
+	# lose + revive
+	var g2 = load("res://scenes/game.tscn").instantiate()
+	add_child(g2)
 	await get_tree().process_frame
-	_check("revive resumes flight", main.state != main.State.ENDED, "state=%d" % main.state)
-	_check("revive hides results", not main.results.visible)
-	_check("revive keeps collected coins", main.coins_run >= runs_before)
-	_check("revive gives fuel", plane.fuel > 5.0, "fuel=%.1f" % plane.fuel)
-	_check("revive banks nothing", GameState.coins == coins_before_revive,
-		"%d vs %d" % [GameState.coins, coins_before_revive])
+	g2._start()
+	g2.peak_squad = 40
+	g2._lose_planes(g2.squad.count, "pigeon")
+	_check("losing all planes ends the run", g2.state == g2.State.LOSE)
+	for i in 60:
+		await get_tree().process_frame
+	_check("lose card shown", g2.results != null)
+	_check("revive offered (optional ad)", g2.results.revive_btn.visible)
+	g2.revive()
+	_check("revive resumes with planes", g2.state == g2.State.PLAY and g2.squad.count >= ConfigBalance.REVIVE_MIN_PLANES)
+	g2.revive()
+	_check("only one revive", g2.squad.count == maxi(ConfigBalance.REVIVE_MIN_PLANES, 20))
+	g2.queue_free()
 
-	# ------------------------------------------------------------ multiplier
-	await _dive_until_crash(main)
-	_check("second crash shows results", main.results.visible)
-	_check("multiplier offered", main.mult_btn.visible)
-	_check("second revive costs coins", main.revive_btn.text.begins_with("REVIVE  $"), main.revive_btn.text)
-	var total: int = main.run_total
-	var coins_pre: int = GameState.coins
-	var runs_total_before: int = GameState.total_runs
-	main._needle_mult = 3
-	main._needle_on = false
-	await main._on_mult_pressed()
-	_check("multiplier banks x3", GameState.coins == coins_pre + total * 3,
-		"got %d expected %d" % [GameState.coins - coins_pre, total * 3])
-	_check("run counted once", GameState.total_runs == runs_total_before + 1)
-	main._bank(1)
-	_check("bank is idempotent", GameState.coins == coins_pre + total * 3)
-	_check("multiplier hidden after claim", not main.mult_btn.visible)
-	_check("revive hidden after claim", not main.revive_btn.visible)
-
-	# ------------------------------------------------------------ monetization
-	_check("mock ads in desktop debug", Monetization.mock)
-	_check("no interstitial right after a rewarded ad", not Monetization.can_show_interstitial())
+	# ------------------------------------------------------------- VIP
 	Monetization.purchase("no_ads")
 	await Monetization.purchase_finished
-	_check("no_ads purchase granted", GameState.no_ads)
+	_check("VIP granted", GameState.no_ads)
+	var ok: bool = await Monetization.rewarded("results_x")
+	_check("VIP gets rewards without an ad", ok and Monetization._mock_layer == null)
 	GameState.reset_progress()
-	_check("no_ads survives progress reset", GameState.no_ads)
+	_check("VIP survives reset", GameState.no_ads)
 	GameState.no_ads = false
-	Monetization.purchase("coins_small")
-	await Monetization.purchase_finished
-	_check("coin pack granted", GameState.coins == 2500, "coins=%d" % GameState.coins)
-	_check("free upgrade ready", Monetization.free_upgrade_ready())
-	Monetization.mark_free_upgrade()
-	_check("free upgrade cooldown", not Monetization.free_upgrade_ready() and Monetization.free_upgrade_wait() > 100)
-
-	# ---------------------------------------------------------- rocket start
-	var m2 = load("res://scenes/main.tscn").instantiate()
-	add_child(m2)
-	await get_tree().process_frame
-	_check("rocket start offered on READY", m2.boost_btn.visible)
-	await m2._on_boost_pressed()
-	await get_tree().physics_frame
-	_check("rocket start launches", m2.state == m2.State.FLYING, "state=%d" % m2.state)
-	_check("rocket start boosts", m2.plane.boost_time > 0.0 and m2.plane.invuln_time > 0.0)
-	var x0: float = m2.plane.position.x
-	for i in 30:
-		await get_tree().physics_frame
-	_check("boost is fast", m2.plane.position.x - x0 > 30.0 * m2.plane.speed / 60.0 * 2.0,
-		"%.0f px" % (m2.plane.position.x - x0))
-	m2.queue_free()
-
-	# --------------------------------------------------------------- visuals
-	plane.set_parts(12, 12, 12)
-	_check("parts stored", plane.wing_lvl == 12 and plane.engine_lvl == 12 and plane.tank_lvl == 12)
-
-	# ------------------------------------------------------------------ HUD
-	_check("distance label updated", main.dist_lbl.text.ends_with("m"), main.dist_lbl.text)
-	_check("fuel bar has width", main.fuel_fill.size.x >= 0.0)
-
-
-func _dive_until_crash(main) -> void:
-	for i in 900:
-		main.plane.input_held = false      # dive straight into the ground
-		await get_tree().physics_frame
-		if main.state == main.State.ENDED:
-			return
+	GameState.save_game()

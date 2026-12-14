@@ -1,349 +1,375 @@
 extends Node2D
-## Main menu: identity, plane preview, play, hangar, missions, daily reward and
-## settings.
+## Main menu: the squad cruising over the meadow, big PLAY, and three chunky
+## shortcuts (hangar, missions, daily gift). Settings top-right.
 
-var backdrop: Backdrop
 var ui: Control
-var plane_preview: PlayerPlane
+var sky: SquadSky
+var parade: Squad
 var coins_lbl: Label
-var best_lbl: Label
-var plane_lbl: Label
-var daily_btn: Button
+var missions_badge: Label
+var gift_btn: Button
 var modal: Control
+var toast_lbl: Label
+var _reset_armed := false
 
 
 func _ready() -> void:
-	_build_backdrop()
+	var view := get_viewport_rect().size
+	sky = SquadSky.new()
+	add_child(sky)
+	sky.setup(ConfigBalance.theme_for(GameState.level), view)
+
+	parade = Squad.new()
+	parade.position = Vector2(view.x * 0.5, view.y * 0.50)
+	add_child(parade)
+	parade.display_scale = 1.7
+	parade.setup(clampi(GameState.start_squad(), 5, 14), GameState.tier)
+	parade.landing = true    # hide the count bubble on the menu
+	var bob := create_tween().set_loops()
+	bob.tween_property(parade, "position:x", view.x * 0.5 + 90.0, 2.4).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(parade, "position:x", view.x * 0.5 - 90.0, 2.4).set_trans(Tween.TRANS_SINE)
+
 	_build_ui()
 	_refresh()
-	Audio.set_music_enabled(GameState.get_setting("music"))
+	Audio.play_music("menu")
+	Loc.language_changed.connect(_on_lang)
 
 
-func _build_backdrop() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = -10
-	add_child(layer)
-	backdrop = Backdrop.new()
-	layer.add_child(backdrop)
-	backdrop.setup(ConfigBalance.THEMES[0], get_viewport_rect().size.y - ConfigBalance.GROUND_H,
-		get_viewport_rect().size)
+func _process(delta: float) -> void:
+	sky.scroll(120.0 * delta)
+
+
+func _on_lang(_l: String) -> void:
+	UIKit.reset()
+	get_tree().reload_current_scene()
 
 
 func _build_ui() -> void:
-	var ui_layer := CanvasLayer.new()
-	ui_layer.layer = 5
-	add_child(ui_layer)
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
 	ui = Control.new()
 	ui.theme = UIKit.theme()
-	ui_layer.add_child(ui)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(ui)
 	UIKit.fill_parent(ui)
 
-	var vw := get_viewport_rect().size.x
-	var vh := get_viewport_rect().size.y
-	# centre the aircraft in the gap between the header and the button stack so
-	# the composition holds on both 16:9 and 20:9 phones
-	var free_top := 250.0
-	var free_bottom := vh - 140.0 - 430.0
-	var preview_y := (free_top + free_bottom) * 0.5
+	# top bar ---------------------------------------------------------------
+	var cp: Array = UIKit.coin_pill(34)
+	UIKit.corner(cp[0], "tl", 230, 66, 18, 22)
+	coins_lbl = cp[1]
+	ui.add_child(cp[0])
 
-	# ---- top bar -------------------------------------------------------
-	var coin_panel := PanelContainer.new()
-	coin_panel.add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0.38), 22))
-	coin_panel.position = Vector2(18, 16)
-	ui.add_child(coin_panel)
-	coins_lbl = UIKit.label("$0", 36, UIKit.GOLD)
-	coin_panel.add_child(coins_lbl)
-
-	var gear := UIKit.button("SET", 68, 24)
-	gear.anchor_left = 1.0
-	gear.anchor_right = 1.0
-	gear.offset_left = -104
-	gear.offset_right = -18
-	gear.offset_top = 16
-	gear.offset_bottom = 84
+	var gear := UIKit.icon_button("", "gear", UIKit.PANEL_HI, 84, 30)
+	UIKit.corner(gear, "tr", 84, 84, 18, 14)
 	gear.pressed.connect(_open_settings)
 	ui.add_child(gear)
 
-	# ---- title ---------------------------------------------------------
-	var title := UIKit.title("SKY HARBOR", 76)
-	UIKit.span_top(title, 110, 90)
-	title.add_theme_color_override("font_color", Color.WHITE)
-	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
-	title.add_theme_constant_override("shadow_offset_y", 4)
-	ui.add_child(title)
+	# logo ------------------------------------------------------------------
+	var logo := UIKit.title(Loc.t("game_title"), 92, UIKit.GOLD)
+	UIKit.span_top(logo, 120, 120)
+	logo.add_theme_constant_override("outline_size", 30)
+	logo.pivot_offset = Vector2(360, 60)
+	logo.rotation = -0.05
+	ui.add_child(logo)
+	var tw := create_tween().set_loops()
+	tw.tween_property(logo, "scale", Vector2(1.04, 1.04), 1.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(logo, "scale", Vector2.ONE, 1.2).set_trans(Tween.TRANS_SINE)
 
-	var sub := UIKit.label("LAUNCH  ·  FLY  ·  LAND", 26, Color(1, 1, 1, 0.85))
-	UIKit.span_top(sub, 200, 36)
+	var sub_pill := UIKit.pill(Color(UIKit.PINK, 0.95))
+	UIKit.span_center(sub_pill, 238, 52, 470)
+	ui.add_child(sub_pill)
+	var sub := UIKit.label(Loc.t("game_sub"), 26)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ui.add_child(sub)
+	sub_pill.add_child(sub)
 
-	# ---- plane preview -------------------------------------------------
-	plane_preview = PlayerPlane.new()
-	plane_preview.configure(
-		GameState.plane_speed(), GameState.plane_fuel(), GameState.plane_lift(),
-		GameState.plane_color(), GameState.plane_accent(), GameState.plane_is_jet(),
-		0.0, 10000.0
-	)
-	plane_preview.position = Vector2(vw * 0.5, preview_y)
-	var pscale := 2.05 * clampf(vh / 1280.0, 1.0, 1.4)
-	plane_preview.scale = Vector2(pscale, pscale)
-	plane_preview.rotation = -0.06
-	add_child(plane_preview)
-
-	var bob := create_tween().set_loops()
-	bob.tween_property(plane_preview, "position:y", preview_y - 18.0, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	bob.tween_property(plane_preview, "position:y", preview_y, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-	plane_lbl = UIKit.label("T1 PAPER PLANE", 30, Color(1, 1, 1, 0.9))
-	UIKit.span_top(plane_lbl, preview_y + 78.0, 40)
-	plane_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ui.add_child(plane_lbl)
-
-	# ---- buttons -------------------------------------------------------
-	# A bottom-anchored band + CenterContainer lets the VBox size itself from its
-	# own content, so hiding the daily-reward button re-centres everything.
-	var band := Control.new()
-	UIKit.span_bottom(band, 140, 430)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# bottom block -------------------------------------------------------------
+	var band := VBoxContainer.new()
+	band.add_theme_constant_override("separation", 18)
+	band.alignment = BoxContainer.ALIGNMENT_END
+	UIKit.span_bottom(band, 46, 420, 40)
 	ui.add_child(band)
 
-	var band_center := CenterContainer.new()
-	UIKit.fill_parent(band_center)
-	band_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.add_child(band_center)
-
-	var stack := VBoxContainer.new()
-	stack.custom_minimum_size = Vector2(470, 0)
-	stack.add_theme_constant_override("separation", 16)
-	band_center.add_child(stack)
-
-	var play := UIKit.primary_button("PLAY", 120, 44)
+	var play := UIKit.primary_button("", 150, 56)
+	var pv := VBoxContainer.new()
+	pv.alignment = BoxContainer.ALIGNMENT_CENTER
+	pv.add_theme_constant_override("separation", -6)
+	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	play.add_child(pv)
+	UIKit.fill_parent(pv)
+	var pl := UIKit.title(Loc.t("play"), 62)
+	pv.add_child(pl)
+	var plv := UIKit.label(Loc.f("level_n", [GameState.level]), 28, Color(1, 1, 0.8))
+	plv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(plv)
 	play.pressed.connect(_play)
-	stack.add_child(play)
+	band.add_child(play)
+	var pulse := create_tween().set_loops()
+	pulse.tween_callback(func() -> void: play.pivot_offset = play.size * 0.5)
+	pulse.tween_property(play, "scale", Vector2(1.04, 1.04), 0.7).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(play, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
 
-	var row := UIKit.hbox(14)
-	stack.add_child(row)
-
-	var hangar := UIKit.button("HANGAR", 96, 28)
-	hangar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := UIKit.hbox(16)
+	band.add_child(row)
+	var hangar := _tile(Loc.t("hangar"), "hangar", UIKit.PURPLE)
 	hangar.pressed.connect(_go_hangar)
 	row.add_child(hangar)
-
-	var missions := UIKit.button("MISSIONS", 96, 28)
-	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var missions := _tile(Loc.t("missions"), "trophy", UIKit.ORANGE)
 	missions.pressed.connect(_open_missions)
 	row.add_child(missions)
+	missions_badge = UIKit.label("", 26)
+	var badge_bg := UIKit.pill(UIKit.CORAL)
+	badge_bg.add_child(missions_badge)
+	UIKit.corner(badge_bg, "tr", 48, 44, -10, -12)
+	missions.add_child(badge_bg)
+	missions_badge.set_meta("bg", badge_bg)
+	gift_btn = _tile(Loc.t("daily"), "gift", UIKit.PINK)
+	gift_btn.pressed.connect(_open_daily)
+	row.add_child(gift_btn)
 
-	daily_btn = UIKit.gold_button("DAILY REWARD", 84, 26)
-	daily_btn.pressed.connect(_claim_daily)
-	stack.add_child(daily_btn)
+	toast_lbl = UIKit.title("", 40, UIKit.GOLD)
+	UIKit.span_top(toast_lbl, 560, 60)
+	toast_lbl.modulate.a = 0.0
+	ui.add_child(toast_lbl)
 
-	best_lbl = UIKit.label("", 24, Color(1, 1, 1, 0.7))
-	UIKit.span_bottom(best_lbl, 96, 32)
-	best_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ui.add_child(best_lbl)
-
-	var ver := UIKit.label("v1.0.0", 20, Color(1, 1, 1, 0.4))
-	UIKit.span_bottom(ver, 26, 26)
+	var ver := UIKit.small(Loc.f("version", [ProjectSettings.get_setting("application/config/version", "1.0")]), 18, Color(1, 1, 1, 0.6))
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIKit.span_bottom(ver, 12, 28)
 	ui.add_child(ver)
 
-	var pulse := create_tween().set_loops()
-	pulse.tween_property(play, "scale", Vector2(1.03, 1.03), 1.1).set_trans(Tween.TRANS_SINE)
-	pulse.tween_property(play, "scale", Vector2.ONE, 1.1).set_trans(Tween.TRANS_SINE)
+
+func _tile(text: String, icon: String, col: Color) -> Button:
+	var b := UIKit.button("", 150, 24, col)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(vb)
+	UIKit.fill_parent(vb)
+	var ic := UIIcon.make(icon, 64)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(ic)
+	var l := UIKit.label(text, 24)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(l)
+	return b
 
 
 func _refresh() -> void:
-	coins_lbl.text = "$%d" % GameState.coins
-	plane_lbl.text = "T%d  %s" % [GameState.tier, GameState.plane_name()]
-	plane_lbl.add_theme_color_override("font_color", GameState.plane_color().lightened(0.25))
-	best_lbl.text = "BEST  %d m   ·   STAGE %d" % [int(GameState.best_distance), GameState.stage]
-	if GameState.daily_available():
-		daily_btn.visible = true
-		daily_btn.text = "DAILY REWARD  +$%d" % (120 + mini(GameState.stage, 20) * 15)
-	else:
-		daily_btn.visible = false
+	coins_lbl.text = Loc.num(GameState.coins)
+	var n := GameState.claimable_count()
+	var bg: Control = missions_badge.get_meta("bg")
+	bg.visible = n > 0
+	missions_badge.text = Loc.num(n)
+	var avail := GameState.daily_available()
+	gift_btn.modulate = Color(1, 1, 1) if avail else Color(0.75, 0.75, 0.8)
+	if avail and not gift_btn.has_meta("wiggle"):
+		gift_btn.set_meta("wiggle", true)
+		var tw := create_tween().set_loops()
+		tw.tween_callback(func() -> void: gift_btn.pivot_offset = gift_btn.size * 0.5)
+		tw.tween_property(gift_btn, "rotation", 0.06, 0.12)
+		tw.tween_property(gift_btn, "rotation", -0.06, 0.12)
+		tw.tween_property(gift_btn, "rotation", 0.0, 0.12)
+		tw.tween_interval(1.4)
 
-
-# ============================================================== navigation ==
 
 func _play() -> void:
-	Audio.play("click", 1.0, -4.0)
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
 func _go_hangar() -> void:
-	Audio.play("click", 1.0, -4.0)
 	get_tree().change_scene_to_file("res://scenes/hangar.tscn")
 
 
-func _claim_daily() -> void:
-	var reward := GameState.claim_daily()
-	if reward > 0:
-		Audio.play("upgrade", 1.0, -3.0)
-		_refresh()
-		_toast("DAILY REWARD  +$%d" % reward)
+func _toast(text: String) -> void:
+	toast_lbl.text = text
+	toast_lbl.modulate.a = 1.0
+	toast_lbl.pivot_offset = Vector2(360, 30)
+	toast_lbl.scale = Vector2(0.6, 0.6)
+	var tw := create_tween()
+	tw.tween_property(toast_lbl, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.2)
+	tw.tween_property(toast_lbl, "modulate:a", 0.0, 0.4)
 
 
-# ================================================================== modals ==
+# =================================================================== modals ==
 
-func _open_modal(title_text: String) -> VBoxContainer:
-	if modal != null and is_instance_valid(modal):
-		modal.queue_free()
+func _open_modal(title_text: String, icon: String) -> VBoxContainer:
+	_close_modal()
 	modal = Control.new()
 	modal.mouse_filter = Control.MOUSE_FILTER_STOP
 	ui.add_child(modal)
 	UIKit.fill_parent(modal)
-
-	var dim := UIKit.dim(0.75)
-	dim.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed:
-			_close_modal()
-	)
-	modal.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	modal.add_child(center)
-	UIKit.fill_parent(center)
-
-	var panel := UIKit.card(28)
-	panel.custom_minimum_size = Vector2(620, 0)
-	center.add_child(panel)
-
-	var vb := UIKit.vbox(14)
-	panel.add_child(vb)
-
-	var t := UIKit.label(title_text, 44)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(t)
-
+	var d := UIKit.dim(0.6)
+	d.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed: _close_modal())
+	modal.add_child(d)
+	var cc := CenterContainer.new()
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	modal.add_child(cc)
+	UIKit.fill_parent(cc)
+	var card := UIKit.card(36)
+	card.custom_minimum_size = Vector2(640, 0)
+	cc.add_child(card)
+	var vb := UIKit.vbox(16)
+	card.add_child(vb)
+	var head := HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 12)
+	vb.add_child(head)
+	head.add_child(UIIcon.make(icon, 58))
+	head.add_child(UIKit.title(title_text, 48))
+	UIKit.pop_in(card)
 	return vb
 
 
 func _close_modal() -> void:
 	if modal != null and is_instance_valid(modal):
 		modal.queue_free()
-		modal = null
+	modal = null
+	_reset_armed = false
 
 
 func _open_missions() -> void:
-	Audio.play("click", 1.0, -6.0)
-	var vb := _open_modal("MISSIONS")
-
+	var vb := _open_modal(Loc.t("missions"), "trophy")
 	for i in GameState.missions.size():
 		var m: Dictionary = GameState.missions[i]
-		var progress := int(m["progress"])
+		var prog := int(m["progress"])
 		var target := int(m["target"])
-		var done := progress >= target
+		var done := prog >= target
 		var claimed := bool(m["claimed"])
-
-		var row := UIKit.hbox(12)
+		var row := UIKit.card(24, UIKit.PANEL_LO)
 		vb.add_child(row)
-
-		var info := UIKit.vbox(4)
+		var hb := UIKit.hbox(12)
+		row.add_child(hb)
+		var info := UIKit.vbox(6)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(info)
-
-		var line := UIKit.label(str(m["text"]), 24, UIKit.TEXT if not claimed else UIKit.MUTED)
-		info.add_child(line)
-
-		var bars := UIKit.bar(360, 14, UIKit.GREEN if done else UIKit.CYAN)
+		hb.add_child(info)
+		var l := UIKit.label(GameState.mission_text(m), 26)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(l)
+		var bars: Array = UIKit.bar(300, 22, UIKit.GREEN if done else UIKit.CYAN)
 		info.add_child(bars[0])
-		var fill: ColorRect = bars[1]
-		fill.size.x = 354.0 * clampf(float(progress) / float(maxi(target, 1)), 0.0, 1.0)
-
-		var counter := UIKit.label("%d / %d" % [progress, target], 20, UIKit.MUTED)
-		info.add_child(counter)
-
-		var btn := UIKit.button("CLAIM" if done and not claimed else ("DONE" if claimed else "$%d" % int(m["reward"])), 76, 22)
-		btn.custom_minimum_size = Vector2(140, 76)
-		if done and not claimed:
-			btn = UIKit.gold_button("CLAIM", 76, 22)
-			btn.custom_minimum_size = Vector2(140, 76)
-			btn.pressed.connect(_on_claim_mission.bind(i))
-		else:
+		(bars[1] as Control).size = Vector2(maxf(14.0, 292.0 * float(prog) / float(target)), 14)
+		var pl := UIKit.small("%s / %s" % [Loc.num(prog), Loc.num(target)], 18, Color(1, 1, 1, 0.75))
+		info.add_child(pl)
+		var btn: Button
+		if claimed:
+			btn = UIKit.icon_button("", "check", UIKit.PANEL_HI, 84, 26)
 			btn.disabled = true
-		row.add_child(btn)
-
-	var close := UIKit.button("CLOSE", 88, 28)
+		elif done:
+			btn = UIKit.icon_button("+" + Loc.num(int(m["reward"])), "coin", UIKit.GREEN, 84, 26)
+			btn.pressed.connect(_claim_mission.bind(i))
+		else:
+			btn = UIKit.icon_button(Loc.num(int(m["reward"])), "coin", UIKit.PANEL_HI, 84, 26)
+			btn.disabled = true
+		btn.custom_minimum_size = Vector2(170, 84)
+		hb.add_child(btn)
+	var note := UIKit.small(Loc.t("missions_reset"), 20)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(note)
+	var close := UIKit.button(Loc.t("close"), 84, 30)
 	close.pressed.connect(_close_modal)
 	vb.add_child(close)
 
 
-func _on_claim_mission(index: int) -> void:
-	var reward := GameState.claim_mission(index)
-	if reward > 0:
-		Audio.play("upgrade", 1.0, -3.0)
-		_refresh()
-		_open_missions()
+func _claim_mission(i: int) -> void:
+	var r := GameState.claim_mission(i)
+	if r > 0:
+		Audio.play("upgrade", 1.0, -2.0)
+		_toast(Loc.f("daily_got", [r]))
+	_refresh()
+	_open_missions()
+
+
+func _open_daily() -> void:
+	var vb := _open_modal(Loc.t("daily"), "gift")
+	var strip := UIKit.hbox(6)
+	strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(strip)
+	var today := (GameState.daily_streak % 7) if GameState.daily_available() else ((GameState.daily_streak - 1) % 7)
+	for d in 7:
+		var cell := UIKit.card(16, UIKit.GOLD.darkened(0.2) if d == today else (UIKit.PANEL_LO if d > today else UIKit.GREEN.darkened(0.3)))
+		cell.custom_minimum_size = Vector2(74, 96)
+		strip.add_child(cell)
+		var cv := UIKit.vbox(0)
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER
+		cell.add_child(cv)
+		var dl := UIKit.label(Loc.num(d + 1), 30)
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(dl)
+		var ic := UIIcon.make("gift" if d == 6 else "coin", 30)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.add_child(ic)
+	if GameState.daily_available():
+		var amt := GameState.daily_reward_amount()
+		var b := UIKit.icon_button(Loc.t("claim") + "  " + Loc.num(amt), "coin", UIKit.GREEN, 104, 38)
+		b.pressed.connect(func() -> void:
+			var r := GameState.claim_daily()
+			Audio.play("win", 1.2, -2.0)
+			_close_modal()
+			_refresh()
+			_toast(Loc.f("daily_got", [r])))
+		vb.add_child(b)
+	else:
+		var l := UIKit.label(Loc.t("done"), 34, UIKit.GREEN)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(l)
+	var close := UIKit.button(Loc.t("close"), 84, 30)
+	close.pressed.connect(_close_modal)
+	vb.add_child(close)
 
 
 func _open_settings() -> void:
-	Audio.play("click", 1.0, -6.0)
-	var vb := _open_modal("SETTINGS")
-
-	vb.add_child(_toggle_row("MUSIC", "music"))
-	vb.add_child(_toggle_row("SOUND FX", "sfx"))
-	vb.add_child(_toggle_row("SCREEN SHAKE", "shake"))
-	vb.add_child(_toggle_row("VIBRATION", "haptics"))
-
-	vb.add_child(UIKit.hsep(10))
-
-	var reset := UIKit.button("RESET PROGRESS", 84, 24)
-	reset.add_theme_color_override("font_color", UIKit.CORAL)
-	reset.pressed.connect(_on_reset)
+	var vb := _open_modal(Loc.t("settings"), "gear")
+	for key: String in ["music", "sfx", "shake", "haptics"]:
+		vb.add_child(_toggle_row(key))
+	var lang_row := UIKit.hbox(12)
+	vb.add_child(lang_row)
+	var ll := UIKit.label(Loc.t("language"), 30)
+	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lang_row.add_child(ll)
+	for l: String in ["fa", "en"]:
+		var b := UIKit.button("فارسی" if l == "fa" else "English", 76, 26,
+			UIKit.GREEN if Loc.lang == l else UIKit.PANEL_HI)
+		b.custom_minimum_size = Vector2(150, 76)
+		b.pressed.connect(func() -> void:
+			GameState.set_lang(l))
+		lang_row.add_child(b)
+	var reset := UIKit.button(Loc.t("reset"), 76, 24, UIKit.CORAL.darkened(0.2))
+	reset.pressed.connect(func() -> void:
+		if not _reset_armed:
+			_reset_armed = true
+			reset.text = Loc.t("reset_sure")
+			return
+		GameState.reset_progress()
+		_close_modal()
+		get_tree().reload_current_scene())
 	vb.add_child(reset)
-
-	var close := UIKit.button("CLOSE", 88, 28)
+	var close := UIKit.button(Loc.t("close"), 84, 30)
 	close.pressed.connect(_close_modal)
 	vb.add_child(close)
 
 
-func _toggle_row(label_text: String, key: String) -> Button:
-	var b := UIKit.button("", 84, 26)
+func _toggle_row(key: String) -> Control:
+	var row := UIKit.hbox(12)
+	var l := UIKit.label(Loc.t(key), 30)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
 	var on := GameState.get_setting(key)
-	b.text = "%s      %s" % [label_text, "ON" if on else "OFF"]
-	b.add_theme_color_override("font_color", UIKit.TEXT if on else UIKit.MUTED)
+	var b := UIKit.button(Loc.t("on") if on else Loc.t("off"), 76, 26, UIKit.GREEN if on else UIKit.PANEL_HI)
+	b.custom_minimum_size = Vector2(150, 76)
 	b.pressed.connect(func() -> void:
 		GameState.set_setting(key, not GameState.get_setting(key))
-		Audio.play("click", 1.0, -6.0)
-		var now := GameState.get_setting(key)
-		b.text = "%s      %s" % [label_text, "ON" if now else "OFF"]
-		b.add_theme_color_override("font_color", UIKit.TEXT if now else UIKit.MUTED)
-		Audio.set_music_enabled(GameState.get_setting("music"))
-	)
-	return b
-
-
-var _reset_armed := false
-
-func _on_reset() -> void:
-	if not _reset_armed:
-		_reset_armed = true
-		_toast("TAP RESET AGAIN TO CONFIRM")
-		return
-	_reset_armed = false
-	GameState.reset_progress()
-	_close_modal()
-	_refresh()
-	_toast("PROGRESS RESET")
-
-
-func _toast(text: String) -> void:
-	var l := UIKit.label(text, 26, UIKit.GOLD)
-	UIKit.span_bottom(l, 190, 40)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ui.add_child(l)
-	var tw := l.create_tween()
-	tw.tween_interval(1.4)
-	tw.tween_property(l, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(l.queue_free)
+		_open_settings())
+	row.add_child(b)
+	return row
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if modal != null and is_instance_valid(modal):
+		if modal != null:
 			_close_modal()
 		else:
 			get_tree().quit()

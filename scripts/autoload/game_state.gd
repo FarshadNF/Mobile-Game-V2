@@ -1,9 +1,7 @@
 extends Node
-## Persistent player profile: coins, plane tier, upgrades, stage progress,
-## daily missions, settings and lifetime stats.
-##
-## Everything is stored in one small JSON file under user:// so it survives app
-## updates and works offline. Version field allows future migrations.
+## Persistent player profile for SKY SQUAD: coins, squad plane tier, upgrades,
+## level progress, daily missions, daily gift streak, settings, purchases.
+## One small JSON file under user:// (works offline, survives updates).
 
 signal coins_changed(value: int)
 signal tier_changed(tier: int)
@@ -11,44 +9,46 @@ signal missions_changed()
 signal settings_changed()
 signal daily_changed()
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const SAVE_PATH := "user://skysave.json"
 
 # ---------------------------------------------------------------- profile ---
 var coins: int = 0
 var tier: int = 1
-var stage: int = 1
-var best_distance: float = 0.0
-var best_stage: int = 1
-var upgrades: Dictionary = {"engine": 0, "wings": 0, "tank": 0}
+var level: int = 1
+var best_level: int = 1
+var upgrades: Dictionary = {"squad": 0, "power": 0, "income": 0}
 
 # ------------------------------------------------------------------ stats ---
 var total_runs: int = 0
-var total_landings: int = 0
+var total_levels: int = 0
 var total_coins: int = 0
-var best_combo: int = 0
+var total_pigeons: int = 0
+var total_bosses: int = 0
+var total_cows: int = 0
+var total_gates: int = 0
+var best_squad: int = 0
+var best_mult: int = 0
 
 # -------------------------------------------------------------- purchases ---
 ## Survives "reset progress": it was paid for.
 var no_ads: bool = false
 
 # --------------------------------------------------------------- missions ---
-## Each entry: {"id": String, "target": int, "progress": int, "claimed": bool}
 var missions: Array = []
 var mission_day: String = ""
 var daily_claim_day: String = ""
+var daily_streak: int = 0
 
 # --------------------------------------------------------------- settings ---
-var settings: Dictionary = {
-	"music": true,
-	"sfx": true,
-	"shake": true,
-	"haptics": true,
-}
+var settings: Dictionary = {"music": true, "sfx": true, "shake": true, "haptics": true}
+var lang: String = ""
 
 
 func _ready() -> void:
 	load_game()
+	if lang != "":
+		Loc.set_lang(lang)
 	_refresh_daily()
 
 
@@ -72,13 +72,12 @@ func spend(value: int) -> bool:
 	return true
 
 
-func plane_price(next_tier: int) -> int:
-	if next_tier < 1 or next_tier > ConfigBalance.TIERS.size():
+func plane_price(t: int) -> int:
+	if t < 1 or t > ConfigBalance.TIERS.size():
 		return -1
-	return int(ConfigBalance.tier_data(next_tier)["price"])
+	return int(ConfigBalance.tier_data(t)["price"])
 
 
-## Buys the next tier up. Returns true on success.
 func buy_next_tier() -> bool:
 	if tier >= ConfigBalance.TIERS.size():
 		return false
@@ -99,18 +98,14 @@ func upgrade_cost(track: String) -> int:
 	var lvl := upgrade_level(track)
 	if lvl >= ConfigBalance.UPGRADE_MAX:
 		return -1
-	var tier_mult := 1.0 + 0.30 * float(tier - 1)
-	return int(round(ConfigBalance.UPGRADE_BASE_COST * pow(ConfigBalance.UPGRADE_COST_GROWTH, lvl) * tier_mult))
+	return int(round(ConfigBalance.UPGRADE_BASE_COST * pow(ConfigBalance.UPGRADE_COST_GROWTH, lvl)))
 
 
 func buy_upgrade(track: String) -> bool:
-	var lvl := upgrade_level(track)
-	if lvl >= ConfigBalance.UPGRADE_MAX:
-		return false
 	var cost := upgrade_cost(track)
 	if cost < 0 or not spend(cost):
 		return false
-	upgrades[track] = lvl + 1
+	upgrades[track] = upgrade_level(track) + 1
 	save_game()
 	return true
 
@@ -125,45 +120,23 @@ func grant_upgrade(track: String) -> bool:
 	return true
 
 
-# ========================================================= plane stats ======
+# ========================================================= squad stats ======
 
-func plane_speed() -> float:
-	var base: float = ConfigBalance.tier_data(tier)["speed"]
-	return base * (1.0 + 0.06 * float(upgrade_level("engine")))
-
-
-func plane_fuel() -> float:
-	var base: float = ConfigBalance.tier_data(tier)["fuel"]
-	return base * (1.0 + 0.10 * float(upgrade_level("tank")))
+func start_squad() -> int:
+	return ConfigBalance.BASE_START + ConfigBalance.START_PER_LEVEL * upgrade_level("squad")
 
 
-func plane_lift() -> float:
-	var base: float = ConfigBalance.tier_data(tier)["lift"]
-	return base * (1.0 + 0.07 * float(upgrade_level("wings")))
+func power_mult() -> float:
+	return (1.0 + ConfigBalance.POWER_PER_LEVEL * float(upgrade_level("power"))) \
+		* (1.0 + ConfigBalance.TIER_POWER * float(tier - 1))
 
 
-func plane_color() -> Color:
-	return ConfigBalance.tier_data(tier)["color"]
-
-
-func plane_accent() -> Color:
-	return ConfigBalance.tier_data(tier)["accent"]
+func income_mult() -> float:
+	return 1.0 + ConfigBalance.INCOME_PER_LEVEL * float(upgrade_level("income"))
 
 
 func plane_name() -> String:
-	return ConfigBalance.tier_data(tier)["name"]
-
-
-func plane_is_jet() -> bool:
-	return bool(ConfigBalance.tier_data(tier)["jet"])
-
-
-func tier_speed(t: int) -> float:
-	return float(ConfigBalance.tier_data(t)["speed"])
-
-
-func tier_fuel(t: int) -> float:
-	return float(ConfigBalance.tier_data(t)["fuel"])
+	return Loc.plane_name(tier)
 
 
 # ============================================================= settings =====
@@ -178,20 +151,40 @@ func set_setting(key: String, value: bool) -> void:
 	save_game()
 
 
+func set_lang(l: String) -> void:
+	lang = l
+	Loc.set_lang(l)
+	save_game()
+
+
 # ============================================================== missions =====
 
+## kind -> how progress is counted. "max" = best single run, else summed.
+const MISSION_KIND := {
+	"pigeons": "sum", "bosses": "sum", "levels": "sum", "gates": "sum",
+	"coins": "sum", "squad": "max", "mult": "max", "cows": "sum",
+}
 const MISSION_POOL := [
-	{"id": "coins_120", "target": 120, "reward": 180, "text": "Collect 120 coins"},
-	{"id": "coins_250", "target": 250, "reward": 320, "text": "Collect 250 coins"},
-	{"id": "dist_800", "target": 800, "reward": 200, "text": "Fly 800 m in one run"},
-	{"id": "dist_1500", "target": 1500, "reward": 300, "text": "Fly 1500 m in one run"},
-	{"id": "land_2", "target": 2, "reward": 220, "text": "Land safely 2 times"},
-	{"id": "land_4", "target": 4, "reward": 340, "text": "Land safely 4 times"},
-	{"id": "combo_4", "target": 4, "reward": 260, "text": "Reach a x4 combo"},
-	{"id": "near_12", "target": 12, "reward": 240, "text": "12 near misses"},
-	{"id": "runs_5", "target": 5, "reward": 150, "text": "Complete 5 flights"},
-	{"id": "shield_1", "target": 1, "reward": 160, "text": "Pick up a shield"},
+	{"id": "pigeons_150", "reward": 250}, {"id": "pigeons_400", "reward": 500},
+	{"id": "bosses_2", "reward": 300}, {"id": "bosses_5", "reward": 650},
+	{"id": "levels_3", "reward": 300}, {"id": "gates_20", "reward": 250},
+	{"id": "coins_800", "reward": 300}, {"id": "coins_2500", "reward": 700},
+	{"id": "squad_40", "reward": 300}, {"id": "squad_100", "reward": 800},
+	{"id": "mult_5", "reward": 350}, {"id": "cows_3", "reward": 300},
 ]
+
+
+static func mission_kind(id: String) -> String:
+	return id.get_slice("_", 0)
+
+
+static func mission_target(id: String) -> int:
+	return int(id.get_slice("_", 1))
+
+
+func mission_text(m: Dictionary) -> String:
+	var id: String = str(m["id"])
+	return Loc.f("m_" + mission_kind(id), [mission_target(id)])
 
 
 func _today() -> String:
@@ -203,7 +196,6 @@ func _refresh_daily() -> void:
 	if mission_day == today and missions.size() == 3:
 		return
 	mission_day = today
-	# deterministic pick per day so the set is stable across launches
 	var seed_value := 0
 	for c in today:
 		seed_value = (seed_value * 31 + c.unicode_at(0)) % 100000
@@ -211,67 +203,41 @@ func _refresh_daily() -> void:
 	rng.seed = seed_value
 	var pool: Array = MISSION_POOL.duplicate()
 	var picked: Array = []
-	for i in 3:
+	var used_kinds := {}
+	while picked.size() < 3 and not pool.is_empty():
 		var idx := rng.randi_range(0, pool.size() - 1)
 		var m: Dictionary = pool[idx]
 		pool.remove_at(idx)
-		picked.append({
-			"id": m["id"], "target": int(m["target"]),
-			"reward": int(m["reward"]), "text": m["text"],
-			"progress": 0, "claimed": false,
-		})
+		var k := mission_kind(str(m["id"]))
+		if used_kinds.has(k):
+			continue
+		used_kinds[k] = true
+		picked.append({"id": m["id"], "target": mission_target(str(m["id"])),
+			"reward": int(m["reward"]), "progress": 0, "claimed": false})
 	missions = picked
 	missions_changed.emit()
 	save_game()
 
 
 func report_stat(stat: String, amount: int) -> void:
-	## stat: "coins" | "distance" | "landing" | "combo" | "near" | "run" | "shield"
-	if missions.is_empty():
-		return
+	match stat:
+		"pigeons": total_pigeons += amount
+		"bosses": total_bosses += amount
+		"cows": total_cows += amount
+		"gates": total_gates += amount
+		"levels": total_levels += amount
+		"squad": best_squad = maxi(best_squad, amount)
+		"mult": best_mult = maxi(best_mult, amount)
 	var dirty := false
 	for m in missions:
-		if bool(m["claimed"]):
+		if bool(m["claimed"]) or mission_kind(str(m["id"])) != stat:
 			continue
-		var mid: String = str(m["id"])
-		var applies := false
-		match stat:
-			"coins":
-				applies = mid.begins_with("coins_")
-			"distance":
-				applies = mid.begins_with("dist_")
-			"landing":
-				applies = mid.begins_with("land_")
-			"combo":
-				applies = mid.begins_with("combo_")
-			"near":
-				applies = mid.begins_with("near_")
-			"run":
-				applies = mid.begins_with("runs_")
-			"shield":
-				applies = mid.begins_with("shield_")
-		if not applies:
-			continue
-		var target := int(m["target"])
 		var prev := int(m["progress"])
-		var next := prev + amount
-		# distance / combo are "best in one run" style -> take max instead of sum
-		if stat == "distance" or stat == "combo":
-			next = maxi(prev, amount)
-		m["progress"] = mini(next, target)
-		if next != prev:
-			dirty = true
+		var next := maxi(prev, amount) if MISSION_KIND.get(stat, "sum") == "max" else prev + amount
+		m["progress"] = mini(next, int(m["target"]))
+		dirty = dirty or int(m["progress"]) != prev
 	if dirty:
 		missions_changed.emit()
-		save_game()
-
-
-func missions_done_count() -> int:
-	var n := 0
-	for m in missions:
-		if int(m["progress"]) >= int(m["target"]):
-			n += 1
-	return n
 
 
 func claimable_count() -> int:
@@ -302,12 +268,21 @@ func daily_available() -> bool:
 	return daily_claim_day != _today()
 
 
+func daily_reward_amount() -> int:
+	## 7-day streak: day 7 is the big one, then it loops.
+	var day := (daily_streak % 7) + 1
+	return [100, 150, 200, 250, 300, 400, 1000][day - 1] + mini(level, 50) * 10
+
+
 func claim_daily() -> int:
 	if not daily_available():
 		return 0
+	var yesterday := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+	if daily_claim_day != yesterday:
+		daily_streak = 0
+	var reward := daily_reward_amount()
 	daily_claim_day = _today()
-	# streak-less simple reward: 120 base + stage bonus
-	var reward := 120 + mini(stage, 20) * 15
+	daily_streak += 1
 	add_coins(reward)
 	daily_changed.emit()
 	save_game()
@@ -318,22 +293,13 @@ func claim_daily() -> int:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": SAVE_VERSION,
-		"coins": coins,
-		"tier": tier,
-		"stage": stage,
-		"best_distance": best_distance,
-		"best_stage": best_stage,
-		"upgrades": upgrades,
-		"total_runs": total_runs,
-		"total_landings": total_landings,
-		"total_coins": total_coins,
-		"best_combo": best_combo,
-		"missions": missions,
-		"mission_day": mission_day,
-		"daily_claim_day": daily_claim_day,
-		"settings": settings,
-		"no_ads": no_ads,
+		"version": SAVE_VERSION, "coins": coins, "tier": tier, "level": level,
+		"best_level": best_level, "upgrades": upgrades,
+		"total_runs": total_runs, "total_levels": total_levels, "total_coins": total_coins,
+		"total_pigeons": total_pigeons, "total_bosses": total_bosses, "total_cows": total_cows,
+		"total_gates": total_gates, "best_squad": best_squad, "best_mult": best_mult,
+		"missions": missions, "mission_day": mission_day, "daily_claim_day": daily_claim_day,
+		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads,
 	}
 
 
@@ -352,56 +318,50 @@ func load_game() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if f == null:
 		return
-	var raw := f.get_as_text()
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
-	var parsed: Variant = JSON.parse_string(raw)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_warning("Save file corrupt — starting fresh")
 		return
 	var d: Dictionary = parsed
+	var ver := int(d.get("version", 1))
 	coins = maxi(0, int(d.get("coins", 0)))
-	tier = clampi(int(d.get("tier", 1)), 1, ConfigBalance.TIERS.size())
-	stage = maxi(1, int(d.get("stage", 1)))
-	best_distance = maxf(0.0, float(d.get("best_distance", 0.0)))
-	best_stage = maxi(1, int(d.get("best_stage", stage)))
-	total_runs = maxi(0, int(d.get("total_runs", 0)))
-	total_landings = maxi(0, int(d.get("total_landings", 0)))
-	total_coins = maxi(0, int(d.get("total_coins", 0)))
-	best_combo = maxi(0, int(d.get("best_combo", 0)))
-	mission_day = str(d.get("mission_day", ""))
-	daily_claim_day = str(d.get("daily_claim_day", ""))
 	no_ads = bool(d.get("no_ads", false))
-
-	var saved_up: Variant = d.get("upgrades", {})
-	if typeof(saved_up) == TYPE_DICTIONARY:
-		for k in saved_up:
-			var key := str(k)
-			if upgrades.has(key):
-				upgrades[key] = clampi(int(saved_up[k]), 0, ConfigBalance.UPGRADE_MAX)
-
-	var saved_m: Variant = d.get("missions", [])
-	if typeof(saved_m) == TYPE_ARRAY and saved_m.size() == 3:
-		missions = saved_m
-
+	lang = str(d.get("lang", ""))
 	var saved_s: Variant = d.get("settings", {})
 	if typeof(saved_s) == TYPE_DICTIONARY:
 		for k in saved_s:
-			var key := str(k)
-			if settings.has(key):
-				settings[key] = bool(saved_s[k])
+			if settings.has(str(k)):
+				settings[str(k)] = bool(saved_s[k])
+	if ver < 5:
+		return   # pre-squad saves: keep coins/purchases/settings, restart the rest
+	tier = clampi(int(d.get("tier", 1)), 1, ConfigBalance.TIERS.size())
+	level = maxi(1, int(d.get("level", 1)))
+	best_level = maxi(level, int(d.get("best_level", level)))
+	for k in ["total_runs", "total_levels", "total_coins", "total_pigeons", "total_bosses",
+			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak"]:
+		set(k, maxi(0, int(d.get(k, 0))))
+	mission_day = str(d.get("mission_day", ""))
+	daily_claim_day = str(d.get("daily_claim_day", ""))
+	var saved_up: Variant = d.get("upgrades", {})
+	if typeof(saved_up) == TYPE_DICTIONARY:
+		for k in saved_up:
+			if upgrades.has(str(k)):
+				upgrades[str(k)] = clampi(int(saved_up[k]), 0, ConfigBalance.UPGRADE_MAX)
+	var saved_m: Variant = d.get("missions", [])
+	if typeof(saved_m) == TYPE_ARRAY and saved_m.size() == 3:
+		missions = saved_m
 
 
 func reset_progress() -> void:
 	coins = 0
 	tier = 1
-	stage = 1
-	best_distance = 0.0
-	best_stage = 1
-	upgrades = {"engine": 0, "wings": 0, "tank": 0}
-	total_runs = 0
-	total_landings = 0
-	total_coins = 0
-	best_combo = 0
+	level = 1
+	best_level = 1
+	upgrades = {"squad": 0, "power": 0, "income": 0}
+	for k in ["total_runs", "total_levels", "total_coins", "total_pigeons", "total_bosses",
+			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak"]:
+		set(k, 0)
 	missions = []
 	mission_day = ""
 	daily_claim_day = ""

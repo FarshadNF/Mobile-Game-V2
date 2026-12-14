@@ -1,62 +1,53 @@
-ok    add_coins   coins=5000
-ok    spend ok
-ok    spend deducts   coins=4000
+ok    add_coins
 ok    spend refuses overdraft
-ok    coins unchanged after refusal
-ok    tier 2 price > 0   price=250
-ok    buy tier 2
-ok    tier advanced   tier=2
-ok    speed improved   250 -> 272
-ok    tier cost charged   coins=3750
-ok    upgrade cost > 0   cost=78
-ok    buy engine upgrade
-ok    upgrade level up
+ok    upgrade squad
+ok    upgrade charged
 ok    upgrade cost grows
-ok    missions progressed   claimable=2
-ok    mission reward paid   +500
-ok    coins increased by reward
+ok    evolve to tier 2
+ok    tier raises power
+ok    20 plane tiers
+ok    sum missions add up
+ok    max missions keep best
+ok    claim pays
 ok    double claim blocked
-ok    daily available
-ok    daily paid   +135
-ok    daily not repeatable
-ok    daily claim blocked
-ok    save/load coins   coins=4307
-ok    save/load tier
-ok    save/load stage
-ok    save/load upgrades
-ok    crash ends the run   state=4
+ok    mission text localized
+ok    daily paid
+ok    daily once per day
+ok    save/load
+ok    fa digits   ۱۲۳
+ok    fa big numbers   ۱۲.۵K
+ok    fa strings
+ok    en short numbers
+ok    every string has fa + en   missing=0
+ok    interstitials disabled
+ok    no ad offers for new players
+ok    offers after a few runs
+ok    level plan built
+ok    runway costs ascend
+ok    ready until touch
+ok    touch starts
+ok    gate x2
+ok    gate minus floors at 0
+ok    shooting a minus gate flips it
+ok    flying through +7 adds 7   7 -> 14
+ok    pigeon battle trades 1:1   14 -> 11
+ok    slipper costs planes   11 -> 9
+ok    boss spawns at the end
+ok    boss down -> runway
+ok    runway -> win   state=4
+ok    big squad lands on x10   x10
 ok    results shown
-ok    crash has a quip   "Technically, you did land."
-ok    nothing banked before choice
-ok    plane looks dizzy after crash
-ok    first revive is a free ad   REVIVE  ·  FREE (AD)
-ok    revive resumes flight   state=2
-ok    revive hides results
-ok    revive keeps collected coins
-ok    revive gives fuel   fuel=29.0
-ok    revive banks nothing   4307 vs 4307
-ok    second crash shows results
-ok    multiplier offered
-ok    second revive costs coins   REVIVE  $125
-ok    multiplier banks x3   got 24 expected 24
-ok    run counted once
+ok    bank pays total x3
+ok    win advances level
 ok    bank is idempotent
-ok    multiplier hidden after claim
-ok    revive hidden after claim
-ok    mock ads in desktop debug
-ok    no interstitial right after a rewarded ad
-ok    no_ads purchase granted
-ok    no_ads survives progress reset
-ok    coin pack granted   coins=2500
-ok    free upgrade ready
-ok    free upgrade cooldown
-ok    rocket start offered on READY
-ok    rocket start launches   state=2
-ok    rocket start boosts
-ok    boost is fast   325 px
-ok    parts stored
-ok    distance label updated   63 m
-ok    fuel bar has width
+ok    losing all planes ends the run
+ok    lose card shown
+ok    revive offered (optional ad)
+ok    revive resumes with planes
+ok    only one revive
+ok    VIP granted
+ok    VIP gets rewards without an ad
+ok    VIP survives reset
 
 FAILURES: 0
 RESULT: PASS

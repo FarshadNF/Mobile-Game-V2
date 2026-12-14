@@ -1,168 +1,108 @@
 extends Node
-## Central tuning table. Every balance number the game uses lives here so it can
-## be tweaked without touching gameplay code.
-##
-## Coordinate system: 1 unit = 1 pixel in a 720-wide viewport.
-## The plane flies to the RIGHT (+x). Up is -y.
+## Central tuning table for SKY SQUAD. Every balance number lives here.
+## Screen space: 720 x 1280 portrait, world scrolls DOWN past the squad.
 
-# ---------------------------------------------------------------- physics ---
-const GRAVITY := 1250.0
-const LIFT_ACCEL := -2500.0            # added to gravity while holding (net -1250)
-const MAX_FALL := 980.0
-const MAX_CLIMB := -520.0              # NEGATIVE on purpose: up is -y
-const CHARGE_TIME := 1.05
-const LAUNCH_VY_MIN := 430.0           # upward speed at 0% charge
-const LAUNCH_VY_MAX := 900.0           # upward speed at 100% charge
-const PLANE_RADIUS := 21.0
-const BANK_MAX := 0.42
+# ------------------------------------------------------------------ flight --
+const SCROLL_SPEED := 300.0           # px/s the world moves toward the squad
+const SQUAD_Y_FROM_BOTTOM := 330.0    # squad centre height above the screen bottom
+const STEER_GAIN := 1.15              # finger dx -> squad dx
+const STEER_LERP := 18.0              # how snappily the squad follows
+const SQUAD_MARGIN := 70.0
 
-# ------------------------------------------------------------------ world ---
-const STAGE_LEN := 5400.0
-const STAGE_LEN_GROWTH := 470.0
-const STAGE_LEN_MAX := 9600.0
-const RUNWAY_LEN := 880.0
-const GROUND_H := 150.0
-const SKY_TOP := 96.0
-const LANDING_VY_MAX := 640.0
-const SPAWN_LEAD := 1000.0
-const DESPAWN_BEHIND := 340.0
+# ------------------------------------------------------------------- squad --
+const MAX_VISUAL := 60                # planes actually drawn; the number shows the rest
+const PLANE_SPACING := 30.0
+const BASE_START := 5                 # planes at takeoff before upgrades
+const START_PER_LEVEL := 2            # + per START SQUAD upgrade level
 
-# ------------------------------------------------------------------- fuel ---
-const FUEL_HOLD_DRAIN := 1.05
-const FUEL_IDLE_DRAIN := 0.20
-const FUEL_PICKUP := 8.0
-const FUEL_WARN := 0.22
+# ------------------------------------------------------------------ combat --
+const FIRE_INTERVAL := 0.13
+const PIES_PER_VOLLEY := 7
+const PIE_SPEED := 1150.0
+const DPS_PER_PLANE := 1.6            # damage/s each plane contributes
+const POWER_PER_LEVEL := 0.12
+const TIER_POWER := 0.10              # +10% damage per plane tier
+const GATE_HIT_STEP := 1              # each pie volley on a "+" gate adds this
 
-# ---------------------------------------------------------------- economy ---
-const PX_PER_METER := 10.0
-const DIST_COIN_RATE := 0.12   # coins per metre flown
-const COIN_SCORE := 1
-const LANDING_BONUS := 110
-const LANDING_BONUS_PER_STAGE := 35
-const NEAR_MISS_BONUS := 4
-const COMBO_WINDOW := 2.3
-const COMBO_STEP := 8
-const COMBO_MAX := 5
+# ----------------------------------------------------------------- economy --
+## Level payout = (coins picked up + bonuses) x runway multiplier x income.
+const COIN_VALUE := 1
+const PIGEON_COINS := 0.05            # per pigeon shooed
+const COW_COINS := 6
+const BOSS_COINS := 10
+const BOSS_COINS_GROWTH := 3
+const LEVEL_BONUS := 8
+const LEVEL_BONUS_GROWTH := 4
+const INCOME_PER_LEVEL := 0.10
 
-# ------------------------------------------------------------------ power ---
-const SHIELD_TIME := 9.0
-const MAGNET_TIME := 9.0
-const X2_TIME := 10.0
-const MAGNET_RADIUS := 210.0
+# ----------------------------------------------------------------- runway ---
+## Each strip costs planes to "land" on; the last one you can pay is your x.
+## Costs are generated per level from the expected squad (see game.gd).
+const RUNWAY_MULTS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const RUNWAY_STRIP_H := 120.0
 
-# ------------------------------------------------------- rewarded boosts ----
-const BOOST_TIME := 4.0            # rocket start (rewarded ad) duration
-const BOOST_SPEED_MULT := 2.6
-const RESULT_MULTS := [2, 3, 5, 3, 2]   # needle segments on the results card
-const NEEDLE_SPEED := 1.35         # full sweeps per second (left->right->left = 2)
+# ------------------------------------------------------------- rewarded ----
+const RESULT_MULTS := [2, 3, 5, 3, 2]
+const NEEDLE_SPEED := 1.35
+const REVIVE_MIN_PLANES := 10
+
+# --------------------------------------------------------------- upgrades ---
+const UPGRADE_MAX := 30
+const UPGRADE_TRACKS := [
+	{"key": "squad", "name": "upg_squad", "desc": "upg_squad_d", "icon": "plane"},
+	{"key": "power", "name": "upg_power", "desc": "upg_power_d", "icon": "star"},
+	{"key": "income", "name": "upg_income", "desc": "upg_income_d", "icon": "coin"},
+]
+const UPGRADE_BASE_COST := 50.0
+const UPGRADE_COST_GROWTH := 1.38
 
 # ------------------------------------------------------------------ tiers ---
-## 10 plane tiers. price = cost to buy this tier (tier 1 is free/default).
+## 20 squad planes. eye = where the cartoon eyes sit on the model.
 const TIERS := [
-	{"name": "PAPER PLANE",  "speed": 250.0, "fuel": 26.0, "lift": 1.00, "price": 0,
-		"color": Color(0.94, 0.96, 1.00), "accent": Color(0.72, 0.80, 0.92), "jet": false},
-	{"name": "LIGHT PLANE",  "speed": 272.0, "fuel": 29.0, "lift": 1.03, "price": 250,
-		"color": Color(0.55, 0.82, 1.00), "accent": Color(0.30, 0.58, 0.85), "jet": false},
-	{"name": "BIPLANE",      "speed": 296.0, "fuel": 32.0, "lift": 1.06, "price": 650,
-		"color": Color(1.00, 0.72, 0.32), "accent": Color(0.80, 0.45, 0.15), "jet": false},
-	{"name": "PROP COURIER", "speed": 322.0, "fuel": 36.0, "lift": 1.09, "price": 1600,
-		"color": Color(0.98, 0.45, 0.42), "accent": Color(0.72, 0.22, 0.22), "jet": false},
-	{"name": "PRIVATE JET",  "speed": 350.0, "fuel": 40.0, "lift": 1.12, "price": 3600,
-		"color": Color(0.55, 0.90, 0.60), "accent": Color(0.24, 0.60, 0.35), "jet": true},
-	{"name": "REGIONAL JET", "speed": 382.0, "fuel": 44.0, "lift": 1.15, "price": 7500,
-		"color": Color(0.78, 0.62, 1.00), "accent": Color(0.46, 0.30, 0.72), "jet": true},
-	{"name": "NARROW BODY",  "speed": 416.0, "fuel": 49.0, "lift": 1.18, "price": 15000,
-		"color": Color(1.00, 0.86, 0.40), "accent": Color(0.76, 0.58, 0.12), "jet": true},
-	{"name": "WIDE BODY",    "speed": 452.0, "fuel": 54.0, "lift": 1.21, "price": 30000,
-		"color": Color(0.42, 0.88, 0.86), "accent": Color(0.14, 0.55, 0.55), "jet": true},
-	{"name": "JUMBO",        "speed": 490.0, "fuel": 60.0, "lift": 1.24, "price": 60000,
-		"color": Color(0.96, 0.55, 0.80), "accent": Color(0.66, 0.28, 0.52), "jet": true},
-	{"name": "GIANT AIRBUS", "speed": 530.0, "fuel": 68.0, "lift": 1.28, "price": 120000,
-		"color": Color(1.00, 0.66, 0.16), "accent": Color(0.72, 0.40, 0.04), "jet": true},
+	{"model": "paper",    "price": 0,      "color": Color(0.97, 0.98, 1.00), "accent": Color(0.78, 0.84, 0.95), "eye": Vector2(0, -10)},
+	{"model": "paper",    "price": 250,    "color": Color(0.86, 0.66, 0.42), "accent": Color(0.70, 0.50, 0.30), "eye": Vector2(0, -10)},
+	{"model": "prop",     "price": 600,    "color": Color(0.40, 0.78, 1.00), "accent": Color(0.20, 0.52, 0.85), "eye": Vector2(0, -18)},
+	{"model": "prop",     "price": 1300,   "color": Color(0.55, 0.86, 0.38), "accent": Color(0.95, 0.80, 0.25), "eye": Vector2(0, -18)},
+	{"model": "bathtub",  "price": 2600,   "color": Color(0.98, 0.98, 1.00), "accent": Color(1.00, 0.55, 0.65), "eye": Vector2(0, -12)},
+	{"model": "biplane",  "price": 4500,   "color": Color(1.00, 0.70, 0.28), "accent": Color(0.85, 0.35, 0.25), "eye": Vector2(0, -20)},
+	{"model": "biplane",  "price": 7500,   "color": Color(1.00, 0.35, 0.30), "accent": Color(1.00, 0.85, 0.30), "eye": Vector2(0, -20)},
+	{"model": "duck",     "price": 12000,  "color": Color(1.00, 0.86, 0.22), "accent": Color(1.00, 0.70, 0.15), "eye": Vector2(0, -20)},
+	{"model": "carpet",   "price": 18000,  "color": Color(0.78, 0.15, 0.22), "accent": Color(0.15, 0.30, 0.62), "eye": Vector2(0, -24)},
+	{"model": "jet",      "price": 26000,  "color": Color(0.92, 0.94, 0.98), "accent": Color(0.30, 0.55, 0.95), "eye": Vector2(0, -28)},
+	{"model": "jet",      "price": 37000,  "color": Color(0.62, 0.68, 0.76), "accent": Color(0.30, 0.38, 0.48), "eye": Vector2(0, -28)},
+	{"model": "car",      "price": 52000,  "color": Color(0.40, 0.78, 0.85), "accent": Color(0.95, 0.95, 0.98), "eye": Vector2(0, -22)},
+	{"model": "melon",    "price": 72000,  "color": Color(0.20, 0.62, 0.28), "accent": Color(0.10, 0.40, 0.18), "eye": Vector2(0, -6)},
+	{"model": "airliner", "price": 100000, "color": Color(0.96, 0.97, 1.00), "accent": Color(0.25, 0.70, 0.55), "eye": Vector2(0, -32), "engines": 2},
+	{"model": "airliner", "price": 140000, "color": Color(0.96, 0.97, 1.00), "accent": Color(0.55, 0.35, 0.85), "eye": Vector2(0, -32), "engines": 4},
+	{"model": "ufo",      "price": 190000, "color": Color(0.70, 0.75, 0.85), "accent": Color(0.45, 0.95, 0.75), "eye": Vector2(0, -2)},
+	{"model": "carpet",   "price": 260000, "color": Color(1.00, 0.78, 0.22), "accent": Color(0.75, 0.15, 0.20), "eye": Vector2(0, -24)},
+	{"model": "rocket",   "price": 350000, "color": Color(1.00, 0.45, 0.55), "accent": Color(1.00, 0.85, 0.30), "eye": Vector2(0, -26)},
+	{"model": "rocket",   "price": 470000, "color": Color(0.95, 0.96, 1.00), "accent": Color(0.25, 0.40, 0.80), "eye": Vector2(0, -26)},
+	{"model": "airliner", "price": 650000, "color": Color(1.00, 0.80, 0.25), "accent": Color(0.85, 0.55, 0.10), "eye": Vector2(0, -32), "engines": 4},
 ]
 
-# -------------------------------------------------------------- upgrades ----
-const UPGRADE_MAX := 12
-const UPGRADE_TRACKS := [
-	{"key": "engine", "name": "ENGINE",    "desc": "+6% SPEED",  "per": 0.06, "icon": "E"},
-	{"key": "wings",  "name": "WINGS",     "desc": "+7% LIFT",   "per": 0.07, "icon": "W"},
-	{"key": "tank",   "name": "FUEL TANK", "desc": "+10% FUEL",  "per": 0.10, "icon": "F"},
-]
-## Upgrade levels at which the plane visibly changes (see plane.gd _draw).
-const LOOKS := {
-	"engine": {4: "3 BLADES", 6: "AFTERBURNER", 8: "4 BLADES", 10: "GOLD TWIN ENGINE"},
-	"wings":  {5: "TOP WING", 10: "GOLD WINGS"},
-	"tank":   {3: "DROP TANK", 7: "TWIN TANKS", 11: "GOLD TANKS"},
-}
-const UPGRADE_BASE_COST := 60.0
-const UPGRADE_COST_GROWTH := 1.40
-
-# ---------------------------------------------------------------- themes ----
+# ----------------------------------------------------------------- themes ---
+## Top-down terrain palettes, cycled by level.
 const THEMES := [
-	{
-		"name": "MEADOW", "night": false,
-		"sky_top": Color(0.30, 0.62, 0.92), "sky_bottom": Color(0.78, 0.93, 1.00),
-		"hill_far": Color(0.55, 0.78, 0.62), "hill_near": Color(0.33, 0.62, 0.40),
-		"ground": Color(0.30, 0.58, 0.33), "ground_dark": Color(0.20, 0.42, 0.24),
-		"kinds": ["bird", "balloon", "cow"],
-	},
-	{
-		"name": "DESERT", "night": false,
-		"sky_top": Color(0.96, 0.72, 0.42), "sky_bottom": Color(1.00, 0.93, 0.76),
-		"hill_far": Color(0.85, 0.66, 0.42), "hill_near": Color(0.74, 0.53, 0.30),
-		"ground": Color(0.80, 0.60, 0.35), "ground_dark": Color(0.60, 0.42, 0.22),
-		"kinds": ["bird", "drone", "balloon", "slipper"],
-	},
-	{
-		"name": "OCEAN", "night": false,
-		"sky_top": Color(0.24, 0.58, 0.86), "sky_bottom": Color(0.70, 0.90, 1.00),
-		"hill_far": Color(0.20, 0.52, 0.72), "hill_near": Color(0.13, 0.40, 0.60),
-		"ground": Color(0.10, 0.35, 0.58), "ground_dark": Color(0.06, 0.24, 0.42),
-		"kinds": ["bird", "ufo", "drone"],
-	},
-	{
-		"name": "MOUNTAINS", "night": false,
-		"sky_top": Color(0.40, 0.50, 0.70), "sky_bottom": Color(0.82, 0.88, 0.96),
-		"hill_far": Color(0.38, 0.44, 0.58), "hill_near": Color(0.24, 0.29, 0.40),
-		"ground": Color(0.30, 0.34, 0.43), "ground_dark": Color(0.19, 0.22, 0.30),
-		"kinds": ["bird", "storm", "drone", "cow"],
-	},
-	{
-		"name": "NIGHT CITY", "night": true,
-		"sky_top": Color(0.04, 0.06, 0.14), "sky_bottom": Color(0.14, 0.20, 0.36),
-		"hill_far": Color(0.10, 0.14, 0.26), "hill_near": Color(0.05, 0.08, 0.16),
-		"ground": Color(0.08, 0.11, 0.19), "ground_dark": Color(0.04, 0.06, 0.11),
-		"kinds": ["ufo", "drone", "bird", "slipper"],
-	},
-	{
-		"name": "STRATOSPHERE", "night": true,
-		"sky_top": Color(0.02, 0.02, 0.07), "sky_bottom": Color(0.10, 0.12, 0.26),
-		"hill_far": Color(0.11, 0.13, 0.28), "hill_near": Color(0.06, 0.07, 0.17),
-		"ground": Color(0.14, 0.16, 0.27), "ground_dark": Color(0.07, 0.08, 0.15),
-		"kinds": ["meteor", "ufo", "drone"],
-	},
+	{"ground": Color(0.42, 0.74, 0.36), "ground2": Color(0.36, 0.66, 0.30), "detail": Color(0.28, 0.55, 0.25),
+		"road": Color(0.80, 0.70, 0.50), "water": Color(0.30, 0.66, 0.92), "kind": "meadow"},
+	{"ground": Color(0.93, 0.78, 0.50), "ground2": Color(0.88, 0.70, 0.42), "detail": Color(0.75, 0.55, 0.30),
+		"road": Color(0.70, 0.52, 0.32), "water": Color(0.30, 0.75, 0.85), "kind": "desert"},
+	{"ground": Color(0.25, 0.62, 0.90), "ground2": Color(0.22, 0.56, 0.84), "detail": Color(0.95, 0.88, 0.62),
+		"road": Color(0.95, 0.88, 0.62), "water": Color(0.20, 0.50, 0.80), "kind": "sea"},
+	{"ground": Color(0.92, 0.95, 1.00), "ground2": Color(0.84, 0.89, 0.97), "detail": Color(0.55, 0.62, 0.75),
+		"road": Color(0.60, 0.66, 0.78), "water": Color(0.55, 0.78, 0.95), "kind": "snow"},
+	{"ground": Color(0.13, 0.15, 0.27), "ground2": Color(0.10, 0.12, 0.22), "detail": Color(1.00, 0.85, 0.40),
+		"road": Color(0.22, 0.24, 0.36), "water": Color(0.10, 0.18, 0.35), "kind": "city"},
+	{"ground": Color(0.06, 0.06, 0.16), "ground2": Color(0.10, 0.08, 0.22), "detail": Color(1, 1, 1),
+		"road": Color(0.30, 0.20, 0.45), "water": Color(0.20, 0.10, 0.35), "kind": "space"},
 ]
-
-# -------------------------------------------------------------- obstacle ----
-const OBSTACLES := {
-	"bird":    {"r": 24.0, "speed": -55.0,  "label": "BIRD"},
-	"balloon": {"r": 30.0, "speed": -20.0,  "label": "BALLOON"},
-	"drone":   {"r": 26.0, "speed": -185.0, "label": "DRONE"},
-	"ufo":     {"r": 34.0, "speed": -95.0,  "label": "UFO"},
-	"storm":   {"r": 58.0, "speed": -30.0,  "label": "STORM"},
-	"meteor":  {"r": 30.0, "speed": -150.0, "label": "METEOR"},
-	"slipper": {"r": 22.0, "speed": -330.0, "label": "SLIPPER"},
-	"cow":     {"r": 34.0, "speed": -40.0,  "label": "COW"},
-}
-
-
-func theme_for(stage: int) -> Dictionary:
-	return THEMES[(maxi(stage, 1) - 1) % THEMES.size()]
-
-
-func stage_length(stage: int) -> float:
-	return minf(STAGE_LEN + float(stage - 1) * STAGE_LEN_GROWTH, STAGE_LEN_MAX)
 
 
 func tier_data(tier: int) -> Dictionary:
 	return TIERS[clampi(tier, 1, TIERS.size()) - 1]
+
+
+func theme_for(level: int) -> Dictionary:
+	return THEMES[(maxi(level, 1) - 1) % THEMES.size()]
+

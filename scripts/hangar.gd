@@ -1,316 +1,256 @@
 extends Node2D
-## Hangar: current aircraft preview, buying the next tier, and the three
-## upgrade tracks (engine / wings / fuel tank).
+## Hangar: show off the squad plane, EVOLVE into the next model, and buy the
+## three upgrades. Optional "free upgrade" (rewarded ad) when you're short.
 
 var ui: Control
 var coins_lbl: Label
-var preview: PlayerPlane
-var name_lbl: Label
-var stats_lbl: Label
 var content: VBoxContainer
+var showcase: PlaneView
 var toast_lbl: Label
 var _ad_busy := false
 
 
 func _ready() -> void:
-	_build_ui()
+	var view := get_viewport_rect().size
+	var sky := SquadSky.new()
+	add_child(sky)
+	sky.setup(ConfigBalance.theme_for(GameState.level), view)
+	sky.modulate = Color(0.55, 0.6, 0.8)
+	_build()
 	_refresh()
 
 
-func _build_ui() -> void:
+func _build() -> void:
 	var layer := CanvasLayer.new()
-	layer.layer = -10
+	layer.layer = 5
 	add_child(layer)
-	var bg := ColorRect.new()
-	bg.color = UIKit.BG
-	layer.add_child(bg)
-	UIKit.fill_parent(bg)
-
-	var ui_layer := CanvasLayer.new()
-	ui_layer.layer = 5
-	add_child(ui_layer)
 	ui = Control.new()
 	ui.theme = UIKit.theme()
-	ui_layer.add_child(ui)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(ui)
 	UIKit.fill_parent(ui)
 
-	# header -------------------------------------------------------------
-	var back := UIKit.button("<", 68, 30)
-	back.position = Vector2(18, 16)
-	back.custom_minimum_size = Vector2(76, 68)
+	var back := UIKit.icon_button("", "back", UIKit.PANEL_HI, 84, 30)
+	UIKit.corner(back, "tl", 84, 84, 18, 14)
 	back.pressed.connect(_go_menu)
 	ui.add_child(back)
 
-	var coin_panel := PanelContainer.new()
-	coin_panel.add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0.38), 22))
-	coin_panel.anchor_left = 1.0
-	coin_panel.anchor_right = 1.0
-	coin_panel.offset_left = -216
-	coin_panel.offset_right = -18
-	coin_panel.offset_top = 16
-	coin_panel.offset_bottom = 84
-	ui.add_child(coin_panel)
-	coins_lbl = UIKit.label("$0", 36, UIKit.GOLD)
-	coins_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	coin_panel.add_child(coins_lbl)
-
-	var title := UIKit.label("HANGAR", 40)
-	UIKit.span_top(title, 110, 50)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title := UIKit.title(Loc.t("hangar"), 52)
+	UIKit.span_top(title, 22, 70, 120)
 	ui.add_child(title)
 
-	# preview ------------------------------------------------------------
-	preview = PlayerPlane.new()
-	preview.position = Vector2(get_viewport_rect().size.x * 0.5, 268)
-	preview.scale = Vector2(1.5, 1.5)
-	preview.rotation = -0.05
-	add_child(preview)
+	var cp: Array = UIKit.coin_pill(32)
+	UIKit.corner(cp[0], "tr", 200, 62, 18, 22)
+	coins_lbl = cp[1]
+	ui.add_child(cp[0])
 
-	name_lbl = UIKit.label("", 32, UIKit.TEXT)
-	UIKit.span_top(name_lbl, 320, 40)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ui.add_child(name_lbl)
-
-	stats_lbl = UIKit.label("", 22, Color(1, 1, 1, 0.7))
-	UIKit.span_top(stats_lbl, 362, 30)
-	stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ui.add_child(stats_lbl)
-
-	# scrollable content -------------------------------------------------
 	var scroll := ScrollContainer.new()
-	scroll.anchor_right = 1.0
-	scroll.anchor_bottom = 1.0
-	scroll.offset_left = 20
-	scroll.offset_right = -20
-	scroll.offset_top = 410
-	scroll.offset_bottom = -20
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	ui.add_child(scroll)
-
-	content = UIKit.vbox(16)
+	UIKit.fill_parent(scroll)
+	scroll.offset_top = 112
+	scroll.offset_left = 22
+	scroll.offset_right = -22
+	scroll.offset_bottom = -16
+	content = UIKit.vbox(18)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(content)
 
-	toast_lbl = UIKit.label("", 26, UIKit.GOLD)
-	UIKit.span_bottom(toast_lbl, 56, 40)
-	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_lbl = UIKit.title("", 40, UIKit.GOLD)
+	UIKit.span_top(toast_lbl, 420, 60)
 	toast_lbl.modulate.a = 0.0
 	ui.add_child(toast_lbl)
 
 
 func _refresh() -> void:
-	coins_lbl.text = "$%d" % GameState.coins
-	name_lbl.text = "T%d  %s" % [GameState.tier, GameState.plane_name()]
-	name_lbl.add_theme_color_override("font_color", GameState.plane_color().lightened(0.2))
-	stats_lbl.text = "SPEED %.0f   FUEL %.0fs   LIFT x%.2f" % [
-		GameState.plane_speed(), GameState.plane_fuel(), GameState.plane_lift()
-	]
-
-	preview.configure(
-		GameState.plane_speed(), GameState.plane_fuel(), GameState.plane_lift(),
-		GameState.plane_color(), GameState.plane_accent(), GameState.plane_is_jet(),
-		0.0, 10000.0
-	)
-	preview.set_parts(GameState.upgrade_level("wings"), GameState.upgrade_level("engine"),
-		GameState.upgrade_level("tank"))
-
+	coins_lbl.text = Loc.num(GameState.coins)
 	for c in content.get_children():
 		c.queue_free()
-
-	_build_next_plane_card()
-	_build_upgrade_header()
+	_showcase_card()
+	_evolve_card()
+	content.add_child(_section(Loc.t("upgrades")))
 	for tr in ConfigBalance.UPGRADE_TRACKS:
-		_build_upgrade_row(tr)
-	_build_shop_card()
-	_build_career_card()
+		_upgrade_card(tr)
+	_shop_card()
+	content.add_child(UIKit.hsep(20))
 
 
-func _build_career_card() -> void:
-	var card := UIKit.card(22)
+func _section(text: String) -> Label:
+	var l := UIKit.label(text, 30, UIKit.GOLD)
+	return l
+
+
+func _showcase_card() -> void:
+	var card := UIKit.card(34)
 	content.add_child(card)
-	var vb := UIKit.vbox(10)
+	var vb := UIKit.vbox(6)
 	card.add_child(vb)
-
-	vb.add_child(UIKit.label("CAREER", 22, UIKit.MUTED))
-
-	var grid := UIKit.hbox(0)
-	grid.add_theme_constant_override("separation", 0)
-	vb.add_child(grid)
-
-	var stats := [
-		["RUNS", str(GameState.total_runs)],
-		["LANDINGS", str(GameState.total_landings)],
-		["BEST", "%d m" % int(GameState.best_distance)],
-		["STAGE", str(GameState.best_stage)],
-	]
-	for i in stats.size():
-		var cell := UIKit.vbox(2)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(cell)
-		var v := UIKit.label(str(stats[i][1]), 30, UIKit.TEXT)
-		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(v)
-		var k := UIKit.label(str(stats[i][0]), 18, UIKit.MUTED)
-		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(k)
-
-	vb.add_child(UIKit.hsep(2))
-	var earned := UIKit.label("COINS EARNED  $%d      BEST COMBO  x%d" % [
-		GameState.total_coins, GameState.best_combo
-	], 20, Color(1, 1, 1, 0.55))
-	earned.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(earned)
+	var tag := UIKit.small(Loc.t("your_plane") + "  ·  %s/%s" % [Loc.num(GameState.tier), Loc.num(ConfigBalance.TIERS.size())], 20)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(tag)
+	showcase = PlaneView.make(GameState.tier, 3.4, Vector2(0, 250))
+	showcase.podium = true
+	vb.add_child(showcase)
+	var nm := UIKit.title(GameState.plane_name(), 44)
+	vb.add_child(nm)
+	var chips := UIKit.hbox(10)
+	chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(chips)
+	chips.add_child(_chip("plane", Loc.f("stat_start", [GameState.start_squad()])))
+	chips.add_child(_chip("star", Loc.f("stat_power", ["%.1f" % GameState.power_mult()])))
+	chips.add_child(_chip("coin", Loc.f("stat_income", ["%.1f" % GameState.income_mult()])))
 
 
-func _build_next_plane_card() -> void:
-	var card := UIKit.card(22)
+func _chip(icon: String, text: String) -> Control:
+	var p := UIKit.pill(Color(0, 0, 0, 0.3))
+	var hb := UIKit.hbox(6)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(hb)
+	hb.add_child(UIIcon.make(icon, 30))
+	var l := UIKit.label(text, 22)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hb.add_child(l)
+	return p
+
+
+func _evolve_card() -> void:
+	var card := UIKit.card(30, UIKit.PANEL_LO)
 	content.add_child(card)
-	var vb := UIKit.vbox(8)
-	card.add_child(vb)
-
-	var next_tier := GameState.tier + 1
-	var head := UIKit.label("NEXT AIRCRAFT", 22, UIKit.MUTED)
-	vb.add_child(head)
-
-	if next_tier > ConfigBalance.TIERS.size():
-		var done := UIKit.label("FLEET COMPLETE — MAX TIER REACHED", 26, UIKit.GOLD)
-		vb.add_child(done)
+	var hb := UIKit.hbox(14)
+	card.add_child(hb)
+	var next := GameState.tier + 1
+	if next > ConfigBalance.TIERS.size():
+		var done := UIKit.title(Loc.t("fleet_done"), 32, UIKit.GOLD)
+		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(done)
 		return
-
-	var data := ConfigBalance.tier_data(next_tier)
-	var name_row := UIKit.hbox(10)
-	vb.add_child(name_row)
-	var nm := UIKit.label("T%d  %s" % [next_tier, str(data["name"])], 30, UIKit.TEXT)
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_row.add_child(nm)
-
-	var price := GameState.plane_price(next_tier)
-	var buy := UIKit.gold_button("BUY  $%d" % price, 84, 26)
-	buy.custom_minimum_size = Vector2(220, 84)
-	buy.disabled = GameState.coins < price
-	buy.pressed.connect(_on_buy_plane.bind(next_tier))
-	name_row.add_child(buy)
-
-	var delta := UIKit.label(
-		"SPEED %+d   FUEL %+ds   LIFT %+.2f" % [
-			int(float(data["speed"]) - GameState.tier_speed(GameState.tier)),
-			int(float(data["fuel"]) - GameState.tier_fuel(GameState.tier)),
-			float(data["lift"]) - float(ConfigBalance.tier_data(GameState.tier)["lift"]),
-		], 22, UIKit.GREEN)
-	vb.add_child(delta)
-
-
-func _build_upgrade_header() -> void:
-	var l := UIKit.label("UPGRADES", 22, UIKit.MUTED)
-	content.add_child(l)
+	var price := GameState.plane_price(next)
+	var afford := GameState.coins >= price
+	var pv := PlaneView.make(next, 1.6, Vector2(140, 140))
+	pv.silhouette = not afford
+	hb.add_child(pv)
+	var info := UIKit.vbox(4)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(info)
+	info.add_child(UIKit.small(Loc.t("next_plane"), 20))
+	var nl := UIKit.label(Loc.plane_name(next) if afford else "? ? ?", 30)
+	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(nl)
+	var b := UIKit.icon_button(Loc.num(price), "coin", UIKit.ORANGE if afford else UIKit.PANEL_HI, 96, 30)
+	b.custom_minimum_size = Vector2(210, 96)
+	b.disabled = not afford
+	b.pressed.connect(_on_evolve)
+	hb.add_child(b)
+	if afford:
+		var tw := b.create_tween().set_loops()
+		tw.tween_callback(func() -> void: b.pivot_offset = b.size * 0.5)
+		tw.tween_property(b, "scale", Vector2(1.06, 1.06), 0.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(b, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
 
 
-func _build_upgrade_row(tr: Dictionary) -> void:
+func _upgrade_card(tr: Dictionary) -> void:
 	var key := str(tr["key"])
 	var lvl := GameState.upgrade_level(key)
 	var maxed := lvl >= ConfigBalance.UPGRADE_MAX
-
-	var card := UIKit.card(20)
+	var card := UIKit.card(28)
 	content.add_child(card)
-
-	var row := UIKit.hbox(14)
-	card.add_child(row)
-
-	var info := UIKit.vbox(6)
+	var hb := UIKit.hbox(14)
+	card.add_child(hb)
+	var icon_bg := UIKit.card(22, UIKit.PANEL_HI)
+	icon_bg.custom_minimum_size = Vector2(96, 96)
+	hb.add_child(icon_bg)
+	var ic := UIIcon.make(str(tr["icon"]), 60)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_bg.add_child(ic)
+	var info := UIKit.vbox(2)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
-
-	var head := UIKit.hbox(8)
-	info.add_child(head)
-	var nm := UIKit.label("%s" % str(tr["name"]), 26, UIKit.TEXT)
-	head.add_child(nm)
-	var lv := UIKit.label("Lv %d/%d" % [lvl, ConfigBalance.UPGRADE_MAX], 22,
-		UIKit.GOLD if lvl > 0 else UIKit.MUTED)
-	head.add_child(lv)
-
-	var pips := UIKit.hbox(3)
-	info.add_child(pips)
-	for i in ConfigBalance.UPGRADE_MAX:
-		var pip := ColorRect.new()
-		pip.custom_minimum_size = Vector2(0, 10)
-		pip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pip.color = UIKit.CYAN if i < lvl else Color(1, 1, 1, 0.12)
-		pips.add_child(pip)
-
-	var desc_text := str(tr["desc"])
-	var look := _next_look(key, lvl)
-	if look != "":
-		desc_text += "   ·   NEW LOOK " + look
-	var desc := UIKit.label(desc_text, 20, UIKit.MUTED)
-	info.add_child(desc)
-
-	var btn: Button
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(info)
+	var nl := UIKit.label(Loc.t(str(tr["name"])), 30)
+	info.add_child(nl)
+	info.add_child(UIKit.label(Loc.f("lv", [lvl]), 22, UIKit.GOLD))
+	info.add_child(UIKit.small(Loc.t(str(tr["desc"])), 20))
+	var b: Button
 	if maxed:
-		btn = UIKit.button("MAX", 80, 22)
-		btn.custom_minimum_size = Vector2(190, 80)
-		btn.disabled = true
+		b = UIKit.button(Loc.t("max"), 96, 28)
+		b.disabled = true
 	else:
 		var cost := GameState.upgrade_cost(key)
 		if GameState.coins < cost and Monetization.free_upgrade_ready():
-			# can't afford it: offer it for an ad instead of a dead button
-			btn = UIKit.gold_button("FREE (AD)", 80, 22)
-			btn.custom_minimum_size = Vector2(190, 80)
-			btn.pressed.connect(_on_free_upgrade.bind(key))
+			b = UIKit.icon_button(Loc.t("free_ad"), "ad", UIKit.PINK, 96, 28)
+			b.pressed.connect(_on_free_upgrade.bind(key))
 		else:
-			btn = UIKit.button("$%d" % cost, 80, 24)
-			btn.custom_minimum_size = Vector2(190, 80)
-			btn.disabled = GameState.coins < cost
-			btn.pressed.connect(_on_upgrade.bind(key))
-	row.add_child(btn)
+			b = UIKit.icon_button(Loc.num(cost), "coin", UIKit.GREEN if GameState.coins >= cost else UIKit.PANEL_HI, 96, 28)
+			b.disabled = GameState.coins < cost
+			b.pressed.connect(_on_upgrade.bind(key))
+	b.custom_minimum_size = Vector2(190, 96)
+	hb.add_child(b)
 
 
-func _next_look(key: String, lvl: int) -> String:
-	var looks: Dictionary = ConfigBalance.LOOKS.get(key, {})
-	var best := 999
-	for at in looks:
-		if int(at) > lvl and int(at) < best:
-			best = int(at)
-	return "" if best == 999 else "Lv%d %s" % [best, str(looks[best])]
+func _shop_card() -> void:
+	if not Monetization.iap_available():
+		return
+	content.add_child(_section(Loc.t("shop")))
+	var ids := ["coins_small", "coins_medium", "coins_large"]
+	if not GameState.no_ads:
+		ids = ["no_ads", "starter_pack"] + ids
+	for id in ids:
+		var p: Dictionary = Monetization.PRODUCTS[id]
+		var card := UIKit.card(26, UIKit.PANEL_LO)
+		content.add_child(card)
+		var hb := UIKit.hbox(12)
+		card.add_child(hb)
+		hb.add_child(UIIcon.make("star" if bool(p["no_ads"]) else "coin", 56))
+		var key: String = "vip_pack" if id == "no_ads" else str(id)
+		var info := UIKit.vbox(0)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(info)
+		var l := UIKit.label(Loc.t(key), 26)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(l)
+		if int(p["coins"]) > 0:
+			info.add_child(UIKit.label("+" + Loc.num(int(p["coins"])), 24, UIKit.GOLD))
+		var b := UIKit.button(Loc.t("buy"), 80, 26, UIKit.ORANGE)
+		b.custom_minimum_size = Vector2(140, 80)
+		b.pressed.connect(_on_purchase.bind(id))
+		hb.add_child(b)
 
+
+# ================================================================= actions ==
 
 func _celebrate(big: bool) -> void:
-	preview.react("wow" if big else "happy", 1.6)
-	preview.scale = Vector2(1.5, 1.5) * (1.35 if big else 1.15)
+	if showcase == null:
+		return
+	showcase.mood = "happy"
+	showcase.pivot_offset = showcase.size * 0.5
+	showcase.scale = Vector2.ONE * (1.3 if big else 1.12)
 	var tw := create_tween()
-	tw.tween_property(preview, "scale", Vector2(1.5, 1.5), 0.45 if big else 0.3) \
+	tw.tween_property(showcase, "scale", Vector2.ONE, 0.5 if big else 0.3) \
 		.set_trans(Tween.TRANS_ELASTIC if big else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if big:
-		Juice.flash(Color(1, 1, 1), 0.2, 0.5)
-		Juice.burst(preview.position, UIKit.GOLD, 40, 420.0)
-		Juice.burst(preview.position, UIKit.CYAN, 24, 300.0)
+		Juice.flash(Color(1, 1, 1), 0.2, 0.6)
 		Juice.haptic(40)
 
 
-func _on_buy_plane(next_tier: int) -> void:
+func _on_evolve() -> void:
 	if GameState.buy_next_tier():
-		Audio.play("upgrade", 1.0, -2.0)
+		Audio.play("win", 1.0, -2.0)
 		_refresh()
 		_celebrate(true)
-		_toast("EVOLVED!  %s" % GameState.plane_name())
+		_toast(Loc.t("evolved"))
 	else:
-		Audio.play("click", 0.7, -6.0)
-		_toast("NOT ENOUGH COINS")
+		_toast(Loc.t("not_enough"))
 
 
 func _on_upgrade(key: String) -> void:
 	if GameState.buy_upgrade(key):
-		Audio.play("upgrade", 1.15, -4.0)
-		_toast("UPGRADED")
+		Audio.play("upgrade", 1.0 + randf() * 0.1, -3.0)
 		_refresh()
-		_celebrate(_just_hit_look(key))
+		_celebrate(false)
 	else:
-		Audio.play("click", 0.7, -6.0)
-		_toast("NOT ENOUGH COINS")
-
-
-func _just_hit_look(key: String) -> bool:
-	var looks: Dictionary = ConfigBalance.LOOKS.get(key, {})
-	return looks.has(GameState.upgrade_level(key))
+		_toast(Loc.t("not_enough"))
 
 
 func _on_free_upgrade(key: String) -> void:
@@ -323,43 +263,11 @@ func _on_free_upgrade(key: String) -> void:
 		return
 	if ok and GameState.grant_upgrade(key):
 		Monetization.mark_free_upgrade()
-		Audio.play("upgrade", 1.15, -4.0)
-		_toast("FREE UPGRADE!")
+		Audio.play("upgrade", 1.1, -3.0)
 		_refresh()
-		_celebrate(_just_hit_look(key))
+		_celebrate(false)
 	else:
-		_toast("AD NOT AVAILABLE")
-
-
-func _build_shop_card() -> void:
-	if not Monetization.iap_available():
-		return
-	var card := UIKit.card(22)
-	content.add_child(card)
-	var vb := UIKit.vbox(10)
-	card.add_child(vb)
-	vb.add_child(UIKit.label("SHOP", 22, UIKit.MUTED))
-	var ids := ["starter_pack", "coins_small", "coins_medium", "coins_large"]
-	if not GameState.no_ads:
-		ids.push_front("no_ads")
-	else:
-		ids.erase("starter_pack")
-	for id in ids:
-		var p: Dictionary = Monetization.PRODUCTS[id]
-		var row := UIKit.hbox(10)
-		vb.add_child(row)
-		var txt := str(p["label"])
-		if int(p["coins"]) > 0:
-			txt += "   $%d" % int(p["coins"])
-		if bool(p["no_ads"]) and id != "no_ads":
-			txt += " + NO ADS"
-		var l := UIKit.label(txt, 24, UIKit.TEXT)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		var b := UIKit.gold_button("BUY", 72, 24)
-		b.custom_minimum_size = Vector2(150, 72)
-		b.pressed.connect(_on_purchase.bind(id))
-		row.add_child(b)
+		_toast(Loc.t("ad_unavailable"))
 
 
 func _on_purchase(id: String) -> void:
@@ -368,22 +276,23 @@ func _on_purchase(id: String) -> void:
 	if not is_inside_tree():
 		return
 	if bool(res[1]):
-		Audio.play("upgrade", 1.0, -2.0)
-		_toast("THANK YOU!")
+		Audio.play("win", 1.1, -3.0)
+		_toast(Loc.t("thanks"))
 		_refresh()
-		_celebrate(false)
 
 
 func _toast(text: String) -> void:
 	toast_lbl.text = text
 	toast_lbl.modulate.a = 1.0
+	toast_lbl.pivot_offset = Vector2(360, 30)
+	toast_lbl.scale = Vector2(0.6, 0.6)
 	var tw := create_tween()
-	tw.tween_interval(1.2)
+	tw.tween_property(toast_lbl, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.0)
 	tw.tween_property(toast_lbl, "modulate:a", 0.0, 0.4)
 
 
 func _go_menu() -> void:
-	Audio.play("click", 1.0, -6.0)
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 

@@ -21,3 +21,4 @@ release.keystore
 Thumbs.db
 .DS_Store
 desktop.ini
+tests/sim.txt

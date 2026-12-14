@@ -19,6 +19,10 @@ extends Node
 ##   * NONE    - release builds without an adapter: ads report unavailable and
 ##               the UI falls back to coin payments / hides ad buttons.
 ##
+## POLICY (decided 2026-12-14): REWARDED ADS ONLY. No interstitials, no banners.
+## Every ad is something the player chooses in exchange for a reward.
+## VIP purchase = every rewarded bonus without watching anything.
+##
 ## Anti-annoyance rules live here, not in the UI, so no screen can break them.
 
 signal rewarded_finished(success: bool)
@@ -29,6 +33,8 @@ signal no_ads_changed(enabled: bool)
 enum Store { NONE, GPLAY, BAZAAR, MYKET }
 
 # ------------------------------------------------------------- ad rules -----
+const INTERSTITIALS_ENABLED := false  # rewarded-only policy; kept as code for later A/B
+const FIRST_AD_OFFER_RUN := 3         # no ad *offer* before the 3rd finished run (except revive)
 const FIRST_FREE_RUNS := 4            # never an interstitial in the first N runs (lifetime)
 const INTERSTITIAL_EVERY := 3         # at most one interstitial per N finished runs
 const INTERSTITIAL_COOLDOWN := 150.0  # seconds between interstitials
@@ -39,7 +45,7 @@ const MOCK_AD_SECONDS := 1.6
 # ------------------------------------------------------------- products -----
 ## id -> what the purchase grants. Store-side product ids must match these.
 const PRODUCTS := {
-	"no_ads":       {"no_ads": true,  "coins": 0,     "label": "REMOVE ADS"},
+	"no_ads":       {"no_ads": true,  "coins": 0,     "label": "VIP: REWARDS WITHOUT ADS"},
 	"starter_pack": {"no_ads": true,  "coins": 5000,  "label": "STARTER PACK"},
 	"coins_small":  {"no_ads": false, "coins": 2500,  "label": "BAG OF COINS"},
 	"coins_medium": {"no_ads": false, "coins": 8000,  "label": "CHEST OF COINS"},
@@ -109,6 +115,9 @@ func ads_available() -> bool:
 func can_show_rewarded() -> bool:
 	if _busy:
 		return false
+	if has_no_ads():
+		return true          # VIP: the reward is granted instantly, no ad
+
 	if ads_adapter != null:
 		return bool(ads_adapter.call("is_rewarded_ready"))
 	return mock
@@ -119,6 +128,9 @@ func can_show_rewarded() -> bool:
 func show_rewarded(placement: String = "revive") -> void:
 	if not can_show_rewarded():
 		_emit_rewarded.call_deferred(false)
+		return
+	if has_no_ads():
+		_emit_rewarded.call_deferred(true)
 		return
 	_busy = true
 	if ads_adapter != null:
@@ -148,7 +160,15 @@ func _emit_rewarded(success: bool) -> void:
 
 # ======================================================== interstitial ======
 
+## True once the player has played enough to be offered optional ads
+## (rocket start, free upgrade). Revive is always allowed: it's a rescue.
+func offers_allowed() -> bool:
+	return GameState.total_runs >= FIRST_AD_OFFER_RUN
+
+
 func can_show_interstitial() -> bool:
+	if not INTERSTITIALS_ENABLED:
+		return false
 	if _busy or has_no_ads():
 		return false
 	var ready := mock if ads_adapter == null else bool(ads_adapter.call("is_interstitial_ready"))
@@ -203,7 +223,7 @@ func note_run_finished() -> void:
 # ======================================================= free upgrade =======
 
 func free_upgrade_ready() -> bool:
-	return can_show_rewarded() and _now() - _last_free_upgrade >= FREE_UPGRADE_COOLDOWN
+	return offers_allowed() and can_show_rewarded() and _now() - _last_free_upgrade >= FREE_UPGRADE_COOLDOWN
 
 
 func mark_free_upgrade() -> void:

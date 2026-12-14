@@ -10,9 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Sky Harbor"
-config/description="Launch, fly, dodge and land. Upgrade your fleet and conquer the sky."
-config/version="1.0.0"
+config/name="Sky Squad"
+config/description="Grow a silly squadron through math gates, pie-blast pigeons, beat the King of Pigeons and land on x10."
+config/version="2.0.0"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.039, 0.063, 0.125, 1)
@@ -22,6 +22,7 @@ config/icon="res://assets/icon/icon_512.png"
 
 [autoload]
 
+Loc="*res://scripts/autoload/loc.gd"
 ConfigBalance="*res://scripts/autoload/config_balance.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 Audio="*res://scripts/autoload/audio.gd"
