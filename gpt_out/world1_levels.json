@@ -1,0 +1,1665 @@
+{
+  "world": 1,
+  "levels": [
+    {
+      "level": 1,
+      "intent": "Learn to dodge a gentle pigeon wave and collect the first bolts.",
+      "new": "flock",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 1640,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 2680,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 3720,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 4760,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 5800,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 6840,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 7880,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 8920,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 9960,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 11000,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "intent": "Seed-spitting pigeons announce their shots before a quiet coin run.",
+      "new": "gunner",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "gunner",
+          "count": 3,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 1890,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 3180,
+          "type": "gunner",
+          "count": 3,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 4470,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 5760,
+          "type": "gunner",
+          "count": 3,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 7050,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 8340,
+          "type": "gunner",
+          "count": 3,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 9630,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 10920,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 12210,
+          "type": "gunner",
+          "count": 3,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 13500,
+          "type": "flock",
+          "count": 3,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "intent": "A lone crow telegraphs its dive, then a wider flock tests the lesson.",
+      "new": "crow",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "crow",
+          "n": 1,
+          "hp": 1
+        },
+        {
+          "at": 1921,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 3242,
+          "type": "crow",
+          "n": 1,
+          "hp": 1
+        },
+        {
+          "at": 4563,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 5884,
+          "type": "flock",
+          "count": 4,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 7205,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 8526,
+          "type": "crow",
+          "n": 1,
+          "hp": 1
+        },
+        {
+          "at": 9847,
+          "type": "flock",
+          "count": 4,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 11168,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 12489,
+          "type": "crow",
+          "n": 1,
+          "hp": 1
+        },
+        {
+          "at": 13810,
+          "type": "flock",
+          "count": 4,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "intent": "Balloon walls leave a readable lane while the farm road opens up.",
+      "new": "wall",
+      "special": "delivery",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 1952,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 3304,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 4656,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 6008,
+          "type": "flock",
+          "count": 4,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 7360,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 8712,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 10064,
+          "type": "flock",
+          "count": 4,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 11416,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 12768,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 14120,
+          "type": "flock",
+          "count": 4,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "intent": "A kite string crosses the field, followed by room to recover.",
+      "new": "kite",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 1983,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 3366,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 4749,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 6132,
+          "type": "flock",
+          "count": 4,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 7515,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 8898,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 10281,
+          "type": "gunner",
+          "count": 4,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 11664,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 13047,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 14430,
+          "type": "flock",
+          "count": 4,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 6,
+      "intent": "The pigeon king patrols the first gate after a short warm-up.",
+      "new": "",
+      "special": "",
+      "boss": "king",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 5,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 2620,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 4640,
+          "type": "gunner",
+          "count": 4,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 6660,
+          "type": "flock",
+          "count": 5,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 8680,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 10700,
+          "type": "crow",
+          "n": 1,
+          "hp": 1
+        },
+        {
+          "at": 12720,
+          "type": "flock",
+          "count": 5,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 14740,
+          "type": "coins",
+          "pattern": "line"
+        }
+      ]
+    },
+    {
+      "level": 7,
+      "intent": "Mom's first slipper lands with a warning and becomes a dodge lesson.",
+      "new": "slippers",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "slippers",
+          "n": 3
+        },
+        {
+          "at": 2045,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 3490,
+          "type": "slippers",
+          "n": 3
+        },
+        {
+          "at": 4935,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 6380,
+          "type": "flock",
+          "count": 5,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 7825,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 9270,
+          "type": "slippers",
+          "n": 3
+        },
+        {
+          "at": 10715,
+          "type": "flock",
+          "count": 5,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 12160,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 13605,
+          "type": "slippers",
+          "n": 3
+        },
+        {
+          "at": 15050,
+          "type": "flock",
+          "count": 5,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 8,
+      "intent": "A hot-air bomber drops water balloons across an otherwise open field.",
+      "new": "bomber",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 2076,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 3552,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 5028,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 6504,
+          "type": "flock",
+          "count": 5,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 7980,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 9456,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 10932,
+          "type": "gunner",
+          "count": 4,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 12408,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 13884,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 15360,
+          "type": "flock",
+          "count": 5,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 9,
+      "intent": "Rescue a floating cow between bird formations for a bonus.",
+      "new": "cow",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 2107,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 3614,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 5121,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 6628,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 8135,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 9642,
+          "type": "gunner",
+          "count": 4,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 11149,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 12656,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 14163,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 15670,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 10,
+      "intent": "Choose whether a guarded chest is worth leaving the safe lane.",
+      "new": "chest",
+      "special": "chase",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "chest",
+          "hp": 1,
+          "guard": 5
+        },
+        {
+          "at": 2138,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 3676,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 5214,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 6752,
+          "type": "chest",
+          "hp": 1,
+          "guard": 5
+        },
+        {
+          "at": 8290,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 9828,
+          "type": "crow",
+          "n": 2,
+          "hp": 1
+        },
+        {
+          "at": 11366,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": false
+        },
+        {
+          "at": 12904,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 14442,
+          "type": "chest",
+          "hp": 1,
+          "guard": 5
+        },
+        {
+          "at": 15980,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": false
+        }
+      ]
+    },
+    {
+      "level": 11,
+      "intent": "Swaying pigeons turn a familiar formation into a moving corridor.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 2169,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 3738,
+          "type": "gunner",
+          "count": 5,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 5307,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 6876,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 8445,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 10014,
+          "type": "crow",
+          "n": 2,
+          "hp": 1
+        },
+        {
+          "at": 11583,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 13152,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 14721,
+          "type": "flock",
+          "count": 6,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 16290,
+          "type": "wall",
+          "hp": 1
+        }
+      ]
+    },
+    {
+      "level": 12,
+      "intent": "Mom appears for one short phase, then escapes with the laundry.",
+      "new": "",
+      "special": "",
+      "boss": "mama",
+      "events": [
+        {
+          "at": 600,
+          "type": "slippers",
+          "n": 3
+        },
+        {
+          "at": 2886,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 5171,
+          "type": "flock",
+          "count": 7,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 7457,
+          "type": "gunner",
+          "count": 5,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 9743,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 12029,
+          "type": "slippers",
+          "n": 3
+        },
+        {
+          "at": 14314,
+          "type": "crow",
+          "n": 2,
+          "hp": 1
+        },
+        {
+          "at": 16600,
+          "type": "coins",
+          "pattern": "line"
+        }
+      ]
+    },
+    {
+      "level": 13,
+      "intent": "A fresh stretch of farm road rewards clean collection routes.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 7,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 2231,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 3862,
+          "type": "flock",
+          "count": 7,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 5493,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 7124,
+          "type": "gunner",
+          "count": 5,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 8755,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 10386,
+          "type": "flock",
+          "count": 7,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 12017,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 13648,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 15279,
+          "type": "flock",
+          "count": 7,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 16910,
+          "type": "wall",
+          "hp": 1
+        }
+      ]
+    },
+    {
+      "level": 14,
+      "intent": "Pigeons and a kite make a steady rhythm of aimed dodges.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 2262,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 3924,
+          "type": "gunner",
+          "count": 5,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 5586,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 7248,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 8910,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 10572,
+          "type": "flock",
+          "count": 7,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 12234,
+          "type": "crow",
+          "n": 2,
+          "hp": 1
+        },
+        {
+          "at": 13896,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 15558,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 17220,
+          "type": "gunner",
+          "count": 5,
+          "hp": 1,
+          "gun": 2.2
+        }
+      ]
+    },
+    {
+      "level": 15,
+      "intent": "A cow rescue interrupts a crow's predictable approach.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 2293,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 3986,
+          "type": "crow",
+          "n": 2,
+          "hp": 1
+        },
+        {
+          "at": 5679,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 7372,
+          "type": "flock",
+          "count": 8,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 9065,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 10758,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 12451,
+          "type": "gunner",
+          "count": 6,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 14144,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 15837,
+          "type": "crow",
+          "n": 2,
+          "hp": 1
+        },
+        {
+          "at": 17530,
+          "type": "flock",
+          "count": 8,
+          "hp": 1,
+          "sway": true
+        }
+      ]
+    },
+    {
+      "level": 16,
+      "intent": "A quiet pit stop offers a repair before the next hard stretch.",
+      "new": "",
+      "special": "pitstop",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 8,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 2516,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 4431,
+          "type": "wrench"
+        },
+        {
+          "at": 6347,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 8262,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 10178,
+          "type": "flock",
+          "count": 8,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 12093,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 14009,
+          "type": "gunner",
+          "count": 6,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 15924,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 17840,
+          "type": "flock",
+          "count": 8,
+          "hp": 1,
+          "sway": true
+        }
+      ]
+    },
+    {
+      "level": 17,
+      "intent": "A bomber and walls ask for a deliberate lane change.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 2355,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 4110,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 5865,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 7620,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 9375,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 11130,
+          "type": "gunner",
+          "count": 6,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 12885,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 14640,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 16395,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 18150,
+          "type": "wall",
+          "hp": 1
+        }
+      ]
+    },
+    {
+      "level": 18,
+      "intent": "The king returns with trickier birds but a generous lead-in.",
+      "new": "",
+      "special": "",
+      "boss": "king",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 9,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 3151,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 5703,
+          "type": "crow",
+          "n": 2,
+          "hp": 1
+        },
+        {
+          "at": 8254,
+          "type": "gunner",
+          "count": 6,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 10806,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 13357,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 15909,
+          "type": "flock",
+          "count": 9,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 18460,
+          "type": "coins",
+          "pattern": "line"
+        }
+      ]
+    },
+    {
+      "level": 19,
+      "intent": "A coin race through open lanes previews the final farm circuit.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 2619,
+          "type": "flock",
+          "count": 9,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 4638,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 6657,
+          "type": "gunner",
+          "count": 6,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 8676,
+          "type": "flock",
+          "count": 9,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 10694,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 12713,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 14732,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 16751,
+          "type": "flock",
+          "count": 9,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 18770,
+          "type": "wall",
+          "hp": 1
+        }
+      ]
+    },
+    {
+      "level": 20,
+      "intent": "Slippers and crows alternate without hiding each other's warnings.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "slippers",
+          "n": 4
+        },
+        {
+          "at": 2448,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 4296,
+          "type": "crow",
+          "n": 3,
+          "hp": 1
+        },
+        {
+          "at": 6144,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 7992,
+          "type": "slippers",
+          "n": 4
+        },
+        {
+          "at": 9840,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 11688,
+          "type": "flock",
+          "count": 9,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 13536,
+          "type": "crow",
+          "n": 3,
+          "hp": 1
+        },
+        {
+          "at": 15384,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 17232,
+          "type": "slippers",
+          "n": 4
+        },
+        {
+          "at": 19080,
+          "type": "gunner",
+          "count": 7,
+          "hp": 1,
+          "gun": 2.2
+        }
+      ]
+    },
+    {
+      "level": 21,
+      "intent": "A cow rescue and guarded chest create two optional detours.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 2479,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 4358,
+          "type": "chest",
+          "hp": 1,
+          "guard": 7
+        },
+        {
+          "at": 6237,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 8116,
+          "type": "flock",
+          "count": 10,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 9995,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 11874,
+          "type": "cow",
+          "hp": 1
+        },
+        {
+          "at": 13753,
+          "type": "crow",
+          "n": 3,
+          "hp": 1
+        },
+        {
+          "at": 15632,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 17511,
+          "type": "chest",
+          "hp": 1,
+          "guard": 7
+        },
+        {
+          "at": 19390,
+          "type": "flock",
+          "count": 10,
+          "hp": 1,
+          "sway": true
+        }
+      ]
+    },
+    {
+      "level": 22,
+      "intent": "Defend the battered plane through a measured repair window.",
+      "new": "",
+      "special": "defend",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 10,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 2510,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 4420,
+          "type": "gunner",
+          "count": 7,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 6330,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 8240,
+          "type": "wrench"
+        },
+        {
+          "at": 10150,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 12060,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 13970,
+          "type": "flock",
+          "count": 10,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 15880,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 17790,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 19700,
+          "type": "flock",
+          "count": 10,
+          "hp": 1,
+          "sway": true
+        }
+      ]
+    },
+    {
+      "level": 23,
+      "intent": "The full farm toolkit combines in spaced, readable bursts.",
+      "new": "",
+      "special": "",
+      "boss": "",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 10,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 2218,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 3835,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 5453,
+          "type": "gunner",
+          "count": 7,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 7070,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 8688,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 10305,
+          "type": "crow",
+          "n": 3,
+          "hp": 1
+        },
+        {
+          "at": 11923,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 13540,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 15158,
+          "type": "slippers",
+          "n": 5
+        },
+        {
+          "at": 16775,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 18393,
+          "type": "flock",
+          "count": 10,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 20010,
+          "type": "chest",
+          "hp": 1,
+          "guard": 7
+        }
+      ]
+    },
+    {
+      "level": 24,
+      "intent": "Mom returns for both phases after a compact final approach.",
+      "new": "",
+      "special": "",
+      "boss": "mama",
+      "events": [
+        {
+          "at": 600,
+          "type": "flock",
+          "count": 11,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 3417,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 6234,
+          "type": "slippers",
+          "n": 5
+        },
+        {
+          "at": 9051,
+          "type": "gunner",
+          "count": 7,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 11869,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 14686,
+          "type": "bomber",
+          "hp": 1
+        },
+        {
+          "at": 17503,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 20320,
+          "type": "coins",
+          "pattern": "line"
+        }
+      ]
+    }
+  ]
+}

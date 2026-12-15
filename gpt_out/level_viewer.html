@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World 1 · Level map</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#101722;color:#edf2f8}*{box-sizing:border-box}
+body{margin:0}header{padding:18px 24px;border-bottom:1px solid #324056;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:21px;margin:0}label.file{background:#3978c6;padding:10px 15px;border-radius:9px;cursor:pointer}input[type=file]{position:absolute;opacity:0;width:1px}
+main{display:grid;grid-template-columns:220px minmax(0,1fr);height:calc(100vh - 76px)}aside{overflow:auto;border-right:1px solid #324056;padding:12px}button{font:inherit;color:inherit;cursor:pointer}
+.item{display:block;width:100%;text-align:left;background:#1a2535;border:1px solid #34465d;border-radius:8px;margin:6px 0;padding:10px}.item:hover,.item.active{background:#285078}
+.badge{font-size:11px;background:#74523c;border-radius:5px;padding:3px 6px;margin-left:6px}.content{overflow:auto;padding:20px;display:grid;grid-template-columns:minmax(300px,1fr) minmax(200px,330px);gap:24px}
+h2{margin:0 0 8px}p{line-height:1.5}.muted{color:#a6b8c9}.warning{color:#ff737c;font-weight:700}.ok{color:#79d9a8}
+.timeline{position:relative;margin:28px 15px 32px 32px;min-height:1100px;border-left:3px solid #738aa7;background:linear-gradient(0deg,#172b3b,#1a2535);border-radius:8px}
+.event{position:absolute;left:12px;right:10px;transform:translateY(50%);border-left:5px solid var(--tone);background:#263548;border-radius:5px;padding:5px 8px;min-height:29px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.event b{color:var(--tone)}.tick{position:absolute;left:-32px;font-size:10px;color:#a6b8c9;transform:translateY(50%)}.chartrow{display:flex;align-items:center;gap:7px;margin:3px 0;font-size:12px}.chartrow span{width:26px}.bar{height:13px;border-radius:3px;background:#67b8e4;min-width:2px}.chartrow.selected .bar{background:#f9ad69}
+@media(max-width:850px){main{grid-template-columns:145px 1fr}.content{display:block}aside{padding:6px}.timeline{min-width:260px}}
+</style>
+<header><h1>Farm · level map</h1><label class="file">Open world1_levels.json<input id="file" type="file" accept=".json,application/json"></label><span id="status" class="muted">Choose the local JSON file. Works offline.</span></header>
+<main><aside id="levels" aria-label="Levels"></aside><div class="content"><section><h2 id="title">Select a file</h2><p id="intent" class="muted"></p><p id="length"></p><div id="warnings"></div><div id="timeline" class="timeline" hidden></div></section><section><h2>Difficulty rhythm</h2><p class="muted">Relative encounter weight; bosses add 12 (King) or 16 (Mom). This is a planning indicator, not player telemetry.</p><div id="chart"></div><p class="muted" id="legend"></p></section></div></main>
+<script>
+"use strict";
+const unlock={flock:1,coins:1,wrench:1,gunner:2,cow:2,crow:3,wall:4,chest:4,kite:5,slippers:7,bomber:8};
+const weight={flock:2,coins:0.2,wrench:-1,gunner:3,cow:1,crow:3,wall:2,chest:2,kite:2,slippers:2.5,bomber:3};
+const tone={flock:'#90c7fa',coins:'#ffcf69',wrench:'#7de2a1',gunner:'#ff897a',cow:'#d5b9fc',crow:'#eb75ad',wall:'#79d7d0',chest:'#ffc78d',kite:'#a5e079',slippers:'#fb919e',bomber:'#b5a3f7'};
+let data=null,selected=1;
+const el=id=>document.getElementById(id);
+function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+function score(level){return Math.max(0,level.events.reduce((sum,e)=>sum+(weight[e.type]||0),0)+(level.boss==='king'?12:level.boss==='mama'?16:0))}
+function render(){const levels=data.levels;el('levels').replaceChildren();for(const l of levels){const b=node('button','item'+(l.level===selected?' active':''),`LEVEL ${l.level} ${l.boss?'👑':''}`);if(l.special)b.append(node('span','badge',l.special));b.onclick=()=>{selected=l.level;render()};el('levels').append(b)}
+const l=levels.find(x=>x.level===selected)||levels[0];selected=l.level;el('title').textContent=`Level ${l.level}${l.boss?' · '+l.boss.toUpperCase():''}`;el('intent').textContent=l.intent;
+const events=[...l.events].sort((a,b)=>a.at-b.at),end=events.at(-1)?.at||0;el('length').textContent=`Last cue at ${end.toLocaleString()} px · estimated ${Math.round(end/200)} s at 200 px/s`;
+const warnings=[];for(let i=0;i<events.length;i++){const e=events[i];if(i&&e.at-events[i-1].at<450)warnings.push(`${events[i-1].type} → ${e.type}: ${e.at-events[i-1].at} px apart`);if(unlock[e.type]===undefined)warnings.push(`Unknown event type: ${e.type}`);else if(l.level<unlock[e.type])warnings.push(`${e.type} unlocks at level ${unlock[e.type]}`)}
+el('warnings').replaceChildren(node('p',warnings.length?'warning':'ok',warnings.length?'⚠ '+warnings.join(' · '):'✓ Spacing and unlock checks passed'));
+const rail=el('timeline');rail.hidden=false;rail.replaceChildren();rail.style.height=Math.max(1100,events.length*43)+'px';for(let d=0;d<=end;d+=2000){const t=node('span','tick',`${Math.round(d/200)}s`);t.style.bottom=(d/Math.max(end,1)*100)+'%';rail.append(t)}
+for(const e of events){const params=Object.entries(e).filter(([k])=>k!=='at'&&k!=='type').map(([k,v])=>`${k}:${v}`).join(' · ');const b=node('div','event');b.style.bottom=(e.at/Math.max(end,1)*97)+'%';b.style.setProperty('--tone',tone[e.type]||'#fff');b.append(node('b','',e.type+' '),document.createTextNode(`${e.at}px · ${params}`));b.title=b.textContent;rail.append(b)}
+const chart=el('chart');chart.replaceChildren();const max=Math.max(...levels.map(score),1);for(const x of levels){const row=node('div','chartrow'+(x.level===selected?' selected':''));row.append(node('span','',String(x.level)));const bar=node('div','bar');bar.style.width=(score(x)/max*85)+'%';row.append(bar,node('span','',score(x).toFixed(1)));row.onclick=()=>{selected=x.level;render()};chart.append(row)}
+el('legend').textContent='Color keys: '+Object.keys(tone).join(' · ')}
+el('file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const next=JSON.parse(await f.text());if(next.world!==1||!Array.isArray(next.levels)||next.levels.length!==24||next.levels.some(l=>!Array.isArray(l.events)))throw Error('Expected World 1 with 24 levels and event arrays');data=next;selected=1;el('status').textContent=f.name;render()}catch(error){el('status').textContent='Could not load: '+error.message}});
+</script></html>
