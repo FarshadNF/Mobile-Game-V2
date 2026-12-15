@@ -71,7 +71,7 @@ func _ready() -> void:
 	squad_y = view.y - ConfigBalance.SQUAD_Y_FROM_BOTTOM
 	target_x = view.x * 0.5
 	level = GameState.level
-	scroll_speed = minf(ConfigBalance.SCROLL_SPEED + 4.0 * float(level - 1), 360.0)
+	scroll_speed = minf(ConfigBalance.SCROLL_SPEED + 2.5 * float(level - 1), ConfigBalance.SCROLL_SPEED_MAX)
 	rng.seed = level * 7919 + 13
 
 	cam = Camera2D.new()
@@ -146,7 +146,7 @@ func _make_plan(lv: int) -> Array:
 	## later levels lean toward the best player (good choices become necessary).
 	var out: Array = []
 	var d := 700.0
-	var n := 16 + mini(lv, 12)
+	var n := 14 + mini(lv, 10)
 	var row := 0
 	var hard := difficulty(lv)
 	var pw := _assumed_power(lv) * ConfigBalance.DPS_PER_PLANE
@@ -197,6 +197,10 @@ func _make_plan(lv: int) -> Array:
 		ev["at"] = d
 		out.append(ev)
 		d += float(ev.get("space", 620.0))
+		if i == elite_i or i == chest_i:
+			# REST BEAT: a calm stretch with just coins, so the player can breathe
+			out.append({"at": d, "type": "coins", "e": e})
+			d += 520.0
 		# ACT 3 combos: a second threat right behind the first
 		if progress > 0.7 and lv >= 3 and rng.randf() < 0.55:
 			var c2 := str(pool[rng.randi() % pool.size()])
@@ -584,7 +588,7 @@ func _fire(delta: float) -> void:
 		var p := squad.position + (squad._slots[idx] as Vector2) + Vector2(0, -16)
 		field.add_pie(p, each)
 	if randf() < 0.35:
-		Audio.play("pie", randf_range(0.9, 1.2), -16.0)
+		Audio.play("pie", randf_range(0.9, 1.2), -18.0)
 
 
 func _move_pies(delta: float) -> void:
@@ -819,10 +823,10 @@ func _on_shooed(n: int, at: Vector2) -> void:
 	if _pigeon_coin_acc >= 1.0:
 		level_coins += int(_pigeon_coin_acc)
 		_pigeon_coin_acc -= floorf(_pigeon_coin_acc)
-	if randf() < 0.25:
+	if randf() < 0.08:
 		field.pop(at + Vector2(randf_range(-30, 30), -20), "+" + Loc.num(n), UIKit.GOLD, 30)
-	if randf() < 0.3:
-		Audio.play("coo", randf_range(1.2, 1.6), -12.0)
+	if randf() < 0.15:
+		Audio.play("coo", randf_range(1.2, 1.6), -14.0)
 
 
 func _on_enemy_shoot(from: Vector2, vel: Vector2, kind: String, cost: int) -> void:

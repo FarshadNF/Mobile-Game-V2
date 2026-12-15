@@ -18,6 +18,7 @@ func setup(p_theme: Dictionary, p_view: Vector2) -> void:
 	theme = p_theme
 	view = p_view
 	z_index = -50
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	queue_redraw()
 
 
@@ -44,6 +45,14 @@ func _row_y(k: int, par: float = 1.0) -> float:
 func _draw() -> void:
 	var kind: String = theme.get("kind", "meadow")
 	draw_rect(Rect2(Vector2.ZERO, view), theme["ground"])
+	var ground := Art.tex("ground_" + kind)
+	if ground != null:
+		# seamless tile, scrolled with the world (tile=true repeats it)
+		var tsz := ground.get_size() * 0.75
+		var oy := fmod(offset, tsz.y)
+		draw_set_transform(Vector2(0, oy - tsz.y), 0.0, Vector2(0.75, 0.75))
+		draw_texture_rect(ground, Rect2(Vector2.ZERO, Vector2(view.x, view.y + tsz.y * 2.0) / 0.75), true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var first := int(floor(offset / ROW)) - 1
 	var rows := int(ceil(view.y / ROW)) + 2
 	# winding road / river across the whole level
@@ -105,6 +114,9 @@ func _far_from_ribbon(x: float, y: float, gap: float = 70.0) -> bool:
 
 
 func _tree(p: Vector2, r: float, col: Color) -> void:
+	if Art.has("prop_tree"):
+		Art.draw_centered(self, "prop_tree", p, r * 2.9)
+		return
 	draw_circle(p + Vector2(5, 7), r, Color(0, 0, 0, 0.15))
 	draw_circle(p, r, col.darkened(0.25))
 	draw_circle(p + Vector2(-r * 0.2, -r * 0.2), r * 0.75, col)
@@ -112,6 +124,9 @@ func _tree(p: Vector2, r: float, col: Color) -> void:
 
 
 func _house(p: Vector2, s: float, roof: Color) -> void:
+	if Art.has("prop_house"):
+		Art.draw_centered(self, "prop_house", p + Vector2(s, s) * 0.5, s * 2.0)
+		return
 	draw_rect(Rect2(p + Vector2(4, 6), Vector2(s, s * 0.8)), Color(0, 0, 0, 0.15))
 	draw_rect(Rect2(p, Vector2(s, s * 0.8)), roof)
 	draw_rect(Rect2(p + Vector2(0, s * 0.4), Vector2(s, s * 0.4)), roof.darkened(0.2))
@@ -155,6 +170,9 @@ func _row_meadow(k: int, y: float) -> void:
 		if _far_from_ribbon(c.x, c.y, 80.0):
 			for i in 6:
 				var sp := c + Vector2(cos(i * 2.4) * 22.0 * sqrt(i), sin(i * 2.4) * 16.0 * sqrt(i)) + Vector2(sin(_t + i) * 3.0, 0)
+				if Art.has("prop_sheep"):
+					Art.draw_centered(self, "prop_sheep", sp, 26.0, sin(_t * 0.5 + i) * 0.3)
+					continue
 				draw_circle(sp + Vector2(2, 3), 8, Color(0, 0, 0, 0.12))
 				draw_circle(sp, 8, Color(0.98, 0.98, 0.95))
 				draw_circle(sp + Vector2(0, -7), 3.5, Color(0.2, 0.2, 0.25))

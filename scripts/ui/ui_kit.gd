@@ -90,7 +90,14 @@ static func shadowed(bg: Color, radius: int = 20) -> StyleBoxFlat:
 
 
 ## Panel: deep blue, light rim, soft drop shadow.
-static func panel_box(radius: int = 30, fill: Color = PANEL) -> StyleBoxFlat:
+static func panel_box(radius: int = 30, fill: Color = PANEL) -> StyleBox:
+	var art := Art.stylebox("ui_panel", fill.lightened(0.15), 56.0)
+	if art != null:
+		art.content_margin_left = 28.0
+		art.content_margin_right = 28.0
+		art.content_margin_top = 24.0
+		art.content_margin_bottom = 26.0
+		return art
 	var s := box(fill, radius, Color(1, 1, 1, 0.22), 4)
 	s.shadow_color = Color(0.02, 0.04, 0.12, 0.45)
 	s.shadow_size = 18
@@ -103,7 +110,10 @@ static func panel_box(radius: int = 30, fill: Color = PANEL) -> StyleBoxFlat:
 
 
 ## Candy button face. `lip` = height of the darker 3D edge.
-static func candy(col: Color, pressed: bool = false, radius: int = 28, lip: int = 10) -> StyleBoxFlat:
+static func candy(col: Color, pressed: bool = false, radius: int = 28, lip: int = 10) -> StyleBox:
+	var art := Art.stylebox("ui_button", col, 48.0, pressed)
+	if art != null:
+		return art
 	var s := StyleBoxFlat.new()
 	s.anti_aliasing = true
 	s.bg_color = col

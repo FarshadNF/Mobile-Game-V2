@@ -32,7 +32,7 @@ func pop(p: Vector2, text: String, col: Color = Color(1, 1, 1), size: int = 40) 
 
 
 func splat(p: Vector2, col: Color = Color(1.0, 0.96, 0.85)) -> void:
-	if splats.size() < 40:
+	if splats.size() < 18:
 		splats.append({"p": p, "life": 1.0, "col": col, "r": randf_range(7, 12)})
 
 
@@ -144,10 +144,13 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pie in pies:
 		var p3: Vector2 = pie["p"]
-		draw_circle(p3 + Vector2(0, 3), 9, Color(0, 0, 0, 0.18))
-		draw_circle(p3, 9, Color(0.86, 0.62, 0.32))        # crust
-		draw_circle(p3, 6.5, Color(1.0, 0.97, 0.90))       # cream
-		draw_circle(p3 + Vector2(1, -1), 2.6, Color(1.0, 0.30, 0.40))   # cherry
+		if Art.has("fx_pie"):
+			Art.draw_centered(self, "fx_pie", p3, 30.0)
+			continue
+		draw_circle(p3 + Vector2(0, 4), 12, Color(0, 0, 0, 0.18))
+		draw_circle(p3, 12, Color(0.86, 0.62, 0.32))       # crust
+		draw_circle(p3, 9, Color(1.0, 0.97, 0.90))         # cream
+		draw_circle(p3 + Vector2(1, -1), 3.4, Color(1.0, 0.30, 0.40))   # cherry
 	var f := UIKit.font()
 	if has_meta("warns"):
 		for w in get_meta("warns"):

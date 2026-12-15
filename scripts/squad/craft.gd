@@ -14,6 +14,16 @@ static func tier_data(tier: int) -> Dictionary:
 
 static func draw(ci: CanvasItem, tier: int, pos: Vector2, sc: float, t: float,
 		eyes: bool = true, mood: String = "normal") -> void:
+	var key := "plane_%02d" % tier
+	if Art.has(key):
+		# hand-made sprite: soft shadow + sprite (faces are painted in)
+		ci.draw_set_transform(pos + Vector2(7, 12) * sc, 0.0, Vector2(sc, sc * 0.5))
+		ci.draw_circle(Vector2.ZERO, 30.0, Color(0.02, 0.05, 0.15, 0.20))
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var bob := sin(t * 3.0) * 1.5 * sc
+		Art.draw_centered(ci, key, pos + Vector2(0, bob), 92.0 * sc,
+			0.0, Color(1, 0.75, 0.75) if mood == "scared" else Color.WHITE)
+		return
 	var d := tier_data(tier)
 	var model: String = d["model"]
 	var col: Color = d["color"]

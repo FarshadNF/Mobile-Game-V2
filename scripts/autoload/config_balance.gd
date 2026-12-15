@@ -3,7 +3,10 @@ extends Node
 ## Screen space: 720 x 1280 portrait, world scrolls DOWN past the squad.
 
 # ------------------------------------------------------------------ flight --
-const SCROLL_SPEED := 300.0           # px/s the world moves toward the squad (+4/level, max 360)
+## Pace (v3.1): calmer. Readable threats beat frantic ones; tension comes from
+## choices, not from speed.
+const SCROLL_SPEED := 235.0           # px/s the world moves toward the squad (+2.5/level, max 275)
+const SCROLL_SPEED_MAX := 275.0
 const SQUAD_Y_FROM_BOTTOM := 330.0    # squad centre height above the screen bottom
 const STEER_GAIN := 1.15              # finger dx -> squad dx
 const STEER_LERP := 18.0              # how snappily the squad follows
@@ -16,9 +19,9 @@ const BASE_START := 5                 # planes at takeoff before upgrades
 const START_PER_LEVEL := 2            # + per START SQUAD upgrade level
 
 # ------------------------------------------------------------------ combat --
-const FIRE_INTERVAL := 0.13
-const PIES_PER_VOLLEY := 7
-const PIE_SPEED := 1150.0
+const FIRE_INTERVAL := 0.17
+const PIES_PER_VOLLEY := 4       # fewer, bigger pies = less visual noise
+const PIE_SPEED := 1000.0
 const DPS_PER_PLANE := 1.6            # damage/s each plane contributes
 const POWER_PER_LEVEL := 0.12
 const TIER_POWER := 0.10              # +10% damage per plane tier

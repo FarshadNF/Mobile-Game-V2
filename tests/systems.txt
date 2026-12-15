@@ -50,7 +50,7 @@ ok    revive offered (optional ad)
 ok    losing keeps only 30%
 ok    revive resumes with planes
 ok    only one revive
-ok    level 6 plan has fighting enemies   ["gates", "flock", "wall", "storm", "gunner", "chest", "slippers", "crow", "kite"]
+ok    level 6 plan has fighting enemies   ["gates", "flock", "wall", "storm", "coins", "chest", "gunner", "slippers", "crow", "kite"]
 ok    level 6 is long (22+ events)   events=24
 ok    UFO steals planes   count=40 stolen=10
 ok    killing the UFO returns them   50
