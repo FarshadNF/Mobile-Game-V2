@@ -3,7 +3,7 @@ extends Control
 ## End-of-level card (v4): 3 medals, bolts counted up, an OPTIONAL rewarded
 ## "double bolts", an optional tow-back revive after a crash, and the way on.
 
-const MEDALS := [["medal_finish", "flag"], ["medal_bolts", "coin"], ["medal_intact", "hangar"]]
+const MEDALS := [["medal_finish", "medal_finish"], ["medal_bolts", "medal_bolts"], ["medal_intact", "medal_intact"]]
 
 var game: Node
 var res: Dictionary
@@ -44,7 +44,7 @@ func build(p_game: Node, p_res: Dictionary, quip: String, can_revive: bool) -> v
 			col.alignment = BoxContainer.ALIGNMENT_CENTER
 			row.add_child(col)
 			var got := (m & (1 << i)) != 0
-			var st := UIIcon.make("star", 76.0)
+			var st := UIIcon.make(MEDALS[i][1] if Art.has("icon_" + str(MEDALS[i][1])) else "star", 84.0)
 			if not got:
 				st.modulate = Color(0.2, 0.25, 0.4, 0.9)
 			col.add_child(st)

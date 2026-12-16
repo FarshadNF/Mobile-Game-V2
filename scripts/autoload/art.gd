@@ -23,10 +23,12 @@ func tex(key: String) -> Texture2D:
 		return null
 	if _cache.has(key):
 		return _cache[key]
-	var path := DIR + key + ".png"
 	var t: Texture2D = null
-	if ResourceLoader.exists(path):
-		t = load(path)
+	for ext in [".png", ".jpg"]:
+		var path: String = DIR + key + ext
+		if ResourceLoader.exists(path):
+			t = load(path)
+			break
 	_cache[key] = t
 	return t
 
@@ -59,16 +61,17 @@ func draw_xf(ci: CanvasItem, key: String, xf: Transform2D, width: float,
 
 
 ## 9-slice style box from a neutral (white/grey) UI texture, tinted to `col`.
-func stylebox(key: String, col: Color, margin: float, pressed: bool = false) -> StyleBoxTexture:
+func stylebox(key: String, col: Color, margin: float, pressed: bool = false, margin_v: float = -1.0) -> StyleBoxTexture:
 	var t := tex(key)
 	if t == null:
 		return null
+	var mv := margin if margin_v < 0.0 else margin_v
 	var s := StyleBoxTexture.new()
 	s.texture = t
 	s.texture_margin_left = margin
 	s.texture_margin_right = margin
-	s.texture_margin_top = margin
-	s.texture_margin_bottom = margin
+	s.texture_margin_top = mv
+	s.texture_margin_bottom = mv
 	s.modulate_color = col.darkened(0.15) if pressed else col
 	s.content_margin_left = 22.0
 	s.content_margin_right = 22.0

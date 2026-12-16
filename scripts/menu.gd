@@ -160,7 +160,7 @@ func _build_ui() -> void:
 			get_tree().create_timer(1.2).timeout.connect(func() -> void: get_tree().reload_current_scene()))
 		mh.add_child(ob)
 	else:
-		mh.add_child(UIIcon.make("gift", 54))
+		mh.add_child(UIIcon.make("chest", 54))
 
 	toast_lbl = UIKit.title("", 40, UIKit.GOLD)
 	UIKit.span_top(toast_lbl, 560, 60)
@@ -210,7 +210,7 @@ func _refresh() -> void:
 
 
 func _play() -> void:
-	get_tree().change_scene_to_file("res://scenes/flight.tscn")
+	get_tree().change_scene_to_file("res://scenes/flight.tscn" if GameState.seen.has("intro") else "res://scenes/intro.tscn")
 
 
 func _go_hangar() -> void:

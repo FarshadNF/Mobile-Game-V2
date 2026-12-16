@@ -129,6 +129,8 @@ func _ready() -> void:
 	_build_hud()
 	Juice.bind(world, cam)
 	Audio.play_music("game")
+	if idx == 1:
+		_banner(Loc.f("leg_n", [world_i]) + "\n" + Loc.t("leg_%d" % world_i), UIKit.GOLD)
 
 
 func _exit_tree() -> void:
@@ -1243,7 +1245,7 @@ func _build_hud() -> void:
 	var hl := UIKit.label(Loc.t("drag_hint"), 30)
 	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_child(hl)
-	var tip := UIKit.small(Loc.pick("loading_tips"), 22, Color(1, 1, 1, 0.8))
+	var tip := UIKit.small(Loc.t("leg_%d_sub" % world_i) if idx == 1 else Loc.pick("loading_tips"), 22, Color(1, 1, 1, 0.8))
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_child(tip)

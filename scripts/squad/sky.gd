@@ -98,19 +98,19 @@ func _row_art(kind: String, k: int, y: float) -> void:
 		var key := "env_%s_big_%02d" % [kind, 1 + int(_h(k, 90) * big) % big]
 		var bx := _h(k, 91) * (view.x - 260.0) + 130.0
 		draw_set_transform(Vector2(bx + 10, y + ROW * 0.5 + 14), 0.0, Vector2.ONE)
-		Art.draw_centered(self, key, Vector2.ZERO, 250.0, 0.0, Color(0, 0, 0, 0.22))
-		Art.draw_centered(self, key, Vector2(bx, y + ROW * 0.5), 250.0)
+		Art.draw_centered(self, key, Vector2.ZERO, 210.0, 0.0, Color(0, 0, 0, 0.22))
+		Art.draw_centered(self, key, Vector2(bx, y + ROW * 0.5), 210.0, 0.0, Color(0.86, 0.86, 0.84))
 		return
-	var n := int(_h(k, 80) * 3.0)
+	var n := int(_h(k, 80) * 2.2)
 	for i in n:
 		var key2 := "env_%s_%02d" % [kind, 1 + int(_h(k, 81 + i) * small) % maxi(small, 1)]
 		var px := _h(k, 84 + i) * (view.x - 120.0) + 60.0
 		var py := y + _h(k, 87 + i) * ROW
 		if not _far_from_ribbon(px, py, 70.0):
 			continue
-		var w := 70.0 + _h(k, 95 + i) * 60.0
-		Art.draw_centered(self, key2, Vector2(px + 6, py + 9), w, 0.0, Color(0, 0, 0, 0.2))
-		Art.draw_centered(self, key2, Vector2(px, py), w)
+		var w := 48.0 + _h(k, 95 + i) * 40.0
+		Art.draw_centered(self, key2, Vector2(px + 5, py + 7), w, 0.0, Color(0, 0, 0, 0.18))
+		Art.draw_centered(self, key2, Vector2(px, py), w, 0.0, Color(0.86, 0.86, 0.84))
 
 
 func _ribbon_x(world_y: float) -> float:

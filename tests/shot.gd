@@ -141,6 +141,8 @@ func _flight() -> void:
 	GameState.best_level = 20
 	await _scene("menu", "v4_menu")
 	await _scene("workshop", "v4_workshop")
+	GameState.seen.erase("intro")
+	await _scene("intro", "v4_intro")
 	var sim := preload("res://tests/flight_sim.gd").new()
 	for lv in [9, 12]:
 		GameState.level = lv

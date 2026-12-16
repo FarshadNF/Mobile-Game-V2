@@ -10,6 +10,16 @@ var spin := false
 const INK := Color(0.106, 0.149, 0.286)
 
 
+## Painted icons (assets/art/icon_*.png) replace the code drawings when present.
+const ART_ICONS := {
+	"coin": "icon_bolt", "star": "icon_star", "pause": "icon_pause", "back": "icon_back",
+	"gear": "icon_settings", "hangar": "icon_workshop", "gift": "icon_gift", "ad": "icon_ad",
+	"trophy": "icon_trophy", "missions": "icon_missions", "chest": "icon_chest_closed",
+	"chest_open": "icon_chest_open", "vip": "icon_vip", "map": "icon_map",
+	"medal_finish": "icon_medal_finish", "medal_bolts": "icon_medal_bolts", "medal_intact": "icon_medal_intact",
+}
+
+
 static func make(p_kind: String, size: float = 40.0) -> UIIcon:
 	var i := UIIcon.new()
 	i.kind = p_kind
@@ -29,6 +39,15 @@ func _draw() -> void:
 	var s := minf(size.x, size.y)
 	var c := size * 0.5
 	var r := s * 0.5
+	var akey: String = ART_ICONS.get(kind, "")
+	if akey != "" and Art.has(akey):
+		var tx := Art.tex(akey)
+		var ts := tx.get_size()
+		var fs := s / maxf(ts.x, ts.y)
+		var dsz := ts * fs
+		var sq := (0.75 + 0.25 * absf(cos(_t * 3.0))) if spin and kind == "coin" else 1.0
+		draw_texture_rect(tx, Rect2(c - Vector2(dsz.x * sq, dsz.y) * 0.5, Vector2(dsz.x * sq, dsz.y)), false)
+		return
 	match kind:
 		"coin":
 			var sq := 0.6 + 0.4 * absf(cos(_t * 3.0)) if spin else 1.0
