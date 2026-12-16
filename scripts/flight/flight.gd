@@ -56,6 +56,8 @@ var bombs := FlightCfg.BOMB_START
 var drones: Array = []
 var pickups: PickupLayer
 var _kills_for_cog := 0
+var _cows := 0
+var _crates := 0
 var score := 0
 var combo := 0
 var combo_t := 0.0
@@ -92,7 +94,7 @@ var time_mult := 1.0
 func _ready() -> void:
 	SquadThing.hero_mode = true
 	view = get_viewport_rect().size
-	level = GameState.level
+	level = GameState.play_level if GameState.play_level > 0 else GameState.level
 	world_i = FlightCfg.world_of(level)
 	idx = FlightCfg.index_in_world(level)
 	meta = FlightLevels.make(level)
@@ -830,6 +832,7 @@ func _on_flyer_died(f: FlightFlyer) -> void:
 
 
 func _on_supply_opened(at: Vector2, loot: String) -> void:
+	_crates += 1
 	_score("supply", at)
 	Audio.play("win", 1.5, -6.0)
 	Juice.burst(at, Color(0.95, 0.85, 0.6), 18, 260.0)
@@ -929,6 +932,7 @@ func _on_hazard_destroyed(h: SquadHazard) -> void:
 			Audio.play("pop", randf_range(0.9, 1.2), -4.0)
 			field.pop(h.position, "POP!", UIKit.GOLD, 40)
 		"cow":
+			_cows += 1
 			Audio.play("moo", 1.0, 0.0)
 			for k in 8:
 				_coin(h.position + Vector2(randf_range(-50, 50), randf_range(-30, 30)), 2)
@@ -1108,16 +1112,25 @@ func bank(m: int) -> void:
 	GameState.add_coins(total)
 	GameState.report_stat("pigeons", pigeons_shot)
 	GameState.report_stat("coins", total)
+	GameState.report_stat("catches", parts_caught)
+	GameState.report_stat("combo", best_combo)
+	GameState.report_stat("cows", _cows)
+	GameState.report_stat("crates", _crates)
 	if bool(_res["win"]):
 		GameState.report_stat("levels", 1)
 		if str(meta["boss"]) != "":
 			GameState.report_stat("bosses", 1)
-		GameState.level = level + 1
+		if level >= GameState.level:
+			GameState.level = level + 1
+			GameState.play_level = -1
+		else:
+			GameState.play_level = level + 1      # replaying: "next" goes to the following level
 		GameState.best_level = maxi(GameState.best_level, GameState.level)
 		GameState.win_streak += 1
 		if int(_res.get("score", 0)) > int(GameState.best_scores.get(str(level), 0)):
 			GameState.best_scores[str(level)] = int(_res["score"])
 		var gained := GameState.add_medals(level, int(_res["medals"]))
+		GameState.report_stat("medals", gained)
 		if gained > 0:
 			GameState.add_stars(gained)
 	else:
@@ -1227,6 +1240,12 @@ func _build_hud() -> void:
 	bomb_btn.custom_minimum_size = Vector2(130, 110)
 	UIKit.corner(bomb_btn, "br", 130, 110, 18, 30)
 	bomb_btn.pressed.connect(use_bomb)
+	if Art.has("ui_bomb"):
+		bomb_btn.icon = Art.tex("ui_bomb")
+		bomb_btn.expand_icon = true
+		bomb_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bomb_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		bomb_btn.add_theme_constant_override("icon_max_width", 64)
 	hud.add_child(bomb_btn)
 	_update_arsenal_ui()
 
@@ -1256,7 +1275,7 @@ func _build_hud() -> void:
 func _update_arsenal_ui() -> void:
 	if bomb_btn == null:
 		return
-	bomb_btn.text = Loc.t("bomb_btn") + "\n×" + Loc.digits(str(bombs))
+	bomb_btn.text = ("×" + Loc.digits(str(bombs))) if bomb_btn.icon != null else (Loc.t("bomb_btn") + "\n×" + Loc.digits(str(bombs)))
 	bomb_btn.disabled = bombs <= 0
 	bomb_btn.modulate.a = 1.0 if bombs > 0 else 0.5
 	weapon_ui.queue_redraw()

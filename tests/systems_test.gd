@@ -49,13 +49,13 @@ func _run() -> void:
 	# ------------------------------------------------------------ missions
 	GameState.missions = [
 		{"id": "pigeons_150", "target": 150, "reward": 250, "progress": 0, "claimed": false},
-		{"id": "squad_40", "target": 40, "reward": 300, "progress": 0, "claimed": false},
+		{"id": "combo_40", "target": 40, "reward": 300, "progress": 0, "claimed": false},
 		{"id": "levels_3", "target": 3, "reward": 300, "progress": 0, "claimed": false},
 	]
 	GameState.report_stat("pigeons", 100)
 	GameState.report_stat("pigeons", 60)
-	GameState.report_stat("squad", 25)
-	GameState.report_stat("squad", 12)
+	GameState.report_stat("combo", 25)
+	GameState.report_stat("combo", 12)
 	_check("sum missions add up", int(GameState.missions[0]["progress"]) == 150)
 	_check("max missions keep best", int(GameState.missions[1]["progress"]) == 25)
 	var c0 := GameState.coins

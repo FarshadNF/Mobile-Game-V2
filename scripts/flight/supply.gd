@@ -45,6 +45,13 @@ func extent() -> Vector2:
 
 func _draw() -> void:
 	var sw := sin(t * 1.3 + _sway) * 0.12
+	if Art.has("supply_crate"):
+		Art.draw_xf(self, "supply_crate", Transform2D(sw, Vector2(0, -10)), 120.0, Color(1, 0.75, 0.75) if hit_flash > 0.5 else Color.WHITE)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var lc0 := PickupLayer.color_of(loot)
+		draw_circle(Vector2(0, 26), 12.0, INK)
+		draw_circle(Vector2(0, 26), 9.0, lc0)
+		return
 	draw_set_transform(Vector2.ZERO, sw, Vector2.ONE)
 	# parachute
 	var chute := PackedVector2Array()

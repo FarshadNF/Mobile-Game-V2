@@ -111,6 +111,9 @@ func _build_ui() -> void:
 
 	var row := UIKit.hbox(16)
 	band.add_child(row)
+	var mapb := _tile(Loc.t("map"), "map", UIKit.SKY)
+	mapb.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/rally_map.tscn"))
+	row.add_child(mapb)
 	var hangar := _tile(Loc.t("workshop"), "hangar", UIKit.PURPLE)
 	hangar.pressed.connect(_go_hangar)
 	row.add_child(hangar)
@@ -210,6 +213,7 @@ func _refresh() -> void:
 
 
 func _play() -> void:
+	GameState.play_level = -1
 	get_tree().change_scene_to_file("res://scenes/flight.tscn" if GameState.seen.has("intro") else "res://scenes/intro.tscn")
 
 

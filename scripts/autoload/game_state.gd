@@ -22,6 +22,8 @@ var upgrades: Dictionary = {"squad": 0, "power": 0, "income": 0}
 var parts: Dictionary = {"wings": 1, "engine": 1, "body": 1, "gun": 1}
 ## medals per level: "12" -> bitmask (1 finish, 2 bolts, 4 intact; Hard tier: <<3)
 var medals: Dictionary = {}
+## level picked on the rally map (replay); -1 = play the next new level
+var play_level := -1
 var best_scores: Dictionary = {}
 
 # ------------------------------------------------------------------ stats ---
@@ -271,16 +273,17 @@ func set_lang(l: String) -> void:
 
 ## kind -> how progress is counted. "max" = best single run, else summed.
 const MISSION_KIND := {
-	"pigeons": "sum", "bosses": "sum", "levels": "sum", "gates": "sum",
-	"coins": "sum", "squad": "max", "mult": "max", "cows": "sum",
+	"pigeons": "sum", "bosses": "sum", "levels": "sum", "catches": "sum",
+	"coins": "sum", "combo": "max", "medals": "sum", "cows": "sum", "crates": "sum",
 }
 const MISSION_POOL := [
 	{"id": "pigeons_150", "reward": 250}, {"id": "pigeons_400", "reward": 500},
 	{"id": "bosses_2", "reward": 300}, {"id": "bosses_5", "reward": 650},
-	{"id": "levels_3", "reward": 300}, {"id": "gates_20", "reward": 250},
+	{"id": "levels_3", "reward": 300}, {"id": "catches_5", "reward": 300},
 	{"id": "coins_800", "reward": 300}, {"id": "coins_2500", "reward": 700},
-	{"id": "squad_40", "reward": 300}, {"id": "squad_100", "reward": 800},
-	{"id": "mult_5", "reward": 350}, {"id": "cows_3", "reward": 300},
+	{"id": "combo_30", "reward": 350}, {"id": "combo_80", "reward": 800},
+	{"id": "medals_6", "reward": 400}, {"id": "cows_3", "reward": 300},
+	{"id": "crates_4", "reward": 300},
 ]
 
 
@@ -478,6 +481,8 @@ func load_game() -> void:
 		for k in sm:
 			medals[str(k)] = int(sm[k])
 	var saved_m: Variant = d.get("missions", [])
+	if typeof(saved_m) == TYPE_ARRAY:
+		saved_m = (saved_m as Array).filter(func(m): return typeof(m) == TYPE_DICTIONARY and MISSION_KIND.has(mission_kind(str(m.get("id", "")))))
 	if typeof(saved_m) == TYPE_ARRAY and saved_m.size() == 3:
 		missions = saved_m
 

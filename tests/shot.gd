@@ -34,6 +34,15 @@ func _ready() -> void:
 		await _game()
 	if what == "flight":
 		await _flight()
+	if what == "worlds":
+		await _worlds()
+	if what == "map":
+		GameState.level = 30
+		GameState.best_level = 30
+		for lv in range(1, 30):
+			GameState.medals[str(lv)] = [7, 3, 1, 5][lv % 4]
+		await _scene("rally_map", "v4_map")
+		await _scene("menu", "v4_menu2")
 	if what == "all" or what == "themes":
 		await _themes()
 	if what == "all" or what == "cast":
@@ -175,6 +184,30 @@ func _flight() -> void:
 				break
 		await _wait(150)
 		await _snap(sv, "v4_results_%d" % lv)
+		sv.queue_free()
+	sim.free()
+
+
+func _worlds() -> void:
+	GameState.parts = {"wings": 10, "engine": 8, "body": 8, "gun": 12}
+	GameState.best_level = 100
+	GameState.seen["intro"] = true
+	var sim := preload("res://tests/flight_sim.gd").new()
+	for lv in [3, 27, 51, 75, 99]:
+		GameState.level = lv
+		var sv := _vp()
+		var g: Node = load("res://scenes/flight.tscn").instantiate()
+		g.bot = true
+		sv.add_child(g)
+		await _wait(10)
+		g.start()
+		for f in 60 * 16:
+			sim._bot(g)
+			if f == 60 * 6 and g.pickups != null:
+				g.pickups.add(g.plane.position + Vector2(-120, -300), "weapon:rockets")
+				g.pickups.add(g.plane.position + Vector2(120, -300), "power")
+			await get_tree().process_frame
+		await _snap(sv, "world_%d" % lv)
 		sv.queue_free()
 	sim.free()
 
