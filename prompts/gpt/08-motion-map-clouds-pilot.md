@@ -33,3 +33,4 @@ Each 1024×1536 (portrait), **seen straight from above**, the brothers' farm cou
   - 02: patchwork fields with a tractor path, a scarecrow, a pond with ducks, hay bales.
   - 03: a river crossing with a wooden bridge, an orchard, a windmill on a hill.
 - Everything top-down (roofs, tree canopies, fields from above). No text.
+- **The nature and the objects are ONE painting.** Paths lead to the houses, fences follow the field edges, trees cast shadows on the grass, the river has banks and the bridge sits on the road. Nothing looks pasted on. The game will add only a few small separate props (chickens, hay bales) on top, so keep the colors of the painting the same as `ground_farm.png` and the existing `env_meadow_*` props.
