@@ -144,6 +144,17 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pie in pies:
 		var p3: Vector2 = pie["p"]
+		if pie.has("k"):   # v4 hero plane: nails / rivets (spare = pebble)
+			if str(pie["k"]) == "spare":
+				draw_circle(p3, 6.0, INK)
+				draw_circle(p3, 4.5, Color(0.7, 0.68, 0.64))
+				continue
+			var dir: Vector2 = (pie["v"] as Vector2).normalized()
+			var big := clampf(float(pie["dmg"]) * 0.6, 0.0, 3.0)
+			draw_line(p3 - dir * (16.0 + big), p3 + dir * 11.0, INK, 9.0 + big)
+			draw_line(p3 - dir * (14.0 + big), p3 + dir * 9.0, Color(1.0, 0.82, 0.35), 5.0 + big * 0.6)
+			draw_circle(p3 - dir * (15.0 + big), 5.0 + big * 0.4, Color(0.85, 0.87, 0.9))
+			continue
 		if Art.has("fx_pie"):
 			Art.draw_centered(self, "fx_pie", p3, 30.0)
 			continue

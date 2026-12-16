@@ -34,6 +34,7 @@ var _hurt := 0.0
 var _throw := 0.0
 # mothership shield
 var shield := false
+var allow_phase2 := true      # false = "preview" fight: phase 1 only
 var pods: Array = []          # [{a: angle, hp: float}]
 var _last_pod := -1
 
@@ -98,7 +99,7 @@ func hit(dmg: float) -> bool:
 	hp -= dmg
 	hit_flash = 1.0
 	_hurt = 0.4
-	if phase == 1 and hp <= max_hp * phase_threshold():
+	if phase == 1 and allow_phase2 and hp <= max_hp * phase_threshold():
 		_enter_phase2()
 	if hp <= 0.0:
 		hp = 0.0

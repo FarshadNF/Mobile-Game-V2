@@ -4,7 +4,7 @@ extends Node2D
 
 var ui: Control
 var sky: SquadSky
-var parade: Squad
+var parade: HeroPlane
 var coins_lbl: Label
 var missions_badge: Label
 var gift_btn: Button
@@ -17,17 +17,17 @@ func _ready() -> void:
 	var view := get_viewport_rect().size
 	sky = SquadSky.new()
 	add_child(sky)
-	sky.setup(ConfigBalance.theme_for(GameState.level), view)
+	var w := FlightCfg.world_of(GameState.level)
+	sky.setup(ConfigBalance.THEMES[(w - 1) % ConfigBalance.THEMES.size()], view)
 
-	parade = Squad.new()
+	parade = HeroPlane.new()
 	parade.position = Vector2(view.x * 0.5, view.y * 0.50)
 	add_child(parade)
-	parade.display_scale = 1.7
-	parade.setup(clampi(GameState.start_squad(), 5, 14), GameState.tier)
-	parade.landing = true    # hide the count bubble on the menu
+	parade.setup(GameState.parts)
+	parade.plane_scale = 1.9
 	var bob := create_tween().set_loops()
-	bob.tween_property(parade, "position:x", view.x * 0.5 + 90.0, 2.4).set_trans(Tween.TRANS_SINE)
-	bob.tween_property(parade, "position:x", view.x * 0.5 - 90.0, 2.4).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(parade, "position:x", view.x * 0.5 + 70.0, 2.4).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(parade, "position:x", view.x * 0.5 - 70.0, 2.4).set_trans(Tween.TRANS_SINE)
 
 	_build_ui()
 	_refresh()
@@ -99,7 +99,7 @@ func _build_ui() -> void:
 	UIKit.fill_parent(pv)
 	var pl := UIKit.title(Loc.t("play"), 62)
 	pv.add_child(pl)
-	var plv := UIKit.label(Loc.f("level_n", [GameState.level]), 28, Color(1, 1, 0.8))
+	var plv := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)) + "  ·  " + Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 28, Color(1, 1, 0.8))
 	plv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pv.add_child(plv)
 	play.pressed.connect(_play)
@@ -111,7 +111,7 @@ func _build_ui() -> void:
 
 	var row := UIKit.hbox(16)
 	band.add_child(row)
-	var hangar := _tile(Loc.t("hangar"), "hangar", UIKit.PURPLE)
+	var hangar := _tile(Loc.t("workshop"), "hangar", UIKit.PURPLE)
 	hangar.pressed.connect(_go_hangar)
 	row.add_child(hangar)
 	var missions := _tile(Loc.t("missions"), "trophy", UIKit.ORANGE)
@@ -210,11 +210,11 @@ func _refresh() -> void:
 
 
 func _play() -> void:
-	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	get_tree().change_scene_to_file("res://scenes/flight.tscn")
 
 
 func _go_hangar() -> void:
-	get_tree().change_scene_to_file("res://scenes/hangar.tscn")
+	get_tree().change_scene_to_file("res://scenes/workshop.tscn")
 
 
 func _toast(text: String) -> void:

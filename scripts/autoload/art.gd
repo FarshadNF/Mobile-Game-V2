@@ -45,6 +45,19 @@ func draw_centered(ci: CanvasItem, key: String, pos: Vector2, width: float,
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## Draw a texture centred on the origin of transform `xf` (e.g. a part of a
+## transformed composite), `width` px wide. sx = -1 mirrors it.
+func draw_xf(ci: CanvasItem, key: String, xf: Transform2D, width: float,
+		tint: Color = Color.WHITE, sx: float = 1.0) -> void:
+	var t := tex(key)
+	if t == null:
+		return
+	var sz := t.get_size()
+	var h := width * sz.y / maxf(sz.x, 1.0)
+	ci.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(sx, 1.0), 0.0, Vector2.ZERO))
+	ci.draw_texture_rect(t, Rect2(Vector2(-width * 0.5, -h * 0.5), Vector2(width, h)), false, tint)
+
+
 ## 9-slice style box from a neutral (white/grey) UI texture, tinted to `col`.
 func stylebox(key: String, col: Color, margin: float, pressed: bool = false) -> StyleBoxTexture:
 	var t := tex(key)

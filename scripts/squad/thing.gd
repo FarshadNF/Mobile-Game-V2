@@ -6,6 +6,9 @@ extends Node2D
 
 const INK := Color(0.106, 0.149, 0.286)
 
+## Hero mode (single plane): enemies hide their "-N planes" costs.
+static var hero_mode := false
+
 var kind := ""
 var alive := true
 var shootable := true

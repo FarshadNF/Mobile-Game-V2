@@ -117,11 +117,11 @@ func _die() -> void:
 
 
 ## Called by the game every frame. Returns planes lost this frame (0 if none).
-func contact(sq: Squad) -> int:
+func contact(sq: Node2D) -> int:
 	if not alive:
 		return 0
 	var sp := sq.position
-	var sr := sq.radius()
+	var sr: float = sq.call("radius")
 	match kind:
 		"crow":
 			if _state == 2 and sp.distance_to(position) < sr * 0.8 + 26.0:
@@ -284,7 +284,8 @@ func _draw_kite() -> void:
 		for j in 3:
 			var tp := k + Vector2(sin(t * 5.0 + j) * 6.0, 32.0 + j * 12.0)
 			draw_circle(tp, 4.0, Color(1.0, 0.85, 0.3))
-	text("-" + Loc.num(cost), Vector2(0, -44), 34, Color(1.0, 0.8, 0.8))
+	if not hero_mode:
+		text("-" + Loc.num(cost), Vector2(0, -44), 34, Color(1.0, 0.8, 0.8))
 
 
 func _draw_bomber() -> void:
@@ -317,7 +318,7 @@ func _draw_ufo() -> void:
 	for i in 6:
 		var ang := TAU * float(i) / 6.0 + t * 3.0
 		draw_circle(Vector2(cos(ang) * 40.0, sin(ang) * 14.0), 4.0, Color(1.0, 0.9, 0.3) if i % 2 == 0 else Color(1.0, 0.4, 0.6))
-	if stolen > 0:
+	if stolen > 0 and not hero_mode:
 		text("+" + Loc.num(stolen), Vector2(0, -50), 34, Color(0.6, 1.0, 0.7))
 
 

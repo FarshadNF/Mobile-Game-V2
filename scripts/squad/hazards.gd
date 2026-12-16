@@ -108,7 +108,8 @@ func _draw_wall() -> void:
 			c = c.lerp(Color(1, 1, 1), hit_flash * 0.5)
 			poly(ell(x + float(row) * 8.0, y, 17, 20, 14), c, 2.5)
 			draw_circle(Vector2(x + float(row) * 8.0 - 5, y - 7), 4.0, Color(1, 1, 1, 0.55))
-	text("-" + Loc.num(cost), Vector2(0, -62), 40, Color(1.0, 0.8, 0.8))
+	if not hero_mode:
+		text("-" + Loc.num(cost), Vector2(0, -62), 40, Color(1.0, 0.8, 0.8))
 
 
 func _draw_cow() -> void:

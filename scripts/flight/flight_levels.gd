@@ -1,0 +1,158 @@
+class_name FlightLevels
+## Builds a level (wave plan) for any global level number, deterministically.
+##
+## A level is DATA: {"events": [...], "len": px, "boss": kind or "", "phase2": bool,
+## "u": hp unit, "new": type introduced here}. Events use the wave-module types
+## that flight.gd knows how to spawn. World 1's teaching order (which type is new
+## on which level, boss slots, special formats) comes from the curated table
+## below (first drafted in gpt_out/world1_levels.json, then densified here).
+
+## When each module type may first appear (global level).
+const UNLOCK := {
+	"flock": 1, "coins": 1, "flock_pair": 2, "gunner": 2, "cow": 2, "crow": 3, "sway": 3,
+	"wrench": 3, "wall": 4, "chest": 4, "kite": 5, "slippers": 7, "bomber": 8,
+	"ufo": 29, "storm": 53,
+}
+## Which type each World-1 level introduces (shown with a "NEW!" banner).
+const NEW_AT := {1: "flock", 2: "gunner", 3: "crow", 4: "wall", 5: "kite", 7: "slippers", 8: "bomber", 9: "cow", 10: "chest"}
+## Boss slots inside every world (index 1..24) -> role
+const BOSS_SLOTS := {6: "mini", 12: "preview", 18: "mid", 24: "world"}
+## World bosses (index 24 / preview at 12). Mini/mid bosses are the King Pigeon.
+const WORLD_BOSS := {1: "mama", 2: "king", 3: "storm", 4: "storm", 5: "king", 6: "mother"}
+
+## Weight of each module when picking at random (only unlocked ones count).
+const WEIGHTS := {
+	"flock": 5.0, "flock_pair": 3.0, "gunner": 3.0, "crow": 2.2, "wall": 1.4, "kite": 1.2,
+	"slippers": 1.3, "bomber": 1.0, "cow": 0.7, "ufo": 0.8, "storm": 0.6,
+}
+const HEAVY := ["wall", "kite", "bomber", "chest", "ufo", "storm"]
+
+
+static func unlocked(kind: String, lv: int) -> bool:
+	return lv >= int(UNLOCK.get(kind, 999))
+
+
+static func hp_unit(lv: int) -> float:
+	var idx := FlightCfg.index_in_world(lv)
+	var saw: float = FlightCfg.SAW[(idx - 1) % 6]
+	return FlightCfg.gun_mult(int(floor(FlightCfg.expected_gun(lv)))) * saw * (1.0 + 0.012 * float(lv - 1))
+
+
+static func make(lv: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = lv * 7919 + 101
+	var w := FlightCfg.world_of(lv)
+	var idx := FlightCfg.index_in_world(lv)
+	var u := hp_unit(lv)
+	var saw: float = FlightCfg.SAW[(idx - 1) % 6]
+	var role: String = BOSS_SLOTS.get(idx, "")
+	var boss := ""
+	if role == "mini" or role == "mid":
+		boss = "king"
+	elif role != "":
+		boss = str(WORLD_BOSS.get(w, "king"))
+	# level length: ~55 s on level 1 growing to ~100 s; boss levels are shorter
+	var secs := 55.0 + 45.0 * float(idx - 1) / 23.0 + 4.0 * float(w - 1)
+	if boss != "":
+		secs *= 0.55
+	var scroll := scroll_for(lv)
+	var length := secs * scroll
+	var new_type: String = NEW_AT.get(idx, "") if w == 1 else ""
+	var events: Array = []
+	var at := 520.0
+	var k := 0
+	var since_breather := 0
+	var used_chest := false
+	var wrench_at := -1.0
+	if unlocked("wrench", lv) and rng.randf() < 0.6:
+		wrench_at = length * rng.randf_range(0.55, 0.8)
+	# intensity grows through the level: calm start, busy end
+	while at < length:
+		var prog := at / length
+		var ev: Dictionary
+		if new_type != "" and k == 1:
+			ev = _module(new_type if new_type != "cow" else "cow", lv, u, saw, prog, rng)   # teach it ALONE
+			ev["teach"] = true
+		elif since_breather >= 3 + rng.randi() % 2:
+			ev = {"type": "coins", "pattern": "zigzag" if rng.randf() < 0.5 else "line"}
+			since_breather = 0
+		elif not used_chest and unlocked("chest", lv) and prog > 0.4 and rng.randf() < 0.18:
+			ev = {"type": "chest", "hp": 9.0 * u, "guard": 4 + idx / 4, "ghp": 1.5 * u, "reward": 18 + 2 * lv}
+			used_chest = true
+		else:
+			ev = _module(_pick(lv, rng), lv, u, saw, prog, rng)
+			since_breather += 1
+		ev["at"] = at
+		events.append(ev)
+		if wrench_at > 0.0 and at >= wrench_at:
+			events.append({"type": "wrench", "at": at + 220.0})
+			wrench_at = -1.0
+		var gap := 470.0 - 90.0 * prog
+		if HEAVY.has(str(ev["type"])) or bool(ev.get("teach", false)):
+			gap += 260.0
+		elif str(ev["type"]) == "coins":
+			gap -= 80.0
+		at += gap * rng.randf_range(0.9, 1.15)
+		k += 1
+	return {
+		"level": lv, "world": w, "index": idx, "events": events, "len": at + 300.0,
+		"boss": boss, "role": role, "phase2": role == "world" or role == "mid", "u": u,
+		"new": new_type, "scroll": scroll,
+	}
+
+
+static func scroll_for(lv: int) -> float:
+	return minf(FlightCfg.SCROLL + FlightCfg.SCROLL_GROWTH * float(lv - 1), FlightCfg.SCROLL_MAX)
+
+
+static func _pick(lv: int, rng: RandomNumberGenerator) -> String:
+	var total := 0.0
+	for key in WEIGHTS:
+		if unlocked(key, lv):
+			total += float(WEIGHTS[key])
+	var r := rng.randf() * total
+	for key in WEIGHTS:
+		if not unlocked(key, lv):
+			continue
+		r -= float(WEIGHTS[key])
+		if r <= 0.0:
+			return key
+	return "flock"
+
+
+static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rng: RandomNumberGenerator) -> Dictionary:
+	var idx := FlightCfg.index_in_world(lv)
+	var grow := 1.0 + 0.35 * prog + 0.04 * float(idx)        # bigger waves later in level & world
+	match kind:
+		"flock":
+			var sway := unlocked("sway", lv) and rng.randf() < 0.4
+			return {"type": "flock", "count": clampi(int(round((3.0 + 3.0 * saw) * grow)), 3, 16), "hp": 1.5 * u, "sway": sway}
+		"flock_pair":
+			return {"type": "flock_pair", "count": clampi(int(round(3.0 * grow)), 3, 8), "hp": 1.5 * u}
+		"gunner":
+			return {"type": "gunner", "count": clampi(int(round(3.0 * grow)), 3, 10), "hp": 1.6 * u,
+				"gun": clampf(2.3 - 0.04 * float(lv), 1.1, 2.3)}
+		"crow":
+			return {"type": "crow", "n": clampi(1 + int(prog * 2.0 * saw) + lv / 12, 1, 4), "hp": 4.0 * u}
+		"wall":
+			return {"type": "wall", "hp": 5.0 * u}
+		"kite":
+			return {"type": "kite", "hp": 4.0 * u}
+		"slippers":
+			return {"type": "slippers", "n": clampi(2 + int(prog * 3.0), 2, 6), "hp": 2.0 * u}
+		"bomber":
+			return {"type": "bomber", "hp": 12.0 * u}
+		"cow":
+			return {"type": "cow", "hp": 4.0 * u}
+		"ufo":
+			return {"type": "ufo", "hp": 14.0 * u}
+		"storm":
+			return {"type": "storm", "hp": 16.0 * u}
+	return {"type": "flock", "count": 4, "hp": 1.5 * u, "sway": false}
+
+
+## Boss HP: seconds of PERFECT damage output (a real fight lasts ~2x: dodging, moving).
+static func boss_hp(lv: int, role: String) -> float:
+	var dps := FlightCfg.gun_mult(int(floor(FlightCfg.expected_gun(lv)))) / FlightCfg.FIRE_INTERVAL
+	var secs := {"mini": 11.0, "preview": 14.0, "mid": 15.0, "world": 20.0}.get(role, 13.0) as float
+	return dps * secs * (1.0 + 0.01 * float(lv - 1))

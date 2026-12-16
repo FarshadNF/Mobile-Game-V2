@@ -9,7 +9,7 @@ signal missions_changed()
 signal settings_changed()
 signal daily_changed()
 
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const SAVE_PATH := "user://skysave.json"
 
 # ---------------------------------------------------------------- profile ---
@@ -18,6 +18,10 @@ var tier: int = 1
 var level: int = 1
 var best_level: int = 1
 var upgrades: Dictionary = {"squad": 0, "power": 0, "income": 0}
+## v4 hero plane: level 1..20 per socket (wings, engine, body, gun)
+var parts: Dictionary = {"wings": 1, "engine": 1, "body": 1, "gun": 1}
+## medals per level: "12" -> bitmask (1 finish, 2 bolts, 4 intact; Hard tier: <<3)
+var medals: Dictionary = {}
 
 # ------------------------------------------------------------------ stats ---
 var total_runs: int = 0
@@ -55,6 +59,78 @@ func _ready() -> void:
 	if lang != "":
 		Loc.set_lang(lang)
 	_refresh_daily()
+
+
+# ======================================================= hero plane (v4) ====
+
+signal parts_changed()
+
+
+func part_level(socket: String) -> int:
+	return int(parts.get(socket, 1))
+
+
+func part_tier(socket: String) -> int:
+	return FlightCfg.tier_of_level(part_level(socket))
+
+
+## Looks unlock by beating the bosses of World 1 (levels 6, 12, 18, 24):
+## every boss win = the next look for all four sockets.
+func tier_cap() -> int:
+	return clampi(1 + (best_level - 1) / 6, 1, 5)
+
+
+## Global level at which the next look unlocks (for the workshop "locked" text).
+func next_look_level() -> int:
+	return tier_cap() * 6 + 1
+
+
+func part_level_cap() -> int:
+	return mini(tier_cap() * FlightCfg.LEVELS_PER_TIER, FlightCfg.MAX_PART_LEVEL)
+
+
+func part_upgrade_cost(socket: String) -> int:
+	return FlightCfg.part_cost(part_level(socket))
+
+
+func can_upgrade_part(socket: String) -> bool:
+	return part_level(socket) < part_level_cap()
+
+
+func buy_part(socket: String) -> bool:
+	if not can_upgrade_part(socket):
+		return false
+	if not spend(part_upgrade_cost(socket)):
+		return false
+	parts[socket] = part_level(socket) + 1
+	parts_changed.emit()
+	save_game()
+	return true
+
+
+func grant_part(socket: String) -> bool:
+	if not can_upgrade_part(socket):
+		return false
+	parts[socket] = part_level(socket) + 1
+	parts_changed.emit()
+	save_game()
+	return true
+
+
+func medal_mask(lv: int) -> int:
+	return int(medals.get(str(lv), 0))
+
+
+## Store medals; returns how many are NEW (for stars / the star chest).
+func add_medals(lv: int, mask: int) -> int:
+	var old := medal_mask(lv)
+	var merged := old | mask
+	medals[str(lv)] = merged
+	var gained := 0
+	for b in 6:
+		if (merged & (1 << b)) != 0 and (old & (1 << b)) == 0:
+			gained += 1
+	return gained
 
 
 # =========================================================== economy ========
@@ -334,7 +410,7 @@ func to_dict() -> Dictionary:
 		"missions": missions, "mission_day": mission_day, "daily_claim_day": daily_claim_day,
 		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads,
 		"win_streak": win_streak, "best_streak": best_streak, "stars_total": stars_total,
-		"star_chest": star_chest, "seen": seen,
+		"star_chest": star_chest, "seen": seen, "parts": parts, "medals": medals,
 	}
 
 
@@ -368,8 +444,8 @@ func load_game() -> void:
 		for k in saved_s:
 			if settings.has(str(k)):
 				settings[str(k)] = bool(saved_s[k])
-	if ver < 5:
-		return   # pre-squad saves: keep coins/purchases/settings, restart the rest
+	if ver < 6:
+		return   # pre-v4 saves: keep coins/purchases/settings, restart the rest
 	tier = clampi(int(d.get("tier", 1)), 1, ConfigBalance.TIERS.size())
 	level = maxi(1, int(d.get("level", 1)))
 	best_level = maxi(level, int(d.get("best_level", level)))
@@ -387,6 +463,15 @@ func load_game() -> void:
 		for k in saved_up:
 			if upgrades.has(str(k)):
 				upgrades[str(k)] = clampi(int(saved_up[k]), 0, ConfigBalance.UPGRADE_MAX)
+	var sp: Variant = d.get("parts", {})
+	if typeof(sp) == TYPE_DICTIONARY:
+		for k in sp:
+			if parts.has(str(k)):
+				parts[str(k)] = clampi(int(sp[k]), 1, FlightCfg.MAX_PART_LEVEL)
+	var sm: Variant = d.get("medals", {})
+	if typeof(sm) == TYPE_DICTIONARY:
+		for k in sm:
+			medals[str(k)] = int(sm[k])
 	var saved_m: Variant = d.get("missions", [])
 	if typeof(saved_m) == TYPE_ARRAY and saved_m.size() == 3:
 		missions = saved_m
@@ -398,6 +483,8 @@ func reset_progress() -> void:
 	level = 1
 	best_level = 1
 	upgrades = {"squad": 0, "power": 0, "income": 0}
+	parts = {"wings": 1, "engine": 1, "body": 1, "gun": 1}
+	medals = {}
 	for k in ["total_runs", "total_levels", "total_coins", "total_pigeons", "total_bosses",
 			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak",
 			"win_streak", "best_streak", "stars_total", "star_chest"]:

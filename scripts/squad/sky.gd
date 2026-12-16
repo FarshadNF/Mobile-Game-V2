@@ -148,7 +148,7 @@ func _mover_x(k: int, salt: int, speed: float) -> float:
 
 
 func _row_meadow(k: int, y: float) -> void:
-	if _h(k, 1) < 0.55:
+	if _h(k, 1) < 0.55 and not Art.has("ground_meadow"):   # painted ground already has fields
 		var w := 140.0 + _h(k, 2) * 160.0
 		var x := _h(k, 3) * (view.x - w)
 		var r := Rect2(x, y + 20, w, ROW - 40)

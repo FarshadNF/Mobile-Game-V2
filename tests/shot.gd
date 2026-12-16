@@ -32,6 +32,8 @@ func _ready() -> void:
 		await _scene("hangar", "hangar")
 	if what == "all" or what == "game":
 		await _game()
+	if what == "flight":
+		await _flight()
 	if what == "all" or what == "themes":
 		await _themes()
 	if what == "all" or what == "cast":
@@ -130,6 +132,48 @@ func _game() -> void:
 	await _wait(120)
 	await _snap(sv2, "game_lose")
 	sv2.queue_free()
+	sim.free()
+
+
+func _flight() -> void:
+	GameState.parts = {"wings": 1, "engine": 1, "body": 1, "gun": 2}
+	GameState.level = 3
+	GameState.best_level = 3
+	await _scene("menu", "v4_menu")
+	await _scene("workshop", "v4_workshop")
+	var sim := preload("res://tests/flight_sim.gd").new()
+	for lv in [3, 12]:
+		GameState.level = lv
+		var sv := _vp()
+		var g: Node = load("res://scenes/flight.tscn").instantiate()
+		g.bot = true
+		sv.add_child(g)
+		await _wait(15)
+		if lv == 3:
+			await _snap(sv, "v4_ready")
+		g.start()
+		var frames := 0
+		var took := {}
+		while frames < 60 * 150:
+			frames += 1
+			sim._bot(g)
+			await get_tree().process_frame
+			for sec in [9, 20, 33]:
+				if lv == 3 and frames == 60 * sec:
+					await _snap(sv, "v4_play_%d" % sec)
+			if lv == 3 and not took.has("lost") and g.parts_lost > 0 and not g.plane.intact():
+				took["lost"] = true
+				await _wait(12)
+				await _snap(sv, "v4_part_lost")
+			if lv == 12 and not took.has("boss") and g.state == g.State.BOSS and g.boss != null and g.boss._enter >= 1.0:
+				took["boss"] = true
+				await _wait(90)
+				await _snap(sv, "v4_boss_mom")
+			if g.state == g.State.WIN or g.state == g.State.LOSE:
+				break
+		await _wait(150)
+		await _snap(sv, "v4_results_%d" % lv)
+		sv.queue_free()
 	sim.free()
 
 
