@@ -10,7 +10,7 @@ const weights={flock:2,coins:.2,wrench:-1,gunner:3,cow:1,crow:3,wall:2,chest:2,k
 for(const l of data.levels){check(Object.keys(l).join()===['level','intent','new','special','boss','events'].join(),`keys ${l.level}`);check(['','chase','delivery','defend','race','pitstop'].includes(l.special),'special');check(['','king','mama'].includes(l.boss),'boss');check(l.events.filter(e=>e.type==='coins').length>=2&&l.events.filter(e=>e.type==='coins').length<=4,'coins');check(l.events.filter(e=>e.type==='wrench').length<=1,'wrench');if(l.level<=2)check(!l.events.some(e=>e.type==='wrench'),'early wrench');if(l.boss)check(l.events.length>=6&&l.events.length<=9,'boss density');
  for(const [i,e] of l.events.entries()){check(e.at>=0&&Number.isInteger(e.at),'at');check(types[e.type]!==undefined,`type ${e.type}`);check(Object.keys(e).join()===['at','type',...types[e.type]].join(),`event keys ${e.type}`);check(l.level>=unlock[e.type],`unlock ${e.type}`);if(i)check(e.at-l.events[i-1].at>=700,'spacing');for(const [field,[min,max]] of Object.entries(limits[e.type]||{}))check(e[field]>=min&&e[field]<=max,`range ${e.type}.${field}`);seen.add(e.type)}
  check(!l.new||l.events.some(e=>e.type===l.new),'new missing');
- const score=l.events.reduce((n,e)=>n+weights[e.type],0)+(l.boss==='king'?12:l.boss==='mama'?16:0);
+ const score=l.events.reduce((n,e)=>n+weights[e.type],0)+(l.boss==='king'?19:l.boss==='mama'?25:0);
  const difficulty=Math.min(10,Math.max(1,Math.round(score/4.5)));
  lines.push(`| ${l.level} | ${Math.round(l.events.at(-1).at/200)} | ${l.new||'—'} | ${difficulty} |`);
 }

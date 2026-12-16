@@ -24,7 +24,7 @@ const tone={flock:'#90c7fa',coins:'#ffcf69',wrench:'#7de2a1',gunner:'#ff897a',co
 let data=null,selected=1;
 const el=id=>document.getElementById(id);
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
-function score(level){return Math.max(0,level.events.reduce((sum,e)=>sum+(weight[e.type]||0),0)+(level.boss==='king'?12:level.boss==='mama'?16:0))}
+function score(level){return Math.max(0,level.events.reduce((sum,e)=>sum+(weight[e.type]||0),0)+(level.boss==='king'?19:level.boss==='mama'?25:0))}
 function render(){const levels=data.levels;el('levels').replaceChildren();for(const l of levels){const b=node('button','item'+(l.level===selected?' active':''),`LEVEL ${l.level} ${l.boss?'👑':''}`);if(l.special)b.append(node('span','badge',l.special));b.onclick=()=>{selected=l.level;render()};el('levels').append(b)}
 const l=levels.find(x=>x.level===selected)||levels[0];selected=l.level;el('title').textContent=`Level ${l.level}${l.boss?' · '+l.boss.toUpperCase():''}`;el('intent').textContent=l.intent;
 const events=[...l.events].sort((a,b)=>a.at-b.at),end=events.at(-1)?.at||0;el('length').textContent=`Last cue at ${end.toLocaleString()} px · estimated ${Math.round(end/200)} s at 200 px/s`;

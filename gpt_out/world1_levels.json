@@ -442,26 +442,14 @@
           "n": 3
         },
         {
-          "at": 2045,
+          "at": 3008,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 3490,
+          "at": 5417,
           "type": "slippers",
           "n": 3
-        },
-        {
-          "at": 4935,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 6380,
-          "type": "flock",
-          "count": 5,
-          "hp": 1,
-          "sway": false
         },
         {
           "at": 7825,
@@ -469,24 +457,14 @@
           "pattern": "zigzag"
         },
         {
-          "at": 9270,
-          "type": "slippers",
-          "n": 3
-        },
-        {
-          "at": 10715,
+          "at": 10233,
           "type": "flock",
           "count": 5,
           "hp": 1,
           "sway": false
         },
         {
-          "at": 12160,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 13605,
+          "at": 12642,
           "type": "slippers",
           "n": 3
         },
@@ -512,51 +490,41 @@
           "hp": 1
         },
         {
-          "at": 2076,
+          "at": 2445,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 3552,
+          "at": 4290,
           "type": "bomber",
           "hp": 1
         },
         {
-          "at": 5028,
+          "at": 6135,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 6504,
+          "at": 7980,
           "type": "flock",
           "count": 5,
           "hp": 1,
           "sway": false
         },
         {
-          "at": 7980,
-          "type": "coins",
-          "pattern": "line"
-        },
-        {
-          "at": 9456,
-          "type": "bomber",
-          "hp": 1
-        },
-        {
-          "at": 10932,
+          "at": 9825,
           "type": "gunner",
           "count": 4,
           "hp": 1,
           "gun": 2.2
         },
         {
-          "at": 12408,
+          "at": 11670,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 13884,
+          "at": 13515,
           "type": "bomber",
           "hp": 1
         },
@@ -582,26 +550,33 @@
           "hp": 1
         },
         {
-          "at": 2107,
+          "at": 1856,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 3614,
+          "at": 3112,
           "type": "flock",
           "count": 6,
           "hp": 1,
           "sway": false
         },
         {
-          "at": 5121,
+          "at": 4368,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 6628,
+          "at": 5623,
           "type": "cow",
           "hp": 1
+        },
+        {
+          "at": 6879,
+          "type": "gunner",
+          "count": 4,
+          "hp": 1,
+          "gun": 2.2
         },
         {
           "at": 8135,
@@ -609,26 +584,32 @@
           "pattern": "zigzag"
         },
         {
-          "at": 9642,
-          "type": "gunner",
-          "count": 4,
-          "hp": 1,
-          "gun": 2.2
-        },
-        {
-          "at": 11149,
+          "at": 9391,
           "type": "flock",
           "count": 6,
           "hp": 1,
           "sway": false
         },
         {
-          "at": 12656,
-          "type": "coins",
-          "pattern": "zigzag"
+          "at": 10647,
+          "type": "cow",
+          "hp": 1
         },
         {
-          "at": 14163,
+          "at": 11903,
+          "type": "crow",
+          "n": 1,
+          "hp": 1
+        },
+        {
+          "at": 13158,
+          "type": "gunner",
+          "count": 4,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 14414,
           "type": "cow",
           "hp": 1
         },
@@ -655,63 +636,45 @@
           "guard": 5
         },
         {
-          "at": 2138,
+          "at": 2797,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 3676,
+          "at": 4994,
           "type": "flock",
           "count": 6,
           "hp": 1,
           "sway": false
         },
         {
-          "at": 5214,
+          "at": 7191,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 6752,
+          "at": 9389,
           "type": "chest",
           "hp": 1,
           "guard": 5
         },
         {
-          "at": 8290,
-          "type": "coins",
-          "pattern": "line"
-        },
-        {
-          "at": 9828,
-          "type": "crow",
-          "n": 2,
-          "hp": 1
-        },
-        {
-          "at": 11366,
+          "at": 11586,
           "type": "flock",
           "count": 6,
           "hp": 1,
           "sway": false
         },
         {
-          "at": 12904,
+          "at": 13783,
           "type": "coins",
           "pattern": "line"
-        },
-        {
-          "at": 14442,
-          "type": "chest",
-          "hp": 1,
-          "guard": 5
         },
         {
           "at": 15980,
-          "type": "flock",
-          "count": 6,
+          "type": "chest",
           "hp": 1,
-          "sway": false
+          "guard": 5
         }
       ]
     },
@@ -730,61 +693,68 @@
           "sway": true
         },
         {
-          "at": 2169,
+          "at": 2026,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 3738,
+          "at": 3453,
           "type": "gunner",
           "count": 5,
           "hp": 1,
           "gun": 2.2
         },
         {
-          "at": 5307,
+          "at": 4879,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 6876,
+          "at": 6305,
           "type": "flock",
           "count": 6,
           "hp": 1,
           "sway": true
         },
         {
-          "at": 8445,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 10014,
+          "at": 7732,
           "type": "crow",
           "n": 2,
           "hp": 1
         },
         {
-          "at": 11583,
-          "type": "kite",
-          "hp": 1
-        },
-        {
-          "at": 13152,
+          "at": 9158,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 14721,
+          "at": 10585,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 12011,
+          "type": "gunner",
+          "count": 5,
+          "hp": 1,
+          "gun": 2.2
+        },
+        {
+          "at": 13437,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 14864,
+          "type": "wall",
+          "hp": 1
+        },
+        {
+          "at": 16290,
           "type": "flock",
           "count": 6,
           "hp": 1,
           "sway": true
-        },
-        {
-          "at": 16290,
-          "type": "wall",
-          "hp": 1
         }
       ]
     },
@@ -857,62 +827,45 @@
           "sway": true
         },
         {
-          "at": 2231,
+          "at": 2930,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 3862,
+          "at": 5260,
           "type": "flock",
           "count": 7,
           "hp": 1,
           "sway": true
         },
         {
-          "at": 5493,
+          "at": 7590,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 7124,
-          "type": "gunner",
-          "count": 5,
-          "hp": 1,
-          "gun": 2.2
-        },
-        {
-          "at": 8755,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 10386,
-          "type": "flock",
-          "count": 7,
-          "hp": 1,
-          "sway": true
-        },
-        {
-          "at": 12017,
+          "at": 9920,
           "type": "cow",
           "hp": 1
         },
         {
-          "at": 13648,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 15279,
+          "at": 12250,
           "type": "flock",
           "count": 7,
           "hp": 1,
           "sway": true
         },
         {
+          "at": 14580,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
           "at": 16910,
-          "type": "wall",
-          "hp": 1
+          "type": "flock",
+          "count": 7,
+          "hp": 1,
+          "sway": true
         }
       ]
     },
@@ -929,61 +882,52 @@
           "hp": 1
         },
         {
-          "at": 2262,
+          "at": 2678,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 3924,
+          "at": 4755,
           "type": "gunner",
           "count": 5,
           "hp": 1,
           "gun": 2.2
         },
         {
-          "at": 5586,
+          "at": 6833,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 7248,
+          "at": 8910,
           "type": "kite",
           "hp": 1
         },
         {
-          "at": 8910,
-          "type": "coins",
-          "pattern": "line"
-        },
-        {
-          "at": 10572,
+          "at": 10988,
           "type": "flock",
           "count": 7,
           "hp": 1,
           "sway": true
         },
         {
-          "at": 12234,
-          "type": "crow",
-          "n": 2,
-          "hp": 1
-        },
-        {
-          "at": 13896,
+          "at": 13065,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 15558,
-          "type": "kite",
-          "hp": 1
-        },
-        {
-          "at": 17220,
+          "at": 15143,
           "type": "gunner",
           "count": 5,
           "hp": 1,
           "gun": 2.2
+        },
+        {
+          "at": 17220,
+          "type": "flock",
+          "count": 7,
+          "hp": 1,
+          "sway": true
         }
       ]
     },
@@ -1024,13 +968,13 @@
         },
         {
           "at": 9065,
-          "type": "coins",
-          "pattern": "zigzag"
+          "type": "cow",
+          "hp": 1
         },
         {
           "at": 10758,
-          "type": "cow",
-          "hp": 1
+          "type": "coins",
+          "pattern": "zigzag"
         },
         {
           "at": 12451,
@@ -1041,21 +985,21 @@
         },
         {
           "at": 14144,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 15837,
           "type": "crow",
           "n": 2,
           "hp": 1
         },
         {
-          "at": 17530,
+          "at": 15837,
           "type": "flock",
           "count": 8,
           "hp": 1,
           "sway": true
+        },
+        {
+          "at": 17530,
+          "type": "wall",
+          "hp": 1
         }
       ]
     },
@@ -1074,45 +1018,33 @@
           "sway": true
         },
         {
-          "at": 2516,
+          "at": 3063,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 4431,
+          "at": 5526,
           "type": "wrench"
         },
         {
-          "at": 6347,
+          "at": 7989,
           "type": "cow",
           "hp": 1
         },
         {
-          "at": 8262,
+          "at": 10451,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 10178,
+          "at": 12914,
           "type": "flock",
           "count": 8,
           "hp": 1,
           "sway": true
         },
         {
-          "at": 12093,
-          "type": "coins",
-          "pattern": "line"
-        },
-        {
-          "at": 14009,
-          "type": "gunner",
-          "count": 6,
-          "hp": 1,
-          "gun": 2.2
-        },
-        {
-          "at": 15924,
+          "at": 15377,
           "type": "coins",
           "pattern": "line"
         },
@@ -1138,56 +1070,63 @@
           "hp": 1
         },
         {
-          "at": 2355,
+          "at": 2195,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 4110,
+          "at": 3791,
           "type": "bomber",
           "hp": 1
         },
         {
-          "at": 5865,
+          "at": 5386,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 7620,
+          "at": 6982,
           "type": "wall",
           "hp": 1
         },
         {
-          "at": 9375,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 11130,
+          "at": 8577,
           "type": "gunner",
           "count": 6,
           "hp": 1,
           "gun": 2.2
         },
         {
-          "at": 12885,
-          "type": "kite",
-          "hp": 1
-        },
-        {
-          "at": 14640,
+          "at": 10173,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 16395,
+          "at": 11768,
+          "type": "kite",
+          "hp": 1
+        },
+        {
+          "at": 13364,
           "type": "bomber",
           "hp": 1
         },
         {
-          "at": 18150,
+          "at": 14959,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 16555,
           "type": "wall",
           "hp": 1
+        },
+        {
+          "at": 18150,
+          "type": "gunner",
+          "count": 6,
+          "hp": 1,
+          "gun": 2.2
         }
       ]
     },
@@ -1260,48 +1199,38 @@
           "pattern": "zigzag"
         },
         {
-          "at": 2619,
+          "at": 3196,
           "type": "flock",
           "count": 9,
           "hp": 1,
           "sway": true
         },
         {
-          "at": 4638,
+          "at": 5791,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 6657,
+          "at": 8387,
+          "type": "flock",
+          "count": 9,
+          "hp": 1,
+          "sway": true
+        },
+        {
+          "at": 10983,
+          "type": "coins",
+          "pattern": "zigzag"
+        },
+        {
+          "at": 13579,
           "type": "gunner",
           "count": 6,
           "hp": 1,
           "gun": 2.2
         },
         {
-          "at": 8676,
-          "type": "flock",
-          "count": 9,
-          "hp": 1,
-          "sway": true
-        },
-        {
-          "at": 10694,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 12713,
-          "type": "kite",
-          "hp": 1
-        },
-        {
-          "at": 14732,
-          "type": "coins",
-          "pattern": "zigzag"
-        },
-        {
-          "at": 16751,
+          "at": 16174,
           "type": "flock",
           "count": 9,
           "hp": 1,
@@ -1309,7 +1238,7 @@
         },
         {
           "at": 18770,
-          "type": "wall",
+          "type": "kite",
           "hp": 1
         }
       ]
@@ -1327,60 +1256,50 @@
           "n": 4
         },
         {
-          "at": 2448,
+          "at": 2910,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 4296,
+          "at": 5220,
           "type": "crow",
           "n": 3,
           "hp": 1
         },
         {
-          "at": 6144,
+          "at": 7530,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 7992,
+          "at": 9840,
           "type": "slippers",
           "n": 4
         },
         {
-          "at": 9840,
-          "type": "coins",
-          "pattern": "line"
-        },
-        {
-          "at": 11688,
+          "at": 12150,
           "type": "flock",
           "count": 9,
           "hp": 1,
           "sway": true
         },
         {
-          "at": 13536,
+          "at": 14460,
+          "type": "coins",
+          "pattern": "line"
+        },
+        {
+          "at": 16770,
           "type": "crow",
           "n": 3,
           "hp": 1
         },
         {
-          "at": 15384,
-          "type": "coins",
-          "pattern": "line"
-        },
-        {
-          "at": 17232,
-          "type": "slippers",
-          "n": 4
-        },
-        {
           "at": 19080,
-          "type": "gunner",
-          "count": 7,
+          "type": "flock",
+          "count": 9,
           "hp": 1,
-          "gun": 2.2
+          "sway": true
         }
       ]
     },
@@ -1421,13 +1340,13 @@
         },
         {
           "at": 9995,
-          "type": "coins",
-          "pattern": "zigzag"
+          "type": "cow",
+          "hp": 1
         },
         {
           "at": 11874,
-          "type": "cow",
-          "hp": 1
+          "type": "coins",
+          "pattern": "zigzag"
         },
         {
           "at": 13753,
@@ -1437,8 +1356,10 @@
         },
         {
           "at": 15632,
-          "type": "coins",
-          "pattern": "zigzag"
+          "type": "gunner",
+          "count": 7,
+          "hp": 1,
+          "gun": 2.2
         },
         {
           "at": 17511,
@@ -1470,52 +1391,35 @@
           "sway": true
         },
         {
-          "at": 2510,
+          "at": 3329,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 4420,
-          "type": "gunner",
-          "count": 7,
-          "hp": 1,
-          "gun": 2.2
-        },
-        {
-          "at": 6330,
-          "type": "coins",
-          "pattern": "line"
-        },
-        {
-          "at": 8240,
+          "at": 6057,
           "type": "wrench"
         },
         {
-          "at": 10150,
+          "at": 8786,
           "type": "coins",
           "pattern": "line"
         },
         {
-          "at": 12060,
-          "type": "wall",
+          "at": 11514,
+          "type": "cow",
           "hp": 1
         },
         {
-          "at": 13970,
+          "at": 14243,
           "type": "flock",
           "count": 10,
           "hp": 1,
           "sway": true
         },
         {
-          "at": 15880,
+          "at": 16971,
           "type": "coins",
           "pattern": "line"
-        },
-        {
-          "at": 17790,
-          "type": "bomber",
-          "hp": 1
         },
         {
           "at": 19700,
@@ -1541,70 +1445,77 @@
           "sway": true
         },
         {
-          "at": 2218,
+          "at": 2093,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 3835,
+          "at": 3586,
           "type": "wall",
           "hp": 1
         },
         {
-          "at": 5453,
+          "at": 5079,
           "type": "gunner",
           "count": 7,
           "hp": 1,
           "gun": 2.2
         },
         {
-          "at": 7070,
+          "at": 6572,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 8688,
+          "at": 8065,
           "type": "kite",
           "hp": 1
         },
         {
-          "at": 10305,
+          "at": 9558,
           "type": "crow",
           "n": 3,
           "hp": 1
         },
         {
-          "at": 11923,
+          "at": 11052,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 13540,
+          "at": 12545,
           "type": "bomber",
           "hp": 1
         },
         {
-          "at": 15158,
+          "at": 14038,
           "type": "slippers",
           "n": 5
         },
         {
-          "at": 16775,
+          "at": 15531,
           "type": "coins",
           "pattern": "zigzag"
         },
         {
-          "at": 18393,
+          "at": 17024,
           "type": "flock",
           "count": 10,
           "hp": 1,
           "sway": true
         },
         {
-          "at": 20010,
+          "at": 18517,
           "type": "chest",
           "hp": 1,
           "guard": 7
+        },
+        {
+          "at": 20010,
+          "type": "gunner",
+          "count": 7,
+          "hp": 1,
+          "gun": 2.2
         }
       ]
     },
