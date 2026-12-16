@@ -243,6 +243,13 @@ func _draw() -> void:
 
 
 func _draw_crow() -> void:
+	if _state == 1 and target != null and Art.has("enemy_crow"):
+		var dash0 := 0.0
+		while dash0 < view.y - position.y:
+			draw_line(Vector2(0, dash0 + 30.0), Vector2(0, dash0 + 50.0), Color(1.0, 0.25, 0.3, 0.7), 4.0)
+			dash0 += 36.0
+	if art("enemy_crow", 70.0 if _state == 2 else 84.0, Vector2.ZERO, 0.0, 0.9 + 0.1 * sin(t * 12.0)):
+		return
 	if _state == 1 and target != null:
 		var dash := 0.0
 		while dash < view.y - position.y:
@@ -276,6 +283,8 @@ func _draw_kite() -> void:
 	var cols := [Color(1.0, 0.35, 0.4), Color(0.3, 0.7, 1.0)]
 	for i in 2:
 		var k: Vector2 = a if i == 0 else b
+		if art("enemy_kite", 70.0, k + Vector2(0, 14), sin(t * 2.0 + i) * 0.15):
+			continue
 		var c: Color = (cols[i] as Color).lerp(Color.WHITE, hit_flash * 0.5)
 		var d := PackedVector2Array([k + Vector2(0, -32), k + Vector2(24, 0), k + Vector2(0, 28), k + Vector2(-24, 0)])
 		poly(d, c, 3.0)
@@ -289,6 +298,8 @@ func _draw_kite() -> void:
 
 
 func _draw_bomber() -> void:
+	if art("enemy_bomber", 120.0):
+		return
 	var c := Color(1.0, 0.45, 0.3).lerp(Color.WHITE, hit_flash * 0.5)
 	# basket ropes + basket (we look from above: balloon covers most)
 	draw_rect(Rect2(-14, 30, 28, 20), Color(0.55, 0.35, 0.2))
@@ -339,6 +350,8 @@ func _draw_storm() -> void:
 
 
 func _draw_chest() -> void:
+	if art("chest_crate", 120.0):
+		return
 	var gold := Color(1.0, 0.78, 0.2).lerp(Color.WHITE, hit_flash * 0.5)
 	var wood := Color(0.62, 0.38, 0.2).lerp(Color.WHITE, hit_flash * 0.4)
 	round_rect(Rect2(-40, -28, 80, 58), wood, 10, INK, 4)

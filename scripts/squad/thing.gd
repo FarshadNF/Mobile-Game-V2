@@ -46,6 +46,16 @@ func kill() -> void:
 
 # ---------------------------------------------------------------- drawing ---
 
+## Draw a painted sprite if it exists. Returns true if it did (skip code drawing).
+func art(key: String, width: float, at: Vector2 = Vector2.ZERO, rot: float = 0.0, sx: float = 1.0) -> bool:
+	if not Art.has(key):
+		return false
+	var tint := Color(1, 0.72, 0.72) if hit_flash > 0.5 else Color.WHITE
+	Art.draw_xf(self, key, Transform2D(rot, at), width, tint, sx)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
+
 func text(s: String, at: Vector2, size: int, col: Color = Color(1, 1, 1), outline: int = -1) -> void:
 	var f := UIKit.font()
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

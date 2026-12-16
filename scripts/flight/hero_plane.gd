@@ -182,41 +182,37 @@ func magnet() -> float:
 	return 70.0 + 6.0 * float(levels["engine"])
 
 
-## Gun streams for one volley: [{off: Vector2, ang: float, dmg: float}]
-func streams(volley: int) -> Array:
+## Where the main gun fires from (plane-local, scaled).
+func gun_origin() -> Vector2:
+	return mount_for("gun", tier("gun")) * plane_scale + Vector2(0, -16) * plane_scale
+
+
+## Wing guns (wings tier 2+), fired every volley: [{off, ang, dmg_mult}]
+func side_streams() -> Array:
 	var out: Array = []
-	var gm := FlightCfg.gun_mult(int(levels["gun"]))
-	var sc := plane_scale
-	var gt := tier("gun")
-	if attached["gun"]:
-		var g0: Vector2 = mount_for("gun", gt) * sc + Vector2(0, -14)
-		if gt <= 2:
-			out.append({"off": g0, "ang": 0.0, "dmg": gm})
-		else:
-			out.append({"off": g0 + Vector2(-4, 0), "ang": 0.0, "dmg": gm * 0.75})
-			out.append({"off": g0 + Vector2(4, 0), "ang": 0.0, "dmg": gm * 0.75})
-			if gt >= 5:
-				out.append({"off": g0, "ang": -0.12, "dmg": gm * 0.45})
-				out.append({"off": g0, "ang": 0.12, "dmg": gm * 0.45})
-	elif volley % 2 == 0:
-		out.append({"off": Vector2(0, -30) * sc, "ang": 0.0, "dmg": gm * FlightCfg.SPARE_GUN_DMG * 2.0, "spare": true})
 	var wt := tier("wings")
-	if wt >= 2:
-		for side: float in [-1.0, 1.0]:
-			var part := "wing_l" if side < 0.0 else "wing_r"
-			if not attached[part]:
-				continue
-			var o := Vector2(side * 56.0, -12.0) * sc
-			out.append({"off": o, "ang": 0.0, "dmg": gm * FlightCfg.SIDE_DMG})
-			if wt >= 4:
-				out.append({"off": o, "ang": side * 0.10, "dmg": gm * FlightCfg.SIDE_DMG * 0.7})
+	if wt < 2:
+		return out
+	for side: float in [-1.0, 1.0]:
+		var part := "wing_l" if side < 0.0 else "wing_r"
+		if not attached[part]:
+			continue
+		var o := mount_for(part, wt) * plane_scale + Vector2(side * 10.0, -14.0)
+		out.append({"off": o, "ang": 0.0, "dmg": FlightCfg.SIDE_DMG})
+		if wt >= 4:
+			out.append({"off": o, "ang": side * 0.10, "dmg": FlightCfg.SIDE_DMG * 0.7})
 	return out
+
+
+var muzzle := 0.0
+var muzzle_col := Color(1.0, 0.85, 0.4)
 
 
 func _process(delta: float) -> void:
 	t += delta
 	invuln = maxf(0.0, invuln - delta)
 	_clank = maxf(0.0, _clank - delta * 4.0)
+	muzzle = maxf(0.0, muzzle - delta * 14.0)
 	if not attached["engine"] and not crashed:
 		_smoke_t -= delta
 		if _smoke_t <= 0.0:
@@ -259,6 +255,12 @@ func _draw() -> void:
 	var gm := mount_for("gun", tier("gun"))
 	if attached["gun"]:
 		draw_part(self, "gun", tier("gun"), xf, gm, t)
+		if muzzle > 0.0:
+			draw_set_transform_matrix(xf * Transform2D(0.0, gm + Vector2(0, -22)))
+			for k in 6:
+				var a := TAU * float(k) / 6.0 + t * 20.0
+				draw_line(Vector2.ZERO, Vector2(cos(a), sin(a)) * (10.0 + 6.0 * muzzle), Color(muzzle_col, muzzle), 4.0)
+			draw_circle(Vector2.ZERO, 7.0 * muzzle, Color(1, 1, 0.9, muzzle))
 	else:
 		_stub(xf, gm)
 	var em := mount_for("engine", tier("engine"))

@@ -33,8 +33,8 @@ func _ready() -> void:
 		attempts += 1
 		var r: Dictionary = await _play_one()
 		t_total += float(r["time"])
-		_line("L%3d %s %-5s t %4.0fs  boss %4.1fs  lost %d caught %d  bolts %3d/%3d  medals %d  paid %5d | W%d E%d B%d G%d  coins %d" % [
-			r["level"], "WIN " if r["win"] else "LOSE", r["boss"], r["time"], r["boss_t"], r["lost"], r["caught"],
+		_line("L%3d %s %-5s %-7s p%d t %4.0fs  boss %4.1fs  lost %d caught %d  bolts %3d/%3d  medals %d  paid %5d | W%d E%d B%d G%d  coins %d" % [
+			r["level"], "WIN " if r["win"] else "LOSE", r["boss"], r["weapon"], r["power"], r["time"], r["boss_t"], r["lost"], r["caught"],
 			r["bolts"], r["spawned"], r["medals"], r["paid"],
 			GameState.part_level("wings"), GameState.part_level("engine"), GameState.part_level("body"), GameState.part_level("gun"), GameState.coins])
 		_spend()
@@ -95,7 +95,7 @@ func _play_one() -> Dictionary:
 	g.bank(1)
 	var r := {"level": lv, "win": win, "boss": str(g.meta["boss"]), "time": frames * 2.0 / 60.0,
 		"boss_t": boss_frames * 2.0 / 60.0, "lost": g.parts_lost, "caught": g.parts_caught,
-		"bolts": g.bolts, "spawned": g.bolts_spawned, "medals": int(g._res.get("medals", 0)), "paid": int(g._res.get("paid", 0))}
+		"bolts": g.bolts, "spawned": g.bolts_spawned, "weapon": g.weapon, "power": g.power, "medals": int(g._res.get("medals", 0)), "paid": int(g._res.get("paid", 0))}
 	Engine.time_scale = 1.0
 	g.queue_free()
 	await get_tree().process_frame
@@ -122,6 +122,8 @@ func _bot(g) -> void:
 				best_score = sc
 				best_x = x
 		_goal_x = best_x
+		if g.bombs > 0 and _danger(g, pl.position.x, py) > 160.0 and _danger(g, best_x, py) > 120.0:
+			g.use_bomb()
 	g.set_target(Vector2(_goal_x, home_y))
 
 
@@ -191,6 +193,9 @@ func _want(g, x: float, py: float) -> float:
 	for lp in g._loose:
 		if is_instance_valid(lp) and absf(lp.position.x - x) < 60.0 and lp.position.y < py + 40.0:
 			w += 22.0
+	for it in g.pickups.items:
+		if absf((it["p"] as Vector2).x - x) < 70.0:
+			w += 30.0
 	for c in g.field.coins:
 		if absf((c["p"] as Vector2).x - x) < 50.0 and (c["p"] as Vector2).y < py:
 			w += 1.5

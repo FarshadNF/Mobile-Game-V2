@@ -71,3 +71,37 @@ static func gun_mult(gun_level: int) -> float:
 ## What an average player's gun level is at a global level (balance anchor).
 static func expected_gun(lv: int) -> float:
 	return 1.0 + float(lv - 1) / 6.0
+
+
+# --- in-level weapons (picked up from supply crates during a level) --------
+## Each weapon has POWER 1..5 inside a run (power cogs). The gun socket level
+## multiplies all damage permanently. DPS at power p = base * POWER_DPS[p-1].
+const BASE_DPS := 6.7
+const POWER_DPS := [1.0, 1.4, 1.8, 2.2, 2.6]
+const MAX_POWER := 5
+const WEAPONS := {
+	# interval: seconds between volleys; speed: px/s
+	"nails":   {"interval": 0.11, "speed": 1250.0, "color": Color(1.0, 0.82, 0.35)},
+	"springs": {"interval": 0.24, "speed": 980.0, "color": Color(0.55, 0.95, 0.55)},
+	"rockets": {"interval": 0.38, "speed": 720.0, "color": Color(1.0, 0.45, 0.35)},
+	"saws":    {"interval": 0.42, "speed": 640.0, "color": Color(0.6, 0.85, 1.0)},
+	"foam":    {"interval": 0.16, "speed": 720.0, "color": Color(0.85, 0.95, 1.0)},
+	"zapper":  {"interval": 0.30, "speed": 0.0, "color": Color(0.55, 0.75, 1.0)},
+}
+const WEAPON_ORDER := ["nails", "springs", "rockets", "saws", "foam", "zapper"]
+
+# --- score & combo ------------------------------------------------------------
+const COMBO_WINDOW := 2.0         # seconds to keep a combo alive
+const COMBO_STEP := 0.1           # +10% points per chained kill
+const COMBO_MAX_MULT := 5.0
+const PTS := {"pigeon": 10, "flyer": 15, "crow": 40, "kite": 60, "bomber": 120, "wall": 20,
+	"slipper": 25, "egg": 15, "chest": 100, "supply": 30, "ufo": 150, "storm": 150, "boss": 2000}
+
+# --- helper drones & the popcorn bomb ---------------------------------------
+const DRONE_MAX := 2
+const DRONE_INTERVAL := 0.32
+const DRONE_DMG := 0.35          # x base bullet damage
+const BOMB_START := 1
+const BOMB_MAX := 3
+const BOMB_DMG_U := 22.0         # damage to every enemy on screen, in hp units
+const BOMB_BOSS_FRAC := 0.05     # fraction of a boss's max hp

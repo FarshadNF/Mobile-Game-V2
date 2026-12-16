@@ -51,6 +51,9 @@ func _draw() -> void:
 	if part == "wrench":
 		var glow := 0.5 + 0.5 * sin(t * 8.0)
 		draw_circle(Vector2.ZERO, 26.0, Color(1.0, 0.85, 0.3, 0.25 + 0.2 * glow))
+		if Art.has("pickup_wrench"):
+			Art.draw_centered(self, "pickup_wrench", Vector2.ZERO, 64.0)
+			return
 		draw_line(Vector2(-14, 14), Vector2(10, -10), HeroPlane.OUT, 9.0)
 		draw_line(Vector2(-14, 14), Vector2(10, -10), Color(0.78, 0.8, 0.84), 5.0)
 		draw_circle(Vector2(12, -12), 9.0, HeroPlane.OUT)

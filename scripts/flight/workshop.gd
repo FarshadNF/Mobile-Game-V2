@@ -5,10 +5,13 @@ extends Node2D
 
 var ui: Control
 var coins_lbl: Label
-var cards: VBoxContainer
+var cards: Container
 var preview: HeroPlane
+var bros: Sprite2D
 var toast_lbl: Label
 var view := Vector2(720, 1280)
+const PLANE_AT := Vector2(455, 470)
+const PLANE_SC := 2.25
 
 
 func _ready() -> void:
@@ -24,14 +27,39 @@ func _ready() -> void:
 		bg.centered = false
 		bg.scale = Vector2(view.x / bg.texture.get_size().x, view.y / bg.texture.get_size().y)
 		add_child(bg)
+	# floor shadow under the parked plane
+	var shadow := Polygon2D.new()
+	shadow.polygon = HeroPlane._ellipse(Vector2.ZERO, 170, 40, 24)
+	shadow.color = Color(0, 0, 0, 0.28)
+	shadow.position = PLANE_AT + Vector2(10, 190)
+	add_child(shadow)
 	preview = HeroPlane.new()
-	preview.position = Vector2(view.x * 0.5, 330)
+	preview.position = PLANE_AT
 	add_child(preview)
 	preview.setup(GameState.parts)
-	preview.plane_scale = 1.55
+	preview.plane_scale = PLANE_SC
+	if Art.has("char_brothers_stand"):
+		bros = Sprite2D.new()
+		bros.texture = Art.tex("char_brothers_stand")
+		bros.position = Vector2(130, 600)
+		bros.scale = Vector2(0.66, 0.66)
+		bros.z_index = 21
+		add_child(bros)
+		var bob := create_tween().set_loops()
+		bob.tween_property(bros, "position:y", 594.0, 1.1).set_trans(Tween.TRANS_SINE)
+		bob.tween_property(bros, "position:y", 600.0, 1.1).set_trans(Tween.TRANS_SINE)
 	_build()
 	_refresh()
+	var cam := Camera2D.new()
+	cam.position = view * 0.5
+	add_child(cam)
+	cam.make_current()
+	Juice.bind(self, cam)
 	Audio.play_music("menu")
+
+
+func _exit_tree() -> void:
+	Juice.unbind()
 
 
 func _build() -> void:
@@ -58,13 +86,17 @@ func _build() -> void:
 	coins_lbl = cp[1]
 	ui.add_child(cp[0])
 
-	cards = UIKit.vbox(12)
-	ui.add_child(cards)
-	UIKit.fill_parent(cards)
-	cards.offset_top = 560
-	cards.offset_left = 22
-	cards.offset_right = -22
-	cards.offset_bottom = -130
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	cards = grid
+	ui.add_child(grid)
+	UIKit.fill_parent(grid)
+	grid.offset_top = 790
+	grid.offset_left = 18
+	grid.offset_right = -18
+	grid.offset_bottom = -124
 
 	var play := UIKit.primary_button(Loc.t("play"), 104, 42)
 	UIKit.span_bottom(play, 22, 96, 60)
@@ -87,42 +119,43 @@ func _refresh() -> void:
 
 func _card(sock: String) -> Control:
 	var card := UIKit.card(18)
-	var row := UIKit.hbox(14)
-	card.add_child(row)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var vb := UIKit.vbox(4)
+	card.add_child(vb)
+	var row := UIKit.hbox(8)
+	vb.add_child(row)
 	var icon := PartIcon.new()
 	icon.part = "wing_l" if sock == "wings" else sock
 	icon.tier = GameState.part_tier(sock)
-	icon.custom_minimum_size = Vector2(110, 96)
+	icon.custom_minimum_size = Vector2(78, 70)
 	row.add_child(icon)
-
-	var info := UIKit.vbox(2)
+	var info := UIKit.vbox(0)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
 	var lv := GameState.part_level(sock)
-	info.add_child(UIKit.label(Loc.t("sock_" + sock) + "  ·  " + Loc.t("tier_%d" % GameState.part_tier(sock)), 28))
-	info.add_child(UIKit.small(Loc.t("sock_" + sock + "_d"), 20, Color(1, 1, 1, 0.75)))
+	info.add_child(UIKit.label(Loc.t("sock_" + sock), 26))
+	info.add_child(UIKit.small(Loc.t("tier_%d" % GameState.part_tier(sock)) + "  ·  " + Loc.num(lv) + "/" + Loc.num(FlightCfg.MAX_PART_LEVEL), 18, Color(1, 0.9, 0.6)))
 	var pips := PipBar.new()
 	pips.value = lv
 	pips.cap = GameState.part_level_cap()
-	pips.custom_minimum_size = Vector2(0, 18)
-	info.add_child(pips)
-
+	pips.custom_minimum_size = Vector2(0, 14)
+	vb.add_child(pips)
 	var btn: Button
 	if lv >= FlightCfg.MAX_PART_LEVEL:
-		btn = UIKit.button(Loc.t("maxed"), 84, 24)
+		btn = UIKit.button(Loc.t("maxed"), 62, 22)
 		btn.disabled = true
 	elif not GameState.can_upgrade_part(sock):
-		btn = UIKit.button(Loc.f("locked_until_level", [GameState.next_look_level()]), 84, 20)
+		btn = UIKit.button(Loc.f("locked_until_level", [GameState.next_look_level()]), 62, 18)
 		btn.disabled = true
-		btn.custom_minimum_size.x = 190
 	else:
 		var cost := GameState.part_upgrade_cost(sock)
 		var next_look := (lv % FlightCfg.LEVELS_PER_TIER) == 0
-		btn = UIKit.gold_button(("★ " if next_look else "") + Loc.num(cost), 84, 30) if GameState.coins >= cost else UIKit.button(Loc.num(cost), 84, 30)
+		var txt := ("★ " if next_look else "") + Loc.num(cost)
+		btn = UIKit.gold_button(txt, 62, 26) if GameState.coins >= cost else UIKit.button(txt, 62, 26)
 		btn.disabled = GameState.coins < cost
 		btn.pressed.connect(_buy.bind(sock))
-	btn.custom_minimum_size.x = maxf(btn.custom_minimum_size.x, 170)
-	row.add_child(btn)
+	vb.add_child(btn)
 	return card
 
 
@@ -131,10 +164,18 @@ func _buy(sock: String) -> void:
 	if not GameState.buy_part(sock):
 		return
 	Audio.play("click", 1.0, 0.0)
+	Audio.play("thwack", 1.6, -6.0)
 	Juice.haptic(25)
 	preview.setup(GameState.parts)
-	preview.plane_scale = 1.55
+	preview.plane_scale = PLANE_SC
 	preview.attach("gun")        # tiny "clank" pop
+	var part := "wing_l" if sock == "wings" else sock
+	var at := PLANE_AT + HeroPlane.mount_for(part, GameState.part_tier(sock)) * PLANE_SC
+	Juice.burst(at, Color(1.0, 0.85, 0.4), 22, 320.0)
+	if bros != null:
+		var hop := create_tween()
+		hop.tween_property(bros, "scale", Vector2(0.7, 0.62), 0.08)
+		hop.tween_property(bros, "scale", Vector2(0.66, 0.66), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if GameState.part_tier(sock) > old_tier:
 		Audio.play("win", 1.2, 0.0)
 		_toast(Loc.t("new_look_unlocked"))
@@ -175,7 +216,9 @@ class PartIcon extends Control:
 	func _draw() -> void:
 		var c := size * 0.5
 		draw_circle(c, 44.0, Color(0, 0, 0, 0.18))
-		var sc := 1.15 if part != "wing_l" else 1.0
+		var sc: float = {"body": 0.4, "engine": 0.75, "gun": 0.95, "wing_l": 1.0}.get(part, 1.0)
+		if not Art.has("hero_%s_t%d" % [part, tier]):
+			sc = 1.15
 		HeroPlane.draw_part(self, part, tier, Transform2D(0.0, Vector2(sc, sc), 0.0, c), Vector2.ZERO, t)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

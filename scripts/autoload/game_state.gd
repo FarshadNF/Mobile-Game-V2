@@ -22,6 +22,7 @@ var upgrades: Dictionary = {"squad": 0, "power": 0, "income": 0}
 var parts: Dictionary = {"wings": 1, "engine": 1, "body": 1, "gun": 1}
 ## medals per level: "12" -> bitmask (1 finish, 2 bolts, 4 intact; Hard tier: <<3)
 var medals: Dictionary = {}
+var best_scores: Dictionary = {}
 
 # ------------------------------------------------------------------ stats ---
 var total_runs: int = 0
@@ -410,7 +411,7 @@ func to_dict() -> Dictionary:
 		"missions": missions, "mission_day": mission_day, "daily_claim_day": daily_claim_day,
 		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads,
 		"win_streak": win_streak, "best_streak": best_streak, "stars_total": stars_total,
-		"star_chest": star_chest, "seen": seen, "parts": parts, "medals": medals,
+		"star_chest": star_chest, "seen": seen, "parts": parts, "medals": medals, "best_scores": best_scores,
 	}
 
 
@@ -468,6 +469,10 @@ func load_game() -> void:
 		for k in sp:
 			if parts.has(str(k)):
 				parts[str(k)] = clampi(int(sp[k]), 1, FlightCfg.MAX_PART_LEVEL)
+	var sb: Variant = d.get("best_scores", {})
+	if typeof(sb) == TYPE_DICTIONARY:
+		for k in sb:
+			best_scores[str(k)] = int(sb[k])
 	var sm: Variant = d.get("medals", {})
 	if typeof(sm) == TYPE_DICTIONARY:
 		for k in sm:
@@ -485,6 +490,7 @@ func reset_progress() -> void:
 	upgrades = {"squad": 0, "power": 0, "income": 0}
 	parts = {"wings": 1, "engine": 1, "body": 1, "gun": 1}
 	medals = {}
+	best_scores = {}
 	for k in ["total_runs", "total_levels", "total_coins", "total_pigeons", "total_bosses",
 			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak",
 			"win_streak", "best_streak", "stars_total", "star_chest"]:

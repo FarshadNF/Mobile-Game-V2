@@ -212,6 +212,11 @@ func _draw() -> void:
 
 
 func _draw_king() -> void:
+	var kk := "boss_king_angry" if phase == 2 and Art.has("boss_king_angry") else "boss_king"
+	if Art.has(kk):
+		var pulse := 1.0 + (0.02 * sin(t * 18.0) if phase == 2 else 0.0)
+		art(kk, 330.0 * pulse, Vector2(0, 10 + sin(t * 2.0) * 6.0), sin(t * 1.3) * 0.04)
+		return
 	var flap := sin(t * (7.0 if phase == 1 else 11.0))
 	var body := Color(0.66, 0.70, 0.82).lerp(Color(1, 1, 1), hit_flash * 0.6)
 	if phase == 2:

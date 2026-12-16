@@ -45,6 +45,13 @@ func add_shot(p: Vector2, v: Vector2, kind: String, cost: int) -> void:
 	shots.append({"p": p, "v": v, "kind": kind, "cost": cost, "r": r})
 
 
+var zaps: Array = []    # {a, b, life}
+
+
+func zap(a: Vector2, b: Vector2) -> void:
+	zaps.append({"a": a, "b": b, "life": 0.12})
+
+
 func add_lane(x: float, w: float, warn: float, kind: String, cost: int) -> void:
 	lanes.append({"x": x, "w": w, "warn": warn, "t": 0.0, "kind": kind, "cost": cost, "struck": false})
 
@@ -68,13 +75,20 @@ func tick(delta: float) -> void:
 	for l in lanes:
 		l["t"] = float(l["t"]) + delta
 	lanes = lanes.filter(func(x): return float(x["t"]) < float(x["warn"]) + 0.3)
+	for z in zaps:
+		z["life"] = float(z["life"]) - delta
+	zaps = zaps.filter(func(x): return float(x["life"]) > 0.0)
 	queue_redraw()
 
 
 func _draw() -> void:
+	var bolt_art := Art.has("pickup_bolt")
 	for c in coins:
 		var p: Vector2 = c["p"]
 		var sq := 0.55 + 0.45 * absf(cos(_t * 4.0 + p.x * 0.05))
+		if bolt_art:
+			Art.draw_centered(self, "pickup_bolt", p, 34.0 + 6.0 * float(int(c["v"]) - 1), sin(_t * 3.0 + p.x) * 0.4)
+			continue
 		draw_set_transform(p, 0.0, Vector2(sq, 1.0))
 		draw_circle(Vector2.ZERO, 15, INK)
 		draw_circle(Vector2.ZERO, 12.5, Color(1.0, 0.76, 0.16))
@@ -126,6 +140,7 @@ func _draw() -> void:
 				draw_polyline(pts, Color(1.0, 0.95, 0.4, a), 12.0)
 				draw_polyline(pts, Color(1, 1, 1, a), 5.0)
 	for sh in shots:
+		draw_circle(sh["p"], float(sh["r"]) + 7.0, Color(1.0, 0.25, 0.35, 0.35))
 		var sp: Vector2 = sh["p"]
 		var r: float = sh["r"]
 		match str(sh["kind"]):
@@ -144,10 +159,39 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pie in pies:
 		var p3: Vector2 = pie["p"]
-		if pie.has("k"):   # v4 hero plane: nails / rivets (spare = pebble)
-			if str(pie["k"]) == "spare":
+		if pie.has("k"):   # v4 hero plane weapons
+			var kk := str(pie["k"])
+			if kk == "spare":
 				draw_circle(p3, 6.0, INK)
 				draw_circle(p3, 4.5, Color(0.7, 0.68, 0.64))
+				continue
+			var vv: Vector2 = pie["v"]
+			if kk == "springs":
+				draw_circle(p3, 10.0, Color(0.55, 0.95, 0.55, 0.25))
+				for i in 3:
+					draw_arc(p3 + vv.normalized() * (float(i) - 1.0) * 5.0, 7.0, 0.0, TAU, 10, INK, 4.0)
+					draw_arc(p3 + vv.normalized() * (float(i) - 1.0) * 5.0, 7.0, 0.0, TAU, 10, Color(0.6, 1.0, 0.6), 2.0)
+				continue
+			if kk == "rockets":
+				var dn := vv.normalized()
+				for i in 5:
+					draw_circle(p3 - dn * (16.0 + i * 9.0), 6.0 - i, Color(0.85, 0.85, 0.85, 0.5 - i * 0.09))
+				draw_line(p3 - dn * 14.0, p3 + dn * 10.0, INK, 11.0)
+				draw_line(p3 - dn * 12.0, p3 + dn * 8.0, Color(0.95, 0.35, 0.3), 7.0)
+				draw_circle(p3 - dn * 15.0, 5.0, Color(1.0, 0.8, 0.3))
+				continue
+			if kk == "foam":
+				draw_circle(p3, 13.0, Color(0.8, 0.92, 1.0, 0.35))
+				draw_circle(p3, 9.0, Color(1, 1, 1, 0.9))
+				draw_circle(p3 + Vector2(-3, -3), 3.0, Color(0.75, 0.9, 1.0))
+				continue
+			if kk == "saws":
+				draw_circle(p3, 17.0, INK)
+				draw_circle(p3, 14.0, Color(0.8, 0.85, 0.92))
+				for i in 8:
+					var a := TAU * float(i) / 8.0 + _t * 22.0
+					draw_line(p3 + Vector2(cos(a), sin(a)) * 10.0, p3 + Vector2(cos(a + 0.3), sin(a + 0.3)) * 18.0, INK, 3.0)
+				draw_circle(p3, 4.0, INK)
 				continue
 			var dir: Vector2 = (pie["v"] as Vector2).normalized()
 			var big := clampf(float(pie["dmg"]) * 0.6, 0.0, 3.0)
@@ -162,6 +206,16 @@ func _draw() -> void:
 		draw_circle(p3, 12, Color(0.86, 0.62, 0.32))       # crust
 		draw_circle(p3, 9, Color(1.0, 0.97, 0.90))         # cream
 		draw_circle(p3 + Vector2(1, -1), 3.4, Color(1.0, 0.30, 0.40))   # cherry
+	for z in zaps:
+		var a0: Vector2 = z["a"]
+		var b0: Vector2 = z["b"]
+		var pts := PackedVector2Array([a0])
+		for i in range(1, 7):
+			var q := a0.lerp(b0, float(i) / 7.0)
+			pts.append(q + Vector2(randf_range(-14, 14), randf_range(-14, 14)))
+		pts.append(b0)
+		draw_polyline(pts, Color(0.4, 0.6, 1.0, 0.5), 10.0)
+		draw_polyline(pts, Color(0.92, 0.97, 1.0), 3.5)
 	var f := UIKit.font()
 	if has_meta("warns"):
 		for w in get_meta("warns"):

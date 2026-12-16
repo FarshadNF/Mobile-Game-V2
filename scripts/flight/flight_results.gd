@@ -71,6 +71,24 @@ func build(p_game: Node, p_res: Dictionary, quip: String, can_revive: bool) -> v
 		var kl := UIKit.small(Loc.t("lose_keep"), 20, Color(1, 0.8, 0.8))
 		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(kl)
+	# score & record
+	var sc_row := UIKit.hbox(14)
+	sc_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(sc_row)
+	sc_row.add_child(UIKit.label(Loc.t("score") + "  " + Loc.num(int(res.get("score", 0))), 34, Color(0.85, 0.95, 1.0)))
+	if bool(res.get("record", false)) and int(res.get("score", 0)) > 0:
+		var rec := UIKit.label(Loc.t("new_record"), 30, UIKit.GOLD)
+		sc_row.add_child(rec)
+		rec.pivot_offset = Vector2(80, 20)
+		var tw2 := rec.create_tween().set_loops()
+		tw2.tween_property(rec, "scale", Vector2(1.12, 1.12), 0.4)
+		tw2.tween_property(rec, "scale", Vector2.ONE, 0.4)
+	elif int(res.get("best", 0)) > 0:
+		sc_row.add_child(UIKit.small(Loc.f("best_score", [int(res["best"])]), 22, Color(1, 1, 1, 0.6)))
+	if int(res.get("combo", 0)) >= 5:
+		var cl := UIKit.small(Loc.f("best_combo", [int(res["combo"])]), 22, UIKit.ORANGE)
+		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(cl)
 	var q := UIKit.small(quip, 24, Color(1, 1, 1, 0.8))
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -57,8 +57,12 @@ func _draw() -> void:
 	var rows := int(ceil(view.y / ROW)) + 2
 	# winding road / river across the whole level
 	_draw_ribbon(kind)
+	var art_props := Art.has("env_%s_01" % kind)
 	for k in range(first, first + rows):
 		var y := _row_y(k)
+		if art_props:
+			_row_art(kind, k, y)
+			continue
 		match kind:
 			"meadow": _row_meadow(k, y)
 			"desert": _row_desert(k, y)
@@ -68,6 +72,45 @@ func _draw() -> void:
 			"space": _row_space(k, y)
 	if clouds and kind != "space":
 		_draw_clouds()
+
+
+## Painted props (from the art packs): env_<kind>_01..12 small props scattered,
+## env_<kind>_big_01..04 landmarks every few rows. Deterministic per row.
+var _prop_count := {}
+
+func _count_art(prefix: String, maxn: int) -> int:
+	if _prop_count.has(prefix):
+		return int(_prop_count[prefix])
+	var n := 0
+	for i in range(1, maxn + 1):
+		if Art.has("%s%02d" % [prefix, i]):
+			n = i
+		else:
+			break
+	_prop_count[prefix] = n
+	return n
+
+
+func _row_art(kind: String, k: int, y: float) -> void:
+	var small := _count_art("env_%s_" % kind, 16)
+	var big := _count_art("env_%s_big_" % kind, 8)
+	if big > 0 and _landmark(k):
+		var key := "env_%s_big_%02d" % [kind, 1 + int(_h(k, 90) * big) % big]
+		var bx := _h(k, 91) * (view.x - 260.0) + 130.0
+		draw_set_transform(Vector2(bx + 10, y + ROW * 0.5 + 14), 0.0, Vector2.ONE)
+		Art.draw_centered(self, key, Vector2.ZERO, 250.0, 0.0, Color(0, 0, 0, 0.22))
+		Art.draw_centered(self, key, Vector2(bx, y + ROW * 0.5), 250.0)
+		return
+	var n := int(_h(k, 80) * 3.0)
+	for i in n:
+		var key2 := "env_%s_%02d" % [kind, 1 + int(_h(k, 81 + i) * small) % maxi(small, 1)]
+		var px := _h(k, 84 + i) * (view.x - 120.0) + 60.0
+		var py := y + _h(k, 87 + i) * ROW
+		if not _far_from_ribbon(px, py, 70.0):
+			continue
+		var w := 70.0 + _h(k, 95 + i) * 60.0
+		Art.draw_centered(self, key2, Vector2(px + 6, py + 9), w, 0.0, Color(0, 0, 0, 0.2))
+		Art.draw_centered(self, key2, Vector2(px, py), w)
 
 
 func _ribbon_x(world_y: float) -> float:

@@ -98,9 +98,10 @@ func _draw() -> void:
 	var flap := sin(t * 16.0)
 	for i in _slots.size():
 		var p: Vector2 = _slots[i] + Vector2(sin(t * 3.0 + i) * 3.0, cos(t * 2.6 + i) * 3.0)
-		if Art.has("enemy_pigeon"):
+		var pkey := "enemy_gunner_pigeon" if gun_interval > 0.0 and Art.has("enemy_gunner_pigeon") else "enemy_pigeon"
+		if Art.has(pkey):
 			var f := flap * (1.0 if i % 2 == 0 else -1.0)
-			Art.draw_centered(self, "enemy_pigeon", p, 78.0, 0.0,
+			Art.draw_centered(self, pkey, p, 78.0, 0.0,
 				Color(1, 0.7, 0.7) if hit_flash > 0.5 else Color.WHITE, 0.86 + 0.14 * f)
 			continue
 		draw_set_transform(p, 0.0, Vector2(1.5, 1.5))

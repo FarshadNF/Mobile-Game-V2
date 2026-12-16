@@ -9,7 +9,7 @@ class_name FlightLevels
 
 ## When each module type may first appear (global level).
 const UNLOCK := {
-	"flock": 1, "coins": 1, "flock_pair": 2, "gunner": 2, "cow": 2, "crow": 3, "sway": 3,
+	"flock": 1, "coins": 1, "swoop": 1, "swoop_gun": 3, "dive": 3, "loop": 6, "flock_pair": 2, "gunner": 2, "cow": 2, "crow": 3, "sway": 3,
 	"wrench": 3, "wall": 4, "chest": 4, "kite": 5, "slippers": 7, "bomber": 8,
 	"ufo": 29, "storm": 53,
 }
@@ -22,7 +22,7 @@ const WORLD_BOSS := {1: "mama", 2: "king", 3: "storm", 4: "storm", 5: "king", 6:
 
 ## Weight of each module when picking at random (only unlocked ones count).
 const WEIGHTS := {
-	"flock": 5.0, "flock_pair": 3.0, "gunner": 3.0, "crow": 2.2, "wall": 1.4, "kite": 1.2,
+	"flock": 4.0, "swoop": 4.0, "flock_pair": 2.5, "gunner": 3.0, "crow": 2.2, "wall": 1.4, "kite": 1.2,
 	"slippers": 1.3, "bomber": 1.0, "cow": 0.7, "ufo": 0.8, "storm": 0.6,
 }
 const HEAVY := ["wall", "kite", "bomber", "chest", "ufo", "storm"]
@@ -35,7 +35,8 @@ static func unlocked(kind: String, lv: int) -> bool:
 static func hp_unit(lv: int) -> float:
 	var idx := FlightCfg.index_in_world(lv)
 	var saw: float = FlightCfg.SAW[(idx - 1) % 6]
-	return FlightCfg.gun_mult(int(floor(FlightCfg.expected_gun(lv)))) * saw * (1.0 + 0.012 * float(lv - 1))
+	# x1.5: the player's in-level power (cogs, weapons) averages ~1.5x base DPS
+	return 1.5 * FlightCfg.gun_mult(int(floor(FlightCfg.expected_gun(lv)))) * saw * (1.0 + 0.03 * float(lv - 1))
 
 
 static func make(lv: int) -> Dictionary:
@@ -52,9 +53,9 @@ static func make(lv: int) -> Dictionary:
 	elif role != "":
 		boss = str(WORLD_BOSS.get(w, "king"))
 	# level length: ~55 s on level 1 growing to ~100 s; boss levels are shorter
-	var secs := 55.0 + 45.0 * float(idx - 1) / 23.0 + 4.0 * float(w - 1)
+	var secs := 80.0 + 50.0 * float(idx - 1) / 23.0 + 6.0 * float(w - 1)
 	if boss != "":
-		secs *= 0.55
+		secs *= 0.6
 	var scroll := scroll_for(lv)
 	var length := secs * scroll
 	var new_type: String = NEW_AT.get(idx, "") if w == 1 else ""
@@ -64,6 +65,17 @@ static func make(lv: int) -> Dictionary:
 	var since_breather := 0
 	var used_chest := false
 	var wrench_at := -1.0
+	# supply crates: a new weapon to try ~25% in, more loot ~60% in
+	var supplies := [0.22, 0.6] if lv > 1 else [0.3]
+	var weapons: Array = FlightCfg.WEAPON_ORDER.duplicate()
+	# weapons unlock over World 1: springs L1, rockets L3, saws L5, foam L8, zapper L11
+	var avail: Array = ["nails", "springs"]
+	for pair in [["rockets", 3], ["saws", 5], ["foam", 8], ["zapper", 11]]:
+		if lv >= int(pair[1]):
+			avail.append(pair[0])
+	var newest: String = avail[-1]
+	var first_loot := "weapon:" + (newest if rng.randf() < 0.5 or lv < 12 else str(avail[1 + rng.randi() % (avail.size() - 1)]))
+	var loot_list := [first_loot, ["power", "drone", "bomb", "weapon:" + str(avail[rng.randi() % avail.size()])][rng.randi() % 4]]
 	if unlocked("wrench", lv) and rng.randf() < 0.6:
 		wrench_at = length * rng.randf_range(0.55, 0.8)
 	# intensity grows through the level: calm start, busy end
@@ -84,6 +96,11 @@ static func make(lv: int) -> Dictionary:
 			since_breather += 1
 		ev["at"] = at
 		events.append(ev)
+		for si in supplies.size():
+			var frac: float = supplies[si]
+			if frac >= 0.0 and at >= length * frac:
+				events.append({"type": "supply", "at": at + 160.0, "loot": loot_list[mini(si, loot_list.size() - 1)], "hp": 3.0 * u})
+				supplies[si] = -1.0
 		if wrench_at > 0.0 and at >= wrench_at:
 			events.append({"type": "wrench", "at": at + 220.0})
 			wrench_at = -1.0
@@ -122,11 +139,20 @@ static func _pick(lv: int, rng: RandomNumberGenerator) -> String:
 
 static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rng: RandomNumberGenerator) -> Dictionary:
 	var idx := FlightCfg.index_in_world(lv)
-	var grow := 1.0 + 0.35 * prog + 0.04 * float(idx)        # bigger waves later in level & world
+	var grow := 1.0 + 0.35 * prog + 0.06 * float(idx) + 0.1 * float(FlightCfg.world_of(lv) - 1)        # bigger waves later in level & world
 	match kind:
 		"flock":
 			var sway := unlocked("sway", lv) and rng.randf() < 0.4
 			return {"type": "flock", "count": clampi(int(round((3.0 + 3.0 * saw) * grow)), 3, 16), "hp": 1.5 * u, "sway": sway}
+		"swoop":
+			var paths := ["sweep_l", "sweep_r"]
+			if unlocked("dive", lv):
+				paths.append("dive")
+			if unlocked("loop", lv):
+				paths.append_array(["loop_l", "loop_r"])
+			return {"type": "swoop", "path": paths[rng.randi() % paths.size()], "n": clampi(int(round(4.0 * grow)), 4, 9),
+				"hp": 1.3 * u, "gun": maxf(1.3, 2.6 - 0.04 * float(lv)) if unlocked("swoop_gun", lv) and rng.randf() < 0.35 + 0.02 * float(lv) else 0.0,
+				"speed": 1.0 + 0.004 * float(lv)}
 		"flock_pair":
 			return {"type": "flock_pair", "count": clampi(int(round(3.0 * grow)), 3, 8), "hp": 1.5 * u}
 		"gunner":
@@ -154,5 +180,5 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 ## Boss HP: seconds of PERFECT damage output (a real fight lasts ~2x: dodging, moving).
 static func boss_hp(lv: int, role: String) -> float:
 	var dps := FlightCfg.gun_mult(int(floor(FlightCfg.expected_gun(lv)))) / FlightCfg.FIRE_INTERVAL
-	var secs := {"mini": 11.0, "preview": 14.0, "mid": 15.0, "world": 20.0}.get(role, 13.0) as float
+	var secs := {"mini": 24.0, "preview": 30.0, "mid": 34.0, "world": 44.0}.get(role, 28.0) as float
 	return dps * secs * (1.0 + 0.01 * float(lv - 1))

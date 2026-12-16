@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnf7qqbf0jjqx"
-path="res://.godot/imported/plane_06.png-348464a03e44a78b60be7dc53580af29.ctex"
+uid="uid://cpr3ua7oo7n6n"
+path="res://.godot/imported/chest_crate.png-212be4c5b3625dabfddb2d4855634931.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/plane_06.png"
-dest_files=["res://.godot/imported/plane_06.png-348464a03e44a78b60be7dc53580af29.ctex"]
+source_file="res://assets/art/chest_crate.png"
+dest_files=["res://.godot/imported/chest_crate.png-212be4c5b3625dabfddb2d4855634931.ctex"]
 
 [params]
 

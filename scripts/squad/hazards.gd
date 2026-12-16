@@ -97,6 +97,8 @@ func _draw() -> void:
 
 
 func _draw_wall() -> void:
+	if art("hazard_balloons", width, Vector2(0, sin(t * 2.0) * 3.0)):
+		return
 	var cols := [Color(1.0, 0.35, 0.45), Color(0.35, 0.70, 1.0), Color(1.0, 0.82, 0.25),
 		Color(0.55, 0.90, 0.40), Color(0.75, 0.45, 1.0)]
 	var n := int(width / 34.0)
@@ -113,6 +115,8 @@ func _draw_wall() -> void:
 
 
 func _draw_cow() -> void:
+	if not rescued and art("cow_balloons", 110.0, Vector2(0, -30 + sin(t * 2.0) * 4.0)):
+		return
 	if not rescued:
 		var cols := [Color(1.0, 0.36, 0.40), Color(0.35, 0.75, 1.0), Color(1.0, 0.82, 0.25)]
 		for i in 3:
@@ -143,6 +147,8 @@ func _draw_cow() -> void:
 
 
 func _draw_slipper() -> void:
+	if art("hazard_slipper", 72.0, Vector2.ZERO, t * 9.0):
+		return
 	draw_set_transform(Vector2.ZERO, _spin, Vector2.ONE)
 	var sole := Color(0.25, 0.55, 0.95).lerp(Color.WHITE, hit_flash * 0.5)
 	var pts := PackedVector2Array()
@@ -159,6 +165,8 @@ func _draw_slipper() -> void:
 
 
 func _draw_egg() -> void:
+	if art("hazard_egg", 54.0, Vector2.ZERO, sin(t * 6.0) * 0.3):
+		return
 	poly(ell(0, 0, 14, 19), Color(1.0, 0.98, 0.92).lerp(Color(1, 0.8, 0.8), hit_flash), 3.0)
 	draw_circle(Vector2(-4, -6), 3.5, Color(1, 1, 1, 0.8))
 	draw_circle(Vector2(5, 6), 2.0, Color(0.85, 0.75, 0.6))
