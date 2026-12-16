@@ -68,17 +68,20 @@ Early 1900s aviation pioneer vibe mixed with modern cartoon style. Funny contras
 ### 2) plane_t1_full — هواپیمای آشغالی
 ```
 The brothers' first homemade plane, seen from directly above (top-down) with a slight 3/4 tilt, nose pointing straight up toward the top of the image, wings spread symmetrically. It is built from household junk: an old white bathtub as the fuselage with the two brothers' heads visible inside (Bolt in front with goggles and scarf, Nut behind with his cap), wings made from a wooden closet door on one side and an ironing board on the other, a desk fan with a wooden propeller as the engine on the nose, a rusty nail-gun mounted on top as the weapon, everything held together with rope, duct tape and bent nails. Wobbly, ridiculous, but somehow flying. No eyes or face on the plane. Same style. Transparent background, centered, nothing cropped, no text.
+Both seated brothers face the plane's UPWARD nose, never the tail or viewer: their shoulders, hands and gaze point toward the top of the image. From overhead, show cap tops and upper backs with only slight upward-looking facial profiles; Bolt pilots from the front seat and his scarf trails toward the bottom/tail.
 ```
 
 ### 3) plane_t1_parts — تکه‌های جدا
 > این تصویر برای سیستم «افتادن تکه‌ها» لازم است. ممکن است ChatGPT دقیق انجامش ندهد. اگر تکه‌ها کمی با تصویر ۲ فرق داشتند اشکالی ندارد، من هماهنگشان می‌کنم.
 ```
 Exploded parts sheet of EXACTLY the same plane from the previous image, same top-down view and same scale: the left wing (closet door), the right wing (ironing board), the engine (desk fan with propeller), the fuselage (bathtub with both brothers inside), and the gun (rusty nail-gun) — each part separated with clear empty space around it, laid out in a neat grid. Plain flat solid magenta (#FF00FF) background, no shadows, no text.
+In the separated fuselage, keep Bolt and Nut seated facing the nose/top exactly as in the assembled plane.
 ```
 
 ### 4) plane_t3_full — هواپیمای کارگاهی (سطح ۳)
 ```
 The SAME plane after several upgrades, same top-down view, same orientation and same layout: still clearly homemade and recognizable as the bathtub plane, but now sturdier and cooler: the bathtub fuselage is reinforced with riveted metal panels and painted mustard with a rust-orange racing stripe and a shark-mouth nose art, real riveted wooden wings with canvas patches and mismatched paint, a proper small radial engine with a two-blade propeller, twin riveted guns. The brothers' heads are still visible in the cockpit. A clear upgrade in silhouette, not just color. No eyes or face on the plane. Same style. Transparent background, centered, no text.
+Preserve the crew orientation: Bolt in front, Nut behind, both seated facing the upward nose with their upper backs visible from above; no backward-facing bodies.
 ```
 
 ### 5) boss_mom — مامان
