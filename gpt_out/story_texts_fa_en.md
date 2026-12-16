@@ -50,7 +50,7 @@ Character budgets below count Unicode code points in the description body only, 
 
 **Short (80 characters maximum)**
 
-دو برادر، یک وان پرنده و مسابقه‌ای دور دنیا؛ با پرواز و تعمیر، بارون را جا بگذار!
+دو برادر، یک وان پرنده و مسابقه‌ای دور دنیا؛ با پرواز و تعمیر، بارون را جا بگذار
 
 **Long (600–800 characters)**
 
