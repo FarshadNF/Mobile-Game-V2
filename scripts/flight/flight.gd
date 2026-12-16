@@ -1193,15 +1193,17 @@ func _build_hud() -> void:
 	hud.add_child(cp[0])
 
 	var wname := Loc.t("world_%d" % world_i)
-	level_lbl = UIKit.label(wname + "  ·  " + Loc.f("level_short", [Loc.digits(str(idx))]), 26)
+	level_lbl = UIKit.label(wname + "  ·  " + Loc.f("level_short", [idx]), 22)
 	level_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIKit.span_top(level_lbl, 16, 36, 200)
+	level_lbl.clip_text = true
+	level_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UIKit.span_top(level_lbl, 24, 30, 205)
 	hud.add_child(level_lbl)
 
 	var bars: Array = UIKit.bar(270, 26, UIKit.GOLD)
 	progress_bg = bars[0]
 	progress_fill = bars[1]
-	UIKit.span_center(progress_bg, 60, 26, 270)
+	UIKit.span_center(progress_bg, 60, 22, 260)
 	hud.add_child(progress_bg)
 
 	boss_bar = Control.new()
@@ -1218,13 +1220,13 @@ func _build_hud() -> void:
 	boss_bar.add_child(boss_name_lbl)
 	UIKit.fill_parent(boss_name_lbl)
 
-	score_lbl = UIKit.label("0", 26, Color(0.9, 0.95, 1.0))
+	score_lbl = UIKit.label("0", 24, Color(0.9, 0.95, 1.0))
 	score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIKit.span_top(score_lbl, 92, 34, 200)
+	UIKit.span_top(score_lbl, 90, 30, 250)
 	hud.add_child(score_lbl)
-	combo_lbl = UIKit.title("", 34, UIKit.ORANGE)
-	combo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	UIKit.corner(combo_lbl, "tr", 220, 50, 18, 92)
+	combo_lbl = UIKit.title("", 26, UIKit.ORANGE)
+	combo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIKit.span_top(combo_lbl, 122, 36, 200)
 	hud.add_child(combo_lbl)
 
 	parts_ui = PartsGauge.new()
@@ -1234,7 +1236,7 @@ func _build_hud() -> void:
 
 	weapon_ui = WeaponChip.new()
 	weapon_ui.game = self
-	UIKit.corner(weapon_ui, "br", 200, 70, 18, 160)
+	UIKit.corner(weapon_ui, "br", 240, 64, 16, 158)
 	hud.add_child(weapon_ui)
 	bomb_btn = UIKit.pink_button("", 110, 30)
 	bomb_btn.custom_minimum_size = Vector2(130, 110)

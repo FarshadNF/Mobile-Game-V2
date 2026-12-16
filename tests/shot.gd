@@ -36,6 +36,8 @@ func _ready() -> void:
 		await _flight()
 	if what == "worlds":
 		await _worlds()
+	if what == "ui":
+		await _ui_pass()
 	if what == "map":
 		GameState.level = 30
 		GameState.best_level = 30
@@ -210,6 +212,61 @@ func _worlds() -> void:
 		await _snap(sv, "world_%d" % lv)
 		sv.queue_free()
 	sim.free()
+
+
+func _ui_pass() -> void:
+	GameState.coins = 12345
+	GameState.level = 30
+	GameState.best_level = 30
+	GameState.win_streak = 3
+	GameState.seen["intro"] = true
+	GameState.parts = {"wings": 9, "engine": 6, "body": 5, "gun": 13}
+	for lv in range(1, 30):
+		GameState.medals[str(lv)] = [7, 3, 1, 5][lv % 4]
+	await _scene("menu", "ui_menu")
+	for m in ["_open_missions", "_open_daily", "_open_settings"]:
+		var sv := _vp()
+		var node: Node = load("res://scenes/menu.tscn").instantiate()
+		sv.add_child(node)
+		await _wait(10)
+		node.call(m)
+		await _wait(30)
+		await _snap(sv, "ui" + m)
+		sv.queue_free()
+	await _scene("workshop", "ui_workshop")
+	await _scene("rally_map", "ui_map")
+	# flight HUD + pause + results (win & lose)
+	for mode in ["hud", "pause", "win", "lose"]:
+		GameState.play_level = 26
+		var sv2 := _vp()
+		var g: Node = load("res://scenes/flight.tscn").instantiate()
+		g.bot = true
+		sv2.add_child(g)
+		await _wait(10)
+		g.start()
+		await _wait(60 * 4)
+		g.combo = 23
+		g.combo_t = 2.0
+		g.score = 12345
+		match mode:
+			"pause":
+				g._toggle_pause()
+				await _wait(20)
+			"win":
+				g.bolts = 345
+				g.bolts_spawned = 400
+				g._win()
+				await _wait(150)
+			"lose":
+				g._lose()
+				await _wait(220)
+			_:
+				await _wait(2)
+		await _snap(sv2, "ui_flight_" + mode)
+		get_tree().paused = false
+		sv2.queue_free()
+		await _wait(5)
+	GameState.play_level = -1
 
 
 func _themes() -> void:

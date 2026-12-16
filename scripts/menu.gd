@@ -90,16 +90,16 @@ func _build_ui() -> void:
 	UIKit.span_bottom(band, 46, 420, 40)
 	ui.add_child(band)
 
-	var play := UIKit.primary_button("", 150, 56)
+	var play := UIKit.primary_button("", 176, 56)
 	var pv := VBoxContainer.new()
 	pv.alignment = BoxContainer.ALIGNMENT_CENTER
-	pv.add_theme_constant_override("separation", -6)
+	pv.add_theme_constant_override("separation", -2)
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	play.add_child(pv)
 	UIKit.fill_parent(pv)
-	var pl := UIKit.title(Loc.t("play"), 62)
+	var pl := UIKit.title(Loc.t("play"), 56)
 	pv.add_child(pl)
-	var plv := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)) + "  ·  " + Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 28, Color(1, 1, 0.8))
+	var plv := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)) + "  ·  " + Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 24, Color(1, 1, 0.8))
 	plv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pv.add_child(plv)
 	play.pressed.connect(_play)
@@ -278,7 +278,7 @@ func _open_missions() -> void:
 		var target := int(m["target"])
 		var done := prog >= target
 		var claimed := bool(m["claimed"])
-		var row := UIKit.card(24, UIKit.PANEL_LO)
+		var row := UIKit.card(24, UIKit.PANEL_LO, false)
 		vb.add_child(row)
 		var hb := UIKit.hbox(12)
 		row.add_child(hb)
@@ -329,7 +329,7 @@ func _open_daily() -> void:
 	vb.add_child(strip)
 	var today := (GameState.daily_streak % 7) if GameState.daily_available() else ((GameState.daily_streak - 1) % 7)
 	for d in 7:
-		var cell := UIKit.card(16, UIKit.GOLD.darkened(0.2) if d == today else (UIKit.PANEL_LO if d > today else UIKit.GREEN.darkened(0.3)))
+		var cell := UIKit.card(16, UIKit.GOLD.darkened(0.2) if d == today else (UIKit.PANEL_LO if d > today else UIKit.GREEN.darkened(0.3)), false)
 		cell.custom_minimum_size = Vector2(74, 96)
 		strip.add_child(cell)
 		var cv := UIKit.vbox(0)

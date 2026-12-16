@@ -77,8 +77,8 @@ func _build() -> void:
 	back.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/menu.tscn"))
 	ui.add_child(back)
 
-	var title := UIKit.title(Loc.t("workshop"), 52)
-	UIKit.span_top(title, 22, 70, 120)
+	var title := UIKit.title(Loc.t("workshop"), 40)
+	UIKit.span_top(title, 26, 60, 150)
 	ui.add_child(title)
 
 	var cp: Array = UIKit.coin_pill(32)
@@ -118,7 +118,7 @@ func _refresh() -> void:
 
 
 func _card(sock: String) -> Control:
-	var card := UIKit.card(18)
+	var card := UIKit.card(18, UIKit.PANEL, false)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var vb := UIKit.vbox(4)

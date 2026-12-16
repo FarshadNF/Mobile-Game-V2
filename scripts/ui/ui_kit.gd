@@ -90,14 +90,24 @@ static func shadowed(bg: Color, radius: int = 20) -> StyleBoxFlat:
 
 
 ## Panel: deep blue, light rim, soft drop shadow.
-static func panel_box(radius: int = 30, fill: Color = PANEL) -> StyleBox:
-	var art := Art.stylebox("ui_panel", Color.WHITE, 58.0)
+## framed = the painted wooden frame (top-level cards/modals only). Nested rows
+## use a flat, quiet box so frames never sit inside frames.
+static func panel_box(radius: int = 30, fill: Color = PANEL, framed: bool = true) -> StyleBox:
+	var art := Art.stylebox("ui_panel", Color.WHITE, 42.0) if framed else null
 	if art != null:
-		art.content_margin_left = 28.0
-		art.content_margin_right = 28.0
-		art.content_margin_top = 24.0
-		art.content_margin_bottom = 26.0
+		# keep content clear of the painted frame band (~30 px) and corner brass
+		art.content_margin_left = 40.0
+		art.content_margin_right = 40.0
+		art.content_margin_top = 40.0
+		art.content_margin_bottom = 38.0
 		return art
+	if not framed and Art.has("ui_panel"):
+		var f := box(Color(0.07, 0.06, 0.12, 0.72), mini(radius, 20), Color(1.0, 0.85, 0.55, 0.28), 2)
+		f.content_margin_left = 16.0
+		f.content_margin_right = 16.0
+		f.content_margin_top = 12.0
+		f.content_margin_bottom = 12.0
+		return f
 	var s := box(fill, radius, Color(1, 1, 1, 0.22), 4)
 	s.shadow_color = Color(0.02, 0.04, 0.12, 0.45)
 	s.shadow_size = 18
@@ -285,9 +295,9 @@ static func juicy(b: Button) -> void:
 	b.pressed.connect(func() -> void: Audio.play("click", randf_range(0.95, 1.08), -4.0))
 
 
-static func card(radius: int = 30, fill: Color = PANEL) -> PanelContainer:
+static func card(radius: int = 30, fill: Color = PANEL, framed: bool = true) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", panel_box(radius, fill))
+	p.add_theme_stylebox_override("panel", panel_box(radius, fill, framed))
 	return p
 
 
