@@ -151,7 +151,7 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 			if unlocked("loop", lv):
 				paths.append_array(["loop_l", "loop_r"])
 			return {"type": "swoop", "path": paths[rng.randi() % paths.size()], "n": clampi(int(round(4.0 * grow)), 4, 9),
-				"hp": 1.3 * u, "gun": maxf(1.2, 2.4 - 0.045 * float(lv)) if unlocked("swoop_gun", lv) and rng.randf() < 0.35 + 0.02 * float(lv) else 0.0,
+				"hp": 1.3 * u, "gun": maxf(1.0, 2.0 - 0.04 * float(lv)) if unlocked("swoop_gun", lv) and rng.randf() < 0.35 + 0.02 * float(lv) else 0.0,
 				"speed": 1.0 + 0.004 * float(lv)}
 		"squad":
 			var w := FlightCfg.world_of(lv)
@@ -159,19 +159,19 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 			if lv >= 8:
 				shapes.append("rows")
 			var lead := "aim"
-			if lv >= 6:
+			if lv >= 4:
 				lead = "spread3"
 			if w >= 3 and rng.randf() < 0.5:
 				lead = "ring"
 			return {"type": "squad", "n": clampi(int(round(3.5 * grow)), 4, 8), "hp": 1.4 * u,
 				"shape": shapes[rng.randi() % shapes.size()], "y": rng.randf_range(230.0, 340.0),
-				"hold": clampf(8.0 + 0.1 * float(lv), 8.0, 12.0), "gun": clampf(2.7 - 0.045 * float(lv), 1.3, 2.7),
+				"hold": clampf(8.0 + 0.1 * float(lv), 8.0, 12.0), "gun": clampf(2.2 - 0.04 * float(lv), 1.0, 2.2),
 				"dive_gap": clampf(2.6 - 0.02 * float(lv), 1.4, 2.6), "lead_pattern": lead}
 		"flock_pair":
 			return {"type": "flock_pair", "count": clampi(int(round(3.0 * grow)), 3, 8), "hp": 1.5 * u}
 		"gunner":
 			return {"type": "gunner", "count": clampi(int(round(3.0 * grow)), 3, 10), "hp": 1.6 * u,
-				"gun": clampf(2.3 - 0.04 * float(lv), 1.1, 2.3)}
+				"gun": clampf(1.9 - 0.04 * float(lv), 0.9, 1.9)}
 		"crow":
 			return {"type": "crow", "n": clampi(1 + int(prog * 2.0 * saw) + lv / 12, 1, 4), "hp": 4.0 * u}
 		"wall":

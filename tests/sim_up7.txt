@@ -1,25 +1,25 @@
-L  1 WIN        nails   p2 t   82s  boss  0.0s  lost 0 caught 0  bolts  71/134  medals 5  paid    94 | W2 E1 B1 G2  coins 124
-L  2 WIN        springs p3 t   88s  boss  0.0s  lost 0 caught 0  bolts  51/142  medals 5  paid    85 | W2 E2 B2 G2  coins 119
-L  3 WIN        nails   p2 t   88s  boss  0.0s  lost 2 caught 2  bolts  59/115  medals 5  paid   106 | W3 E2 B2 G3  coins 115
-L  4 WIN        nails   p3 t   93s  boss  0.0s  lost 3 caught 3  bolts  55/115  medals 5  paid   113 | W3 E3 B3 G3  coins 118
-L  5 WIN        nails   p3 t   94s  boss  0.0s  lost 6 caught 5  bolts  65/133  medals 1  paid   140 | W3 E3 B3 G4  coins 183
-L  6 WIN  king  nails   p2 t  135s  boss 73.2s  lost 6 caught 6  bolts  65/147  medals 5  paid   155 | W4 E4 B3 G4  coins 188
-L  7 WIN        saws    p2 t   96s  boss  0.0s  lost 1 caught 1  bolts  75/126  medals 5  paid   174 | W4 E4 B4 G5  coins 197
-L  8 WIN        nails   p4 t   98s  boss  0.0s  lost 1 caught 1  bolts  47/147  medals 5  paid   137 | W5 E5 B4 G5  coins 154
-L  9 WIN        foam    p2 t  100s  boss  0.0s  lost 6 caught 6  bolts  72/123  medals 5  paid   179 | W5 E5 B5 G5  coins 243
-L 10 WIN        foam    p3 t  106s  boss  0.0s  lost 0 caught 0  bolts 113/177  medals 5  paid   245 | W6 E5 B5 G6  coins 258
-L 11 WIN        nails   p3 t  109s  boss  0.0s  lost 5 caught 4  bolts  83/154  medals 5  paid   204 | W6 E6 B6 G6  coins 232
-L 12 WIN  mama  nails   p2 t   93s  boss 28.3s  lost 7 caught 5  bolts  61/147  medals 5  paid   176 | W6 E6 B6 G7  coins 258
-L 13 WIN        rockets p5 t  109s  boss  0.0s  lost 2 caught 1  bolts 207/320  medals 5  paid   399 | W7 E6 B6 G7  coins 507
-L 14 WIN        foam    p2 t  111s  boss  0.0s  lost 4 caught 4  bolts 102/159  medals 5  paid   246 | W7 E7 B7 G8  coins 263
-L 15 WIN        nails   p5 t  113s  boss  0.0s  lost 4 caught 4  bolts 137/196  medals 5  paid   303 | W8 E7 B7 G8  coins 376
-L 16 WIN        nails   p5 t  115s  boss  0.0s  lost 5 caught 5  bolts 122/185  medals 5  paid   285 | W8 E8 B7 G8  coins 471
-L 17 WIN        nails   p4 t  118s  boss  0.0s  lost 9 caught 9  bolts 128/224  medals 5  paid   299 | W8 E8 B8 G9  coins 340
-L 18 WIN  king  nails   p5 t  143s  boss 63.7s  lost 8 caught 7  bolts 210/324  medals 5  paid   426 | W9 E8 B8 G9  coins 526
-L 19 WIN        zapper  p5 t  124s  boss  0.0s  lost 2 caught 2  bolts 267/383  medals 5  paid   516 | W9 E9 B9 G9  coins 562
-L 20 WIN        zapper  p5 t  123s  boss  0.0s  lost 7 caught 7  bolts 322/407  medals 5  paid   603 | W9 E9 B9 G10  coins 860
-L 21 WIN        nails   p4 t  127s  boss  0.0s  lost 7 caught 6  bolts 120/207  medals 5  paid   305 | W10 E10 B9 G10  coins 555
-L 22 WIN        nails   p4 t  127s  boss  0.0s  lost 5 caught 4  bolts 250/338  medals 5  paid   504 | W10 E10 B10 G10  coins 754
-L 23 WIN        zapper  p4 t  140s  boss  0.0s  lost 9 caught 7  bolts 157/269  medals 5  paid   369 | W10 E10 B10 G11  coins 738
-L 24 WIN  mama  springs p3 t  159s  boss 78.0s  lost 5 caught 5  bolts 100/201  medals 5  paid   288 | W11 E10 B10 G11  coins 641
-attempts 24  total play 44.9 min
+L  1 WIN        nails   p3 t   82s  boss  0.0s  lost 0 caught 0  bolts  78/137  medals 5  paid   101 | W2 E1 B1 G2  coins 131
+L  2 WIN        springs p5 t   89s  boss  0.0s  lost 3 caught 3  bolts  65/154  medals 5  paid   100 | W2 E2 B2 G2  coins 141
+L  3 WIN        rockets p5 t   88s  boss  0.0s  lost 0 caught 0  bolts  78/183  medals 5  paid   128 | W3 E2 B2 G3  coins 159
+L  4 WIN        nails   p3 t   92s  boss  0.0s  lost 6 caught 4  bolts 101/179  medals 1  paid   173 | W3 E3 B3 G3  coins 222
+L  5 WIN        nails   p3 t   92s  boss  0.0s  lost 7 caught 7  bolts  66/134  medals 5  paid   141 | W4 E3 B3 G4  coins 213
+L  6 WIN  king  nails   p2 t  135s  boss 72.7s  lost 6 caught 6  bolts  60/141  medals 5  paid   147 | W4 E4 B4 G4  coins 210
+L  7 WIN        saws    p3 t   96s  boss  0.0s  lost 2 caught 1  bolts  69/142  medals 1  paid   165 | W5 E4 B4 G5  coins 195
+L  8 WIN        nails   p3 t   98s  boss  0.0s  lost 4 caught 4  bolts  85/156  medals 5  paid   194 | W5 E5 B5 G5  coins 209
+L  9 WIN        rockets p3 t  100s  boss  0.0s  lost 2 caught 2  bolts  89/168  medals 5  paid   204 | W5 E5 B5 G6  coins 298
+L 10 WIN        nails   p4 t  102s  boss  0.0s  lost 2 caught 2  bolts 188/271  medals 5  paid   357 | W6 E6 B5 G6  coins 425
+L 11 WIN        zapper  p3 t  107s  boss  0.0s  lost 2 caught 1  bolts 193/273  medals 5  paid   369 | W7 E6 B6 G7  coins 379
+L 12 WIN  mama  nails   p2 t   92s  boss 26.8s  lost 2 caught 2  bolts  85/163  medals 5  paid   212 | W7 E7 B7 G7  coins 291
+L 13 WIN        rockets p5 t  109s  boss  0.0s  lost 2 caught 2  bolts 121/227  medals 5  paid   270 | W7 E7 B7 G8  coins 371
+L 14 WIN        foam    p3 t  111s  boss  0.0s  lost 3 caught 2  bolts 104/166  medals 5  paid   249 | W8 E7 B7 G8  coins 430
+L 15 WIN        springs p4 t  113s  boss  0.0s  lost 5 caught 4  bolts 120/190  medals 5  paid   278 | W8 E8 B8 G8  coins 328
+L 16 WIN        nails   p5 t  115s  boss  0.0s  lost 5 caught 4  bolts 114/211  medals 5  paid   273 | W8 E8 B8 G9  coins 361
+L 17 WIN        nails   p5 t  118s  boss  0.0s  lost 6 caught 4  bolts 102/209  medals 5  paid   260 | W9 E8 B8 G9  coins 381
+L 18 WIN  king  rockets p5 t  107s  boss 34.0s  lost 6 caught 4  bolts 217/345  medals 1  paid   437 | W9 E9 B8 G9  coins 578
+L 19 WIN        zapper  p5 t  127s  boss  0.0s  lost 2 caught 2  bolts 335/388  medals 7  paid   618 | W9 E9 B9 G10  coins 651
+L 20 WIN        zapper  p5 t  123s  boss  0.0s  lost 7 caught 7  bolts 161/261  medals 5  paid   362 | W10 E10 B9 G10  coins 403
+L 21 WIN        nails   p4 t  127s  boss  0.0s  lost 6 caught 5  bolts 139/213  medals 5  paid   333 | W10 E10 B10 G10  coins 431
+L 22 WIN        nails   p3 t  127s  boss  0.0s  lost 2 caught 2  bolts 288/353  medals 7  paid   561 | W10 E10 B10 G11  coins 607
+L 23 WIN        zapper  p4 t  138s  boss  0.0s  lost 7 caught 7  bolts 303/414  medals 5  paid   588 | W11 E10 B10 G11  coins 810
+L 24 WIN  mama  springs p4 t  148s  boss 64.9s  lost 11 caught 10  bolts 102/211  medals 5  paid   291 | W11 E11 B11 G11  coins 331
+attempts 24  total play 43.9 min

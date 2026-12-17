@@ -7,7 +7,7 @@ const WORLDS := 6
 # --- plane & controls ------------------------------------------------------
 const DRAG_GAIN := 1.25            # relative drag: finger delta * gain
 const STEER_RATE := 13.0           # lerp rate toward the finger target (engine adds more)
-const PLANE_MIN_Y := 0.42          # fraction of the screen height
+const PLANE_MIN_Y := 0.14          # fraction of the screen height (just under the HUD)
 const PLANE_BOTTOM_GAP := 120.0
 const HIT_RADIUS := 18.0           # generous shmup hitbox (much smaller than the sprite)
 const INVULN := 1.3                # seconds of blinking after a hit

@@ -30,6 +30,7 @@ var hold_secs := 10.0
 var dive_at := -1.0             # age at which this member breaks off and dives
 var pattern := "aim"            # aim | spread3 | ring
 var leader := false
+var burst2 := false             # members fire a 2-shot burst (later levels)
 var _age := 0.0
 var _st := "enter"              # enter, hold, dive, back, leave
 var _from := Vector2.ZERO
@@ -176,7 +177,11 @@ func _guns(delta: float) -> void:
 			for i in 8:
 				shoot.emit(position, Vector2.DOWN.rotated(TAU * float(i) / 8.0 + _age) * 240.0, "seed", 1)
 		_:
-			shoot.emit(muzzle, dir * 360.0, "seed", 1)
+			shoot.emit(muzzle, dir * 420.0, "seed", 1)
+			if burst2:
+				# a quick second shot slightly leading the plane
+				var lead := (target.position + Vector2(target.vel.x * 0.18 if target is HeroPlane else 0.0, 0) - position).normalized()
+				shoot.emit(muzzle + lead * 14.0, lead * 420.0, "seed", 1)
 
 
 func hit_test(p: Vector2) -> bool:

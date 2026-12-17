@@ -868,6 +868,7 @@ func _spawn_squad(ev: Dictionary) -> void:
 		fl.gun_interval = float(ev["gun"]) * (0.8 if k == 0 else 1.0)
 		fl.gun_t = 1.2 + float(k) * 0.37
 		fl.pattern = str(ev["lead_pattern"]) if k == 0 else "aim"
+		fl.burst2 = level >= 9
 		var o: int = order.find(k)
 		fl.dive_at = FlightFlyer.ENTER_SECS + 2.5 + float(o) * float(ev["dive_gap"]) if k != 0 else -1.0
 		fl._from = Vector2(view.x * 0.5 + side * (view.x * 0.5 + 80.0), -40.0 - float(k) * 30.0) if shape != "rows" else Vector2(view.x * 0.5 + off * 60.0, -80.0 - float(k) * 20.0)
