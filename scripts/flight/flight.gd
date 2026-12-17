@@ -115,6 +115,8 @@ func _ready() -> void:
 	cam.make_current()
 
 	sky = SquadSky.new()
+	sky.home_start = world_i == 1
+	sky.chunk_seed = level
 	add_child(sky)
 	sky.setup(ConfigBalance.THEMES[(world_i - 1) % ConfigBalance.THEMES.size()], view)
 
@@ -234,6 +236,7 @@ func _process(delta: float) -> void:
 
 	var dy := scroll_speed * delta
 	dist += dy
+	_maybe_baron()
 	sky.scroll(dy)
 	field.scroll(dy)
 	for th in things.get_children():
@@ -552,6 +555,28 @@ func use_bomb() -> void:
 		boss.hit(boss.max_hp * FlightCfg.BOMB_BOSS_FRAC)
 	plane.invuln = maxf(plane.invuln, 0.8)
 	field.pop(Vector2(view.x * 0.5, view.y * 0.45), Loc.t("bomb_pop"), Color(1, 0.95, 0.85), 72)
+
+
+var _baron_done := false
+
+
+## The Baron overtakes them once in a few levels of every world (story beat).
+func _maybe_baron() -> void:
+	if _baron_done or bot or not Art.has("baron_plane") or level < 20:
+		return
+	var idx := (level - 1) % FlightCfg.LEVELS_PER_WORLD + 1
+	if not idx in [4, 10, 15, 20] or dist < plan_len * 0.42:
+		return
+	_baron_done = true
+	var b := BaronFlyby.new()
+	b.view = view
+	b.lane_x = view.x - 170.0 if plane.position.x < view.x * 0.5 else 170.0
+	b.shed.connect(func(at: Vector2) -> void:
+		field.add_coin(at, 5)
+		fx.sparks_at(at, 6, Color(1.0, 0.85, 0.3)))
+	world.add_child(b)
+	Audio.play("whistle", 0.6, -2.0)
+	Juice.shake(0.5)
 
 
 func _drop(at: Vector2, kind: String) -> void:

@@ -53,6 +53,13 @@ func _draw() -> void:
 		draw_set_transform(Vector2(0, oy - tsz.y), 0.0, Vector2(0.75, 0.75))
 		draw_texture_rect(ground, Rect2(Vector2.ZERO, Vector2(view.x, view.y + tsz.y * 2.0) / 0.75), true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# painted map chunks (nature + objects as one painting) replace tiles & props
+	var nch := _count_art("map_%s_" % kind, 16)
+	if nch > 0:
+		_draw_chunks(kind, nch)
+		if clouds:
+			_draw_clouds()
+		return
 	var first := int(floor(offset / ROW)) - 1
 	var rows := int(ceil(view.y / ROW)) + 2
 	# winding road / river across the whole level
@@ -72,6 +79,50 @@ func _draw() -> void:
 			"space": _row_space(k, y)
 	if clouds and kind != "space":
 		_draw_clouds()
+
+
+var _chunk_seq: Array = []
+
+
+## Chunk j (0 = the start of the level) -> [texture index, mirrored].
+## Chunk 01 is the "home" painting (the yard they take off from): it opens
+## world-1 levels only. The rest never repeat back to back; mirroring doubles
+## the variety.
+var home_start := true
+var chunk_seed := 0          # the level number, so each level has its own order
+
+
+func _chunk_at(j: int, n: int) -> Array:
+	while _chunk_seq.size() <= j:
+		var i := _chunk_seq.size()
+		var pool := n - 1 if n > 2 else n
+		var lo := 1 if n > 2 else 0
+		if i == 0 and home_start:
+			_chunk_seq.append([0, false])
+		elif i == 0:
+			_chunk_seq.append([lo + int(_h(7 + chunk_seed, 3) * float(pool)) % pool, false])
+		else:
+			var prev: int = _chunk_seq[i - 1][0] - lo
+			var nxt := lo + ((maxi(prev, 0) + 1 + int(_h(i + chunk_seed * 131, 5) * float(maxi(pool - 1, 1)))) % pool) if pool > 1 else lo
+			_chunk_seq.append([nxt, _h(i + chunk_seed * 131, 9) < 0.5])
+	return _chunk_seq[j]
+
+
+func _draw_chunks(kind: String, n: int) -> void:
+	var t0 := Art.tex("map_%s_01" % kind)
+	var ch := view.x * t0.get_size().y / t0.get_size().x
+	var j0 := maxi(0, int(floor(offset / ch)))
+	var j1 := int(floor((offset + view.y) / ch))
+	for j in range(j0, j1 + 1):
+		var c := _chunk_at(j, n)
+		var tex := Art.tex("map_%s_%02d" % [kind, int(c[0]) + 1])
+		var top := view.y + offset - float(j + 1) * ch
+		if bool(c[1]):
+			draw_set_transform(Vector2(view.x, top), 0.0, Vector2(-1, 1))
+		else:
+			draw_set_transform(Vector2(0, top), 0.0, Vector2.ONE)
+		draw_texture_rect(tex, Rect2(0, 0, view.x, ch + 1.0), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Painted props (from the art packs): env_<kind>_01..12 small props scattered,

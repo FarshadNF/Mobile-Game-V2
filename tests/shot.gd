@@ -44,6 +44,35 @@ func _ready() -> void:
 		GameState.parts = {"wings": 17, "engine": 18, "body": 19, "gun": 20}
 		GameState.best_level = 100
 		await _scene("workshop", "garage_t5")
+	if what == "boss":
+		GameState.parts = {"wings": 9, "engine": 9, "body": 9, "gun": 9}
+		GameState.seen["intro"] = true
+		for lv in [24, 20]:
+			GameState.level = lv
+			var sv := _vp()
+			var g: Node = load("res://scenes/flight.tscn").instantiate()
+			g.bot = true
+			sv.add_child(g)
+			await _wait(10)
+			g.start()
+			if lv == 24:
+				g._start_boss()
+			else:
+				g.bot = false
+				g.dist = g.plan_len * 0.43
+			var sim := preload("res://tests/flight_sim.gd").new()
+			for f in 60 * 9:
+				sim._bot(g)
+				g.plane.invuln = 2.0
+				await get_tree().process_frame
+				if lv == 24 and f in [200, 330, 360, 470]:
+					if f == 330 and g.boss != null:
+						g.boss.hit(g.boss.max_hp * 0.6)
+					await _snap(sv, "boss_%d_%d" % [lv, f])
+				if lv == 20 and f in [40, 70, 100]:
+					await _snap(sv, "baron_%d" % f)
+			sim.free()
+			sv.queue_free()
 	if what == "story":
 		await _story()
 	if what == "motion":

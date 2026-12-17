@@ -97,6 +97,13 @@ func _build() -> void:
 	layer.add_child(ui)
 	UIKit.fill_parent(ui)
 
+	# readable header strip over the busy tool wall
+	var strip := ColorRect.new()
+	strip.color = Color(0.06, 0.05, 0.1, 0.62)
+	strip.position = Vector2.ZERO
+	strip.size = Vector2(view.x, 134)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(strip)
 	var back := UIKit.icon_button("", "back", UIKit.PANEL_HI, 84, 30)
 	UIKit.corner(back, "tl", 84, 84, 18, 14)
 	back.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/menu.tscn"))

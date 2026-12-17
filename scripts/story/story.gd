@@ -21,7 +21,8 @@ const CAST := {
 }
 const EXPR_FALLBACK := {
 	"bolt": ["proud", "flat", "scared"], "nut": ["flat", "happy", "scared"],
-	"mom": ["angry", "soft", "furious"], "king": ["flat", "angry"], "baron": ["smug", "angry"],
+	"mom": ["angry", "soft", "furious"], "king": ["proud", "angry", "defeated"], "baron": ["smug", "angry", "shocked"],
+	"ufo": ["calm", "surprised"], "storm": ["flat"],
 }
 
 const BEATS := {
@@ -64,7 +65,7 @@ const BEATS := {
 		["king", "flat", "Formation! Teach them some manners!", "آرایش! یه کم ادبشون کنین!"],
 	],
 	"post_6": [
-		["king", "flat", "My crown... MY CROWN!", "تاجم... تاااجم!"],
+		["king", "defeated", "My crown... MY CROWN!", "تاجم... تاااجم!"],
 		["nut", "happy", "He'll be back. Kings always come back.", "برمی‌گرده. شاه‌ها همیشه برمی‌گردن."],
 		["bolt", "proud", "Let him. Garage, Nut. We've got a new look to bolt on.", "بذار بیاد. بریم گاراژ نات؛ یه ظاهر جدید داریم که باید ببندیم."],
 	],
@@ -106,12 +107,12 @@ const BEATS := {
 		["nut", "happy", "So are my upgrades. Visit the garage!", "ارتقاهای منم جدی شدن. یه سر به گاراژ بزن!"],
 	],
 	"pre_18": [
-		["king", "flat", "YOU again! I polished my crown for this!", "باز شما؟! برای این روز تاجم رو برق انداختم!"],
+		["king", "angry", "YOU again! I polished my crown for this!", "باز شما؟! برای این روز تاجم رو برق انداختم!"],
 		["nut", "flat", "It's crooked.", "کجه."],
-		["king", "flat", "...ATTACK!", "...حمله!"],
+		["king", "angry", "...ATTACK!", "...حمله!"],
 	],
 	"post_18": [
-		["king", "flat", "Retreat! Retreat with dignity!", "عقب‌نشینی! با وقار عقب‌نشینی کنین!"],
+		["king", "defeated", "Retreat! Retreat with dignity!", "عقب‌نشینی! با وقار عقب‌نشینی کنین!"],
 	],
 	"pre_20": [
 		["baron", "smug", "Well, well. A flying bathtub. In MY rally.", "به‌به. یه وانِ پرنده. تو رالیِ من."],
@@ -152,7 +153,7 @@ const BEATS := {
 		["bolt", "proud", "Nice court. Shame about the crown.", "دربار قشنگیه. حیف که تاجت کجه."],
 	],
 	"post_48": [
-		["king", "flat", "I... bow. Coo.", "من... تعظیم می‌کنم. بُق‌بُقو."],
+		["king", "defeated", "I... bow. Coo.", "من... تعظیم می‌کنم. بُق‌بُقو."],
 		["mom", "soft", "Boys! I saw you on TV! Wear your scarves!", "پسرا! تو تلویزیون دیدمتون! شال‌گردن‌هاتون رو ببندین!"],
 	],
 	# ------------------------------------------------------------ WORLD 3: the sea
@@ -191,13 +192,13 @@ const BEATS := {
 		["bolt", "proud", "Grandpa's last page: 'Keep going up.'", "صفحه‌ی آخرِ بابابزرگ: «همین‌طور برو بالا.»"],
 	],
 	"pre_144": [
-		["ufo", "flat", "Contract says: no bathtubs past this point.", "طبقِ قرارداد: از این‌جا به بعد وان ممنوعه."],
+		["ufo", "calm", "Contract says: no bathtubs past this point.", "طبقِ قرارداد: از این‌جا به بعد وان ممنوعه."],
 		["baron", "angry", "Stop them! I'm paying you triple!", "جلوشون رو بگیر! سه برابر پول می‌دم!"],
 		["bolt", "proud", "Nut. Everything we've got.", "نات. هر چی داریم."],
 		["nut", "happy", "Everything we've got is a bathtub and a toaster.", "هر چی داریم یه وانه و یه توستر."],
 	],
 	"ending": [
-		["baron", "angry", "Impossible! Beaten by a BATHTUB?!", "غیرممکنه! از یه وان شکست خوردم؟!"],
+		["baron", "shocked", "Impossible! Beaten by a BATHTUB?!", "غیرممکنه! از یه وان شکست خوردم؟!"],
 		["bolt", "proud", "A bathtub, a door, and a toaster.", "یه وان، یه در، و یه توستر."],
 		["nut", "happy", "And Grandpa's notebook.", "و دفترچه‌ی بابابزرگ."],
 		["mom", "soft", "Boys! Dinner's ready! ...And bring my tub.", "پسرا! شام حاضره! ...وانم رو هم بیارین."],

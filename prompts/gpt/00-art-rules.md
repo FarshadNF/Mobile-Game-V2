@@ -29,3 +29,10 @@ These rules come from reviewing every image delivered so far. Each rule fixes a 
 
 ## E. Save the image quota: use SHEETS
 ChatGPT limits how many images can be made. **Put several small objects on ONE image** whenever a task allows it: e.g. 12 props of a world on one 1536×1024 sheet, in a 4×3 grid, on flat magenta, objects not touching. The game director cuts them apart automatically. One sheet = one image instead of twelve.
+
+## F. Lessons from packs 08 and 09 (what went well, keep doing it)
+- Packs 08 and 09 followed the rules: one image at a time, stopped, honest report. The painted map chunks, the portraits, the top-down garage and the Baron's plane are exactly the target quality.
+- **Still wrong:** the tier-4 engine was asked "from above" twice and came back in FRONT view both times. If you cannot change a perspective, say so in the report instead of delivering it again.
+- **Do not add props nobody asked for to rig parts** (Mom's body came with a rolling pin). Extra objects break the animation.
+- Magenta is fine even if not exactly #FF00FF; the game director's tools handle it. Keep the parts well apart.
+

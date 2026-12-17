@@ -1,13 +1,9 @@
-L  1 WIN        nails   p2 t   82s  boss  0.0s  lost 2 caught 2  bolts  50/122  medals 5  paid    73 | W1 E1 B1 G1  coins 73
-L  2 WIN        springs p5 t   89s  boss  0.0s  lost 4 caught 4  bolts  56/149  medals 5  paid    90 | W1 E1 B1 G2  coins 118
-L  3 WIN        rockets p5 t   88s  boss  0.0s  lost 0 caught 0  bolts 113/191  medals 5  paid   170 | W2 E2 B1 G2  coins 198
-L  4 WIN        nails   p2 t   96s  boss  0.0s  lost 6 caught 5  bolts  53/112  medals 5  paid   111 | W3 E2 B2 G3  coins 154
-L  5 WIN        nails   p2 t   93s  boss  0.0s  lost 6 caught 6  bolts  59/126  medals 5  paid   132 | W3 E3 B3 G3  coins 176
-L  6 WIN  king  saws    p2 t  143s  boss 80.8s  lost 4 caught 3  bolts  30/129  medals 5  paid   102 | W4 E3 B3 G4  coins 128
-L  7 WIN        saws    p2 t   96s  boss  0.0s  lost 4 caught 3  bolts  71/139  medals 1  paid   168 | W4 E4 B3 G4  coins 221
-L  8 WIN        nails   p3 t   98s  boss  0.0s  lost 3 caught 3  bolts  53/129  medals 5  paid   146 | W4 E4 B4 G5  coins 202
-L  9 WIN        nails   p4 t  100s  boss  0.0s  lost 2 caught 2  bolts 113/188  medals 5  paid   240 | W5 E5 B4 G5  coins 262
-L 10 WIN        rockets p5 t  102s  boss  0.0s  lost 1 caught 1  bolts 182/269  medals 5  paid   348 | W5 E5 B5 G6  coins 405
-L 11 WIN        zapper  p5 t  109s  boss  0.0s  lost 5 caught 5  bolts 215/285  medals 5  paid   402 | W6 E6 B6 G6  coins 462
-L 12 WIN  mama  zapper  p3 t   76s  boss 11.4s  lost 1 caught 1  bolts 158/255  medals 5  paid   321 | W7 E7 B6 G7  coins 333
-attempts 12  total play 19.5 min
+L  1 WIN        nails   p2 t   82s  boss  0.0s  lost 3 caught 3  bolts  60/126  medals 5  paid    83 | W1 E1 B1 G1  coins 83
+L  2 WIN        springs p3 t   87s  boss  0.0s  lost 3 caught 3  bolts  58/138  medals 5  paid    92 | W1 E1 B1 G2  coins 130
+L  3 WIN        nails   p2 t   88s  boss  0.0s  lost 3 caught 3  bolts  60/118  medals 5  paid   107 | W2 E2 B1 G2  coins 147
+L  4 WIN        nails   p4 t   92s  boss  0.0s  lost 1 caught 1  bolts  59/129  medals 5  paid   118 | W2 E2 B2 G3  coins 165
+L  5 WIN        nails   p3 t   94s  boss  0.0s  lost 10 caught 9  bolts  78/144  medals 1  paid   158 | W3 E3 B3 G3  coins 158
+L  6 WIN  king  nails   p2 t  118s  boss 55.6s  lost 5 caught 4  bolts  39/128  medals 1  paid   116 | W4 E3 B3 G4  coins 124
+L  7 WIN        saws    p2 t   96s  boss  0.0s  lost 2 caught 2  bolts  82/120  medals 5  paid   185 | W4 E4 B3 G4  coins 234
+L  8 WIN        foam    p2 t  102s  boss  0.0s  lost 7 caught 6  bolts  77/107  medals 5  paid   182 | W4 E4 B4 G5  coins 251
+attempts 8  total play 12.6 min

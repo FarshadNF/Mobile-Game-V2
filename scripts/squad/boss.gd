@@ -77,6 +77,8 @@ func hit_test(p: Vector2) -> bool:
 				_last_pod = i
 				return true
 		return lp.length() < 150.0       # bounce off the shield
+	if kind == "mama" and Art.has("mom_machine"):
+		return absf(lp.x) < 140.0 and lp.y > -150.0 and lp.y < 230.0
 	return absf(lp.x) < 140.0 and absf(lp.y) < 100.0
 
 
@@ -174,7 +176,7 @@ func _attack() -> void:
 		"mama":
 			_throw = 1.0
 			var n2 := 1 + mini(level / 4, 2) + (2 if phase == 2 else 0)
-			var hand := global_position + Vector2(110.0, 40.0)
+			var hand := global_position + _mom_hand()
 			for i in n2:
 				var off := 0.0 if n2 == 1 else (float(i) / float(n2 - 1) - 0.5) * 220.0
 				var travel := maxf(0.6, ((target.position.y if target else 1000.0) - hand.y) / 630.0)
@@ -247,7 +249,72 @@ func _draw_king() -> void:
 	poly(PackedVector2Array([Vector2(-12, 78), Vector2(12, 78), Vector2(0, 104)]), Color(1.0, 0.62, 0.18), 3.0)
 
 
+## Mom rig (cut-out parts): washing machine, Mom, her throwing arm (pivots at
+## the shoulder: winds back before a throw, flings on release), angry face
+## and ear steam in phase 2. Units are relative to the machine width.
+const MOM_M := 300.0
+const MOM_BODY_W := 0.72
+const MOM_BODY_CY := -104.0
+const MOM_ARM_W := 0.42
+const MOM_SHOULDER := Vector2(0.09, 0.45)     # on the body texture (0..1)
+const MOM_JOINT := Vector2(0.90, 0.86)        # on the arm texture (0..1)
+const MOM_HAND := Vector2(0.22, 0.18)         # on the arm texture (0..1)
+
+
+func _mom_base() -> Transform2D:
+	# the rig is taller than the old single image: sit it lower so her head clears the HUD
+	return Transform2D(sin(t * 1.3) * 0.04, Vector2(0, 70.0 + sin(t * 2.2) * 6.0))
+
+
+func _mom_arm_xf() -> Transform2D:
+	var body := Art.tex("mom_body")
+	var bw := MOM_M * MOM_BODY_W
+	var bh := bw * body.get_size().y / body.get_size().x
+	var sh := Vector2(-bw * 0.5 + MOM_SHOULDER.x * bw, MOM_BODY_CY - bh * 0.5 + MOM_SHOULDER.y * bh)
+	var wind := clampf(1.0 - _atk_t / 0.45, 0.0, 1.0) if _enter >= 1.0 else 0.0
+	var rot := sin(t * (2.0 if phase == 1 else 3.5)) * 0.10 + 0.45 * wind - 1.25 * _throw
+	return _mom_base() * Transform2D(rot, sh)
+
+
+## Where the slipper leaves her hand (boss-local).
+func _mom_hand() -> Vector2:
+	if not Art.has("mom_arm"):
+		return Vector2(110.0, 40.0)
+	var arm := Art.tex("mom_arm")
+	var aw := MOM_M * MOM_ARM_W
+	var asz := Vector2(aw, aw * arm.get_size().y / arm.get_size().x)
+	return _mom_arm_xf() * ((MOM_HAND - MOM_JOINT) * asz)
+
+
+func _draw_mama_rig() -> void:
+	var tint := Color(1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash)
+	var base := _mom_base()
+	var body := Art.tex("mom_body")
+	var bw := MOM_M * MOM_BODY_W
+	var bh := bw * body.get_size().y / body.get_size().x
+	# arm behind her body (it comes out from the sleeve)
+	var arm := Art.tex("mom_arm")
+	var aw := MOM_M * MOM_ARM_W
+	var asz := Vector2(aw, aw * arm.get_size().y / arm.get_size().x)
+	Art.draw_xf(self, "mom_arm", _mom_arm_xf() * Transform2D(0.0, -(MOM_JOINT - Vector2(0.5, 0.5)) * asz), aw, tint)
+	Art.draw_xf(self, "mom_body", base * Transform2D(0.0, Vector2(0, MOM_BODY_CY)), bw, tint)
+	if phase == 2 and Art.has("mom_face"):
+		var fc := Vector2(0, MOM_BODY_CY - bh * 0.5 + 0.20 * bh)
+		var shake := Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5))
+		Art.draw_xf(self, "mom_face", base * Transform2D(0.0, fc + shake), bw * 0.60, tint)
+		if Art.has("mom_steam"):
+			for sd: float in [-1.0, 1.0]:
+				var k := fmod(t * 1.6 + (0.5 if sd > 0.0 else 0.0), 1.0)
+				var sp := fc + Vector2(sd * (bw * 0.34 + 30.0 * k), -10.0 - 50.0 * k)
+				Art.draw_xf(self, "mom_steam", base * Transform2D(0.0, sp), 46.0 + 30.0 * k, Color(1, 1, 1, 1.0 - k), sd)
+	Art.draw_xf(self, "mom_machine", base * Transform2D(0.0, Vector2(0, 30)), MOM_M, tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _draw_mama() -> void:
+	if Art.has("mom_machine") and Art.has("mom_body") and Art.has("mom_arm"):
+		_draw_mama_rig()
+		return
 	var key := "boss_mama_angry" if phase == 2 and Art.has("boss_mama_angry") else "boss_mama"
 	if Art.has(key):
 		var pulse := 1.0 + 0.06 * _throw + (0.02 * sin(t * 18.0) if phase == 2 else 0.0)
