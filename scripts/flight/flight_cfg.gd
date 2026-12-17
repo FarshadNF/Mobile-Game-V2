@@ -69,8 +69,10 @@ static func gun_mult(gun_level: int) -> float:
 
 
 ## What an average player's gun level is at a global level (balance anchor).
+## Matches what the sim bot actually buys with ~60% of the bolts (about one
+## gun level every two levels in world 1), saturating toward the cap of 20.
 static func expected_gun(lv: int) -> float:
-	return 1.0 + float(lv - 1) / 6.0
+	return 1.0 + 19.0 * (1.0 - exp(-float(lv - 1) / 36.0))
 
 
 # --- in-level weapons (picked up from supply crates during a level) --------

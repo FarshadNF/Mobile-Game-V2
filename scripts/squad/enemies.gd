@@ -248,6 +248,11 @@ func _draw_crow() -> void:
 		while dash0 < view.y - position.y:
 			draw_line(Vector2(0, dash0 + 30.0), Vector2(0, dash0 + 50.0), Color(1.0, 0.25, 0.3, 0.7), 4.0)
 			dash0 += 36.0
+	if Art.has("enemy_crow_f1"):
+		# real wing beats; wings tucked in for the dive
+		var fr := 3 if _state == 2 else 1 + int(t * (14.0 if _state == 1 else 8.0)) % 2
+		if art("enemy_crow_f%d" % fr, 76.0 if _state == 2 else 96.0):
+			return
 	if art("enemy_crow", 70.0 if _state == 2 else 84.0, Vector2.ZERO, 0.0, 0.9 + 0.1 * sin(t * 12.0)):
 		return
 	if _state == 1 and target != null:
@@ -298,6 +303,16 @@ func _draw_kite() -> void:
 
 
 func _draw_bomber() -> void:
+	if Art.has("bomber_balloon") and Art.has("bomber_basket"):
+		# the basket swings on its ropes under the balloon
+		var sw := sin(t * 2.2) * 0.16
+		var hf := hit_flash
+		var tint := Color(1.0 + 1.8 * hf, 1.0 + 1.8 * hf, 1.0 + 1.8 * hf)
+		var piv := Vector2(0, 18)
+		Art.draw_xf(self, "bomber_basket", Transform2D(sw, piv) * Transform2D(0.0, Vector2(0, 36)), 62.0, tint)
+		Art.draw_xf(self, "bomber_balloon", Transform2D(sin(t * 1.3) * 0.04, Vector2(0, -26)), 112.0 * (1.0 + 0.06 * hf), tint)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	if art("enemy_bomber", 120.0):
 		return
 	var c := Color(1.0, 0.45, 0.3).lerp(Color.WHITE, hit_flash * 0.5)

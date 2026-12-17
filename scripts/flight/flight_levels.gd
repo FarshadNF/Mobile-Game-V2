@@ -151,7 +151,7 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 			if unlocked("loop", lv):
 				paths.append_array(["loop_l", "loop_r"])
 			return {"type": "swoop", "path": paths[rng.randi() % paths.size()], "n": clampi(int(round(4.0 * grow)), 4, 9),
-				"hp": 1.3 * u, "gun": maxf(1.3, 2.6 - 0.04 * float(lv)) if unlocked("swoop_gun", lv) and rng.randf() < 0.35 + 0.02 * float(lv) else 0.0,
+				"hp": 1.3 * u, "gun": maxf(1.2, 2.4 - 0.045 * float(lv)) if unlocked("swoop_gun", lv) and rng.randf() < 0.35 + 0.02 * float(lv) else 0.0,
 				"speed": 1.0 + 0.004 * float(lv)}
 		"squad":
 			var w := FlightCfg.world_of(lv)
@@ -165,7 +165,7 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 				lead = "ring"
 			return {"type": "squad", "n": clampi(int(round(3.5 * grow)), 4, 8), "hp": 1.4 * u,
 				"shape": shapes[rng.randi() % shapes.size()], "y": rng.randf_range(230.0, 340.0),
-				"hold": clampf(8.0 + 0.1 * float(lv), 8.0, 12.0), "gun": clampf(3.0 - 0.035 * float(lv), 1.5, 3.0),
+				"hold": clampf(8.0 + 0.1 * float(lv), 8.0, 12.0), "gun": clampf(2.7 - 0.045 * float(lv), 1.3, 2.7),
 				"dive_gap": clampf(2.6 - 0.02 * float(lv), 1.4, 2.6), "lead_pattern": lead}
 		"flock_pair":
 			return {"type": "flock_pair", "count": clampi(int(round(3.0 * grow)), 3, 8), "hp": 1.5 * u}
@@ -194,5 +194,5 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 ## Boss HP: seconds of PERFECT damage output (a real fight lasts ~2x: dodging, moving).
 static func boss_hp(lv: int, role: String) -> float:
 	var dps := FlightCfg.gun_mult(int(floor(FlightCfg.expected_gun(lv)))) / FlightCfg.FIRE_INTERVAL
-	var secs := {"mini": 24.0, "preview": 30.0, "mid": 34.0, "world": 44.0}.get(role, 28.0) as float
+	var secs := {"mini": 24.0, "preview": 36.0, "mid": 40.0, "world": 50.0}.get(role, 28.0) as float
 	return dps * secs * (1.0 + 0.01 * float(lv - 1))

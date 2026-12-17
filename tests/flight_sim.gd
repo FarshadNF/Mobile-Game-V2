@@ -18,7 +18,10 @@ func _ready() -> void:
 		last = int(args[0])
 	if args.size() > 1:
 		skill = float(args[1])
-	out = FileAccess.open("res://tests/flight_sim.txt", FileAccess.WRITE)
+	if args.size() > 3:
+		no_upgrades = args[3] == "noup"
+	var fname := "res://tests/flight_sim.txt" if args.size() <= 4 else "res://tests/%s.txt" % args[4]
+	out = FileAccess.open(fname, FileAccess.WRITE)
 	GameState.reset_progress()
 	GameState.total_runs = 10
 	if args.size() > 2:
@@ -49,7 +52,12 @@ func _line(s: String) -> void:
 	out.flush()
 
 
+var no_upgrades := false
+
+
 func _spend() -> void:
+	if no_upgrades:
+		return
 	var guard := 0
 	while guard < 100:
 		guard += 1

@@ -1,0 +1,73 @@
+L  1 WIN        nails   p2 t   82s  boss  0.0s  lost 1 caught 0  bolts  59/128  medals 1  paid    82 | W1 E1 B1 G1  coins 202
+L  2 WIN        springs p3 t   88s  boss  0.0s  lost 4 caught 4  bolts  60/140  medals 5  paid    95 | W1 E1 B1 G1  coins 297
+L  3 WIN        rockets p3 t   88s  boss  0.0s  lost 2 caught 2  bolts  64/143  medals 5  paid   112 | W1 E1 B1 G1  coins 409
+L  4 WIN        nails   p2 t   98s  boss  0.0s  lost 5 caught 5  bolts  67/110  medals 5  paid   129 | W1 E1 B1 G1  coins 538
+L  5 WIN        nails   p2 t   96s  boss  0.0s  lost 10 caught 9  bolts  48/118  medals 1  paid   116 | W1 E1 B1 G1  coins 654
+L  6 WIN  king  nails   p1 t  219s  boss 156.5s  lost 13 caught 10  bolts  44/132  medals 1  paid   123 | W1 E1 B1 G1  coins 777
+L  7 WIN        nails   p2 t   96s  boss  0.0s  lost 4 caught 4  bolts  48/111  medals 5  paid   134 | W1 E1 B1 G1  coins 911
+L  8 WIN        foam    p1 t  102s  boss  0.0s  lost 9 caught 8  bolts  55/ 91  medals 1  paid   149 | W1 E1 B1 G1  coins 1060
+L  9 WIN        rockets p3 t  100s  boss  0.0s  lost 5 caught 4  bolts  63/137  medals 5  paid   165 | W1 E1 B1 G1  coins 1225
+L 10 WIN        nails   p2 t  106s  boss  0.0s  lost 8 caught 8  bolts  69/121  medals 5  paid   179 | W1 E1 B1 G1  coins 1404
+L 11 WIN        nails   p1 t  110s  boss  0.0s  lost 7 caught 5  bolts  38/ 97  medals 1  paid   137 | W1 E1 B1 G1  coins 1541
+L 12 WIN  mama  nails   p1 t  306s  boss 241.3s  lost 24 caught 21  bolts  32/118  medals 1  paid   132 | W1 E1 B1 G1  coins 1673
+L 13 WIN        nails   p3 t  109s  boss  0.0s  lost 10 caught 8  bolts  59/109  medals 1  paid   177 | W1 E1 B1 G1  coins 1850
+L 14 WIN        nails   p1 t  111s  boss  0.0s  lost 7 caught 6  bolts  50/109  medals 1  paid   168 | W1 E1 B1 G1  coins 2018
+L 15 WIN        nails   p2 t  113s  boss  0.0s  lost 7 caught 7  bolts  56/102  medals 5  paid   182 | W1 E1 B1 G1  coins 2200
+L 16 WIN        nails   p1 t  115s  boss  0.0s  lost 5 caught 4  bolts  58/103  medals 5  paid   189 | W1 E1 B1 G1  coins 2389
+L 17 WIN        nails   p1 t  122s  boss  0.0s  lost 9 caught 8  bolts  46/107  medals 5  paid   176 | W1 E1 B1 G1  coins 2565
+L 18 LOSE king  nails   p1 t  254s  boss 170.4s  lost 21 caught 17  bolts  27/ 70  medals 0  paid     8 | W1 E1 B1 G1  coins 2573
+L 18 LOSE king  nails   p1 t  246s  boss 162.7s  lost 21 caught 17  bolts  35/ 74  medals 0  paid    11 | W1 E1 B1 G1  coins 2584
+L 18 LOSE king  nails   p1 t  191s  boss 107.6s  lost 14 caught 10  bolts  29/ 70  medals 0  paid     9 | W1 E1 B1 G1  coins 2593
+L 18 LOSE king  nails   p1 t  205s  boss 121.2s  lost 19 caught 15  bolts  39/ 72  medals 0  paid    12 | W1 E1 B1 G1  coins 2605
+L 18 LOSE king  nails   p1 t  146s  boss 62.3s  lost 8 caught 4  bolts  34/ 74  medals 0  paid    10 | W1 E1 B1 G1  coins 2615
+L 18 LOSE king  nails   p1 t  201s  boss 117.3s  lost 19 caught 15  bolts  36/ 71  medals 0  paid    11 | W1 E1 B1 G1  coins 2626
+L 18 LOSE king  nails   p1 t  183s  boss 99.9s  lost 13 caught 9  bolts  14/ 69  medals 0  paid     4 | W1 E1 B1 G1  coins 2630
+L 18 LOSE king  nails   p1 t  285s  boss 201.3s  lost 26 caught 22  bolts  26/ 73  medals 0  paid     8 | W1 E1 B1 G1  coins 2638
+L 18 LOSE king  nails   p1 t  226s  boss 142.4s  lost 19 caught 15  bolts  19/ 73  medals 0  paid     6 | W1 E1 B1 G1  coins 2644
+L 18 LOSE king  nails   p1 t  208s  boss 125.0s  lost 17 caught 13  bolts  37/ 74  medals 0  paid    11 | W1 E1 B1 G1  coins 2655
+L 18 LOSE king  nails   p1 t  243s  boss 159.9s  lost 21 caught 17  bolts  32/ 73  medals 0  paid    10 | W1 E1 B1 G1  coins 2665
+L 18 LOSE king  nails   p1 t  163s  boss 79.6s  lost 13 caught 9  bolts  33/ 70  medals 0  paid    10 | W1 E1 B1 G1  coins 2675
+L 18 LOSE king  nails   p1 t  208s  boss 125.0s  lost 15 caught 11  bolts  24/ 70  medals 0  paid     7 | W1 E1 B1 G1  coins 2682
+L 18 LOSE king  nails   p1 t  183s  boss 99.8s  lost 13 caught 9  bolts  20/ 70  medals 0  paid     6 | W1 E1 B1 G1  coins 2688
+L 18 LOSE king  nails   p1 t  265s  boss 181.2s  lost 22 caught 18  bolts  31/ 72  medals 0  paid     9 | W1 E1 B1 G1  coins 2697
+L 18 LOSE king  nails   p1 t  180s  boss 97.0s  lost 20 caught 16  bolts  39/ 74  medals 0  paid    12 | W1 E1 B1 G1  coins 2709
+L 18 LOSE king  nails   p1 t  183s  boss 99.8s  lost 16 caught 12  bolts  37/ 74  medals 0  paid    11 | W1 E1 B1 G1  coins 2720
+L 18 LOSE king  nails   p1 t  153s  boss 69.1s  lost 11 caught 7  bolts  24/ 71  medals 0  paid     7 | W1 E1 B1 G1  coins 2727
+L 18 LOSE king  nails   p1 t   90s  boss  6.3s  lost 6 caught 2  bolts  26/ 68  medals 0  paid     8 | W1 E1 B1 G1  coins 2735
+L 18 LOSE king  nails   p1 t  267s  boss 184.0s  lost 27 caught 23  bolts  30/ 73  medals 0  paid     9 | W1 E1 B1 G1  coins 2744
+L 18 LOSE king  nails   p1 t  260s  boss 176.2s  lost 21 caught 17  bolts  31/ 74  medals 0  paid     9 | W1 E1 B1 G1  coins 2753
+L 18 LOSE king  nails   p1 t  246s  boss 162.7s  lost 23 caught 19  bolts  30/ 71  medals 0  paid     9 | W1 E1 B1 G1  coins 2762
+L 18 LOSE king  nails   p1 t  219s  boss 135.6s  lost 19 caught 15  bolts  27/ 72  medals 0  paid     8 | W1 E1 B1 G1  coins 2770
+L 18 LOSE king  nails   p1 t  201s  boss 117.3s  lost 13 caught 9  bolts  27/ 69  medals 0  paid     8 | W1 E1 B1 G1  coins 2778
+L 18 LOSE king  nails   p1 t  279s  boss 195.5s  lost 24 caught 20  bolts  23/ 76  medals 0  paid     7 | W1 E1 B1 G1  coins 2785
+L 18 LOSE king  nails   p1 t  191s  boss 107.6s  lost 14 caught 10  bolts  30/ 74  medals 0  paid     9 | W1 E1 B1 G1  coins 2794
+L 18 LOSE king  nails   p1 t  219s  boss 135.6s  lost 23 caught 19  bolts  33/ 71  medals 0  paid    10 | W1 E1 B1 G1  coins 2804
+L 18 LOSE king  nails   p1 t  202s  boss 118.2s  lost 15 caught 11  bolts  27/ 72  medals 0  paid     8 | W1 E1 B1 G1  coins 2812
+L 18 LOSE king  nails   p1 t  282s  boss 198.4s  lost 23 caught 19  bolts  23/ 69  medals 0  paid     7 | W1 E1 B1 G1  coins 2819
+L 18 LOSE king  nails   p1 t  183s  boss 99.8s  lost 16 caught 12  bolts  28/ 76  medals 0  paid     8 | W1 E1 B1 G1  coins 2827
+L 18 LOSE king  nails   p1 t  260s  boss 177.1s  lost 20 caught 16  bolts  31/ 74  medals 0  paid     9 | W1 E1 B1 G1  coins 2836
+L 18 LOSE king  nails   p1 t  254s  boss 170.4s  lost 25 caught 21  bolts  25/ 69  medals 0  paid     8 | W1 E1 B1 G1  coins 2844
+L 18 LOSE king  nails   p1 t  226s  boss 142.5s  lost 20 caught 16  bolts  38/ 71  medals 0  paid    11 | W1 E1 B1 G1  coins 2855
+L 18 LOSE king  nails   p1 t  226s  boss 142.5s  lost 22 caught 18  bolts  32/ 70  medals 0  paid    10 | W1 E1 B1 G1  coins 2865
+L 18 LOSE king  nails   p1 t  180s  boss 97.0s  lost 14 caught 10  bolts  38/ 70  medals 0  paid    11 | W1 E1 B1 G1  coins 2876
+L 18 LOSE king  nails   p1 t  180s  boss 97.0s  lost 16 caught 12  bolts  20/ 68  medals 0  paid     6 | W1 E1 B1 G1  coins 2882
+L 18 LOSE king  nails   p1 t  226s  boss 142.5s  lost 23 caught 19  bolts  29/ 72  medals 0  paid     9 | W1 E1 B1 G1  coins 2891
+L 18 LOSE king  nails   p1 t  201s  boss 117.3s  lost 15 caught 11  bolts  31/ 69  medals 0  paid     9 | W1 E1 B1 G1  coins 2900
+L 18 LOSE king  nails   p1 t  191s  boss 107.6s  lost 17 caught 13  bolts  37/ 72  medals 0  paid    11 | W1 E1 B1 G1  coins 2911
+L 18 LOSE king  nails   p1 t  201s  boss 117.3s  lost 19 caught 15  bolts  33/ 72  medals 0  paid    10 | W1 E1 B1 G1  coins 2921
+L 18 LOSE king  nails   p1 t  183s  boss 99.9s  lost 16 caught 12  bolts  29/ 73  medals 0  paid     9 | W1 E1 B1 G1  coins 2930
+L 18 LOSE king  nails   p1 t  219s  boss 135.6s  lost 17 caught 13  bolts  21/ 71  medals 0  paid     6 | W1 E1 B1 G1  coins 2936
+L 18 LOSE king  nails   p1 t   42s  boss  0.0s  lost 5 caught 1  bolts  11/ 35  medals 0  paid     3 | W1 E1 B1 G1  coins 2939
+L 18 LOSE king  nails   p1 t  226s  boss 142.5s  lost 17 caught 13  bolts  29/ 70  medals 0  paid     9 | W1 E1 B1 G1  coins 2948
+L 18 LOSE king  nails   p1 t  201s  boss 117.3s  lost 21 caught 17  bolts  31/ 72  medals 0  paid     9 | W1 E1 B1 G1  coins 2957
+L 18 LOSE king  nails   p1 t  191s  boss 107.6s  lost 14 caught 10  bolts  25/ 74  medals 0  paid     8 | W1 E1 B1 G1  coins 2965
+L 18 LOSE king  nails   p1 t  183s  boss 99.8s  lost 16 caught 12  bolts  43/ 90  medals 0  paid    13 | W1 E1 B1 G1  coins 2978
+L 18 LOSE king  nails   p1 t  254s  boss 170.4s  lost 25 caught 21  bolts  22/ 73  medals 0  paid     7 | W1 E1 B1 G1  coins 2985
+L 18 LOSE king  nails   p1 t  183s  boss 99.8s  lost 16 caught 12  bolts  29/ 71  medals 0  paid     9 | W1 E1 B1 G1  coins 2994
+L 18 LOSE king  nails   p1 t  180s  boss 97.0s  lost 13 caught 9  bolts  33/ 71  medals 0  paid    10 | W1 E1 B1 G1  coins 3004
+L 18 LOSE king  nails   p1 t  183s  boss 99.8s  lost 13 caught 9  bolts  25/ 72  medals 0  paid     8 | W1 E1 B1 G1  coins 3012
+L 18 LOSE king  nails   p1 t  153s  boss 69.1s  lost 12 caught 8  bolts  36/ 73  medals 0  paid    11 | W1 E1 B1 G1  coins 3023
+L 18 LOSE king  nails   p1 t  267s  boss 183.9s  lost 23 caught 19  bolts  22/ 65  medals 0  paid     7 | W1 E1 B1 G1  coins 3030
+L 18 LOSE king  nails   p1 t  146s  boss 62.3s  lost 9 caught 5  bolts  43/ 96  medals 0  paid    13 | W1 E1 B1 G1  coins 3043
+L 18 LOSE king  nails   p1 t  180s  boss 97.0s  lost 12 caught 8  bolts  23/ 69  medals 0  paid     7 | W1 E1 B1 G1  coins 3050
+attempts 72  total play 222.7 min

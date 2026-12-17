@@ -152,7 +152,8 @@ func _process(delta: float) -> void:
 		return
 	_atk_t -= delta
 	if _atk_t <= 0.0:
-		_atk_t = interval
+		# enrage: an under-powered plane can't stall a boss forever
+		_atk_t = interval * (0.55 if t > 75.0 else 1.0)
 		_attack()
 	if phase == 2 and kind == "king":
 		_summon_t -= delta
@@ -214,6 +215,17 @@ func _draw() -> void:
 
 
 func _draw_king() -> void:
+	if Art.has("boss_king_f1"):
+		# wing beats from the cut-out rig; angrier = faster, redder, shakier
+		var fr := 1 + int(t * (5.0 if phase == 1 else 9.0)) % 2
+		var shake := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if phase == 2 else Vector2.ZERO
+		var hf := hit_flash * 0.4
+		var tint := Color(1.0 + hf * 1.8, 1.0 + hf * 1.8, 1.0 + hf * 1.8)
+		if phase == 2:
+			tint = tint * Color(1.0, 0.82, 0.82)
+		Art.draw_xf(self, "boss_king_f%d" % fr, Transform2D(sin(t * 1.3) * 0.04, Vector2(0, 10 + sin(t * 2.0) * 6.0) + shake), 380.0, tint)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	var kk := "boss_king_angry" if phase == 2 and Art.has("boss_king_angry") else "boss_king"
 	if Art.has(kk):
 		var pulse := 1.0 + (0.02 * sin(t * 18.0) if phase == 2 else 0.0)

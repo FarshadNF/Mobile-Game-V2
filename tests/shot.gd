@@ -47,7 +47,7 @@ func _ready() -> void:
 	if what == "boss":
 		GameState.parts = {"wings": 9, "engine": 9, "body": 9, "gun": 9}
 		GameState.seen["intro"] = true
-		for lv in [24, 20]:
+		for lv in [24, 6, 20]:
 			GameState.level = lv
 			var sv := _vp()
 			var g: Node = load("res://scenes/flight.tscn").instantiate()
@@ -55,7 +55,7 @@ func _ready() -> void:
 			sv.add_child(g)
 			await _wait(10)
 			g.start()
-			if lv == 24:
+			if lv == 24 or lv == 6:
 				g._start_boss()
 			else:
 				g.bot = false
@@ -65,10 +65,12 @@ func _ready() -> void:
 				sim._bot(g)
 				g.plane.invuln = 2.0
 				await get_tree().process_frame
-				if lv == 24 and f in [200, 330, 360, 470]:
+				if (lv == 24 or lv == 6) and f in [200, 330, 360, 470]:
 					if f == 330 and g.boss != null:
 						g.boss.hit(g.boss.max_hp * 0.6)
 					await _snap(sv, "boss_%d_%d" % [lv, f])
+				if lv == 6 and f == 100:
+					g.plane.position.x = 200
 				if lv == 20 and f in [40, 70, 100]:
 					await _snap(sv, "baron_%d" % f)
 			sim.free()

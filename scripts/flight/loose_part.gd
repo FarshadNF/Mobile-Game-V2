@@ -24,7 +24,8 @@ func launch(p_part: String, p_tier: int, at: Vector2, p_view_h: float) -> void:
 		spin = randf_range(-3.0, 3.0)
 	else:
 		var side := -1.0 if part == "wing_l" else (1.0 if part == "wing_r" else randf_range(-1.0, 1.0))
-		vel = Vector2(side * randf_range(90.0, 150.0), -randf_range(220.0, 300.0))
+		# flung far enough that catching it means leaving your line
+		vel = Vector2(side * randf_range(150.0, 230.0), -randf_range(220.0, 300.0))
 		spin = side * randf_range(5.0, 8.0)
 
 
@@ -38,7 +39,7 @@ func _process(delta: float) -> void:
 	if part == "wrench":
 		position += (vel + Vector2(0, scroll)) * delta
 	else:
-		vel.y = minf(vel.y + 620.0 * delta, 430.0)
+		vel.y = minf(vel.y + 660.0 * delta, 500.0)
 		vel.x *= 1.0 - 0.6 * delta
 		position += vel * delta
 	rotation += spin * delta
