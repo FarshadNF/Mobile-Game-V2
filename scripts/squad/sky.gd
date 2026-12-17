@@ -92,6 +92,9 @@ func _count_art(prefix: String, maxn: int) -> int:
 
 
 func _row_art(kind: String, k: int, y: float) -> void:
+	var spin := kind == "space"
+	if spin:
+		_stars(k, y)
 	var small := _count_art("env_%s_" % kind, 16)
 	var big := _count_art("env_%s_big_" % kind, 8)
 	if big > 0 and _landmark(k):
@@ -109,8 +112,14 @@ func _row_art(kind: String, k: int, y: float) -> void:
 		if not _far_from_ribbon(px, py, 70.0):
 			continue
 		var w := 48.0 + _h(k, 95 + i) * 40.0
-		Art.draw_centered(self, key2, Vector2(px + 5, py + 7), w, 0.0, Color(0, 0, 0, 0.18))
-		Art.draw_centered(self, key2, Vector2(px, py), w, 0.0, Color(0.86, 0.86, 0.84))
+		var rot := 0.0
+		if spin:
+			# space junk tumbles slowly and drifts sideways
+			rot = _t * (0.25 + _h(k, 96 + i) * 0.5) * (1.0 if _h(k, 97 + i) < 0.5 else -1.0)
+			px = fposmod(px + _t * (_h(k, 98 + i) - 0.5) * 30.0, view.x)
+		else:
+			Art.draw_centered(self, key2, Vector2(px + 5, py + 7), w, 0.0, Color(0, 0, 0, 0.18))
+		Art.draw_centered(self, key2, Vector2(px, py), w, rot, Color(0.86, 0.86, 0.84))
 
 
 func _ribbon_x(world_y: float) -> float:
@@ -447,6 +456,14 @@ func _row_city(k: int, y: float) -> void:
 			Vector2(cx + 16, cyy + front * 3.0), Vector2(cx - 16, cyy + front * 3.0)]), Color(1, 1, 0.7, 0.25))
 
 
+func _stars(k: int, y: float) -> void:
+	for i in 10:
+		var px := _h(k, 10 + i) * view.x
+		var py := y + _h(k, 30 + i) * ROW
+		var tw := 0.5 + 0.5 * sin(_t * 3.0 + i + k)
+		draw_circle(Vector2(px, py), 1.2 + _h(k, 50 + i) * 2.0, Color(1, 1, 1, 0.4 + 0.6 * tw))
+
+
 func _row_space(k: int, y: float) -> void:
 	for i in 10:
 		var px := _h(k, 10 + i) * view.x
@@ -498,7 +515,7 @@ func _draw_clouds() -> void:
 			var key := "cloud_%02d" % (1 + int(_h(k, 97) * nc) % nc)
 			var cw := 260.0 * s
 			Art.draw_centered(self, key, Vector2(cx + 70.0, cy + 120.0), cw, 0.0, Color(0, 0, 0, 0.10))   # its shadow on the ground
-			Art.draw_centered(self, key, Vector2(cx, cy), cw, 0.0, Color(1, 1, 1, 0.82 if theme.get("kind") != "city" else 0.4))
+			Art.draw_centered(self, key, Vector2(cx, cy), cw, 0.0, Color(1, 1, 1, 0.62 if theme.get("kind") != "city" else 0.35))
 			continue
 		a *= 0.6
 		for j in 5:

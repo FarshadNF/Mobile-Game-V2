@@ -252,7 +252,7 @@ func _draw_mama() -> void:
 	if Art.has(key):
 		var pulse := 1.0 + 0.06 * _throw + (0.02 * sin(t * 18.0) if phase == 2 else 0.0)
 		Art.draw_centered(self, key, Vector2(0, 10), 330.0 * pulse, sin(t * 1.3) * 0.04,
-			Color(1, 0.7, 0.7) if hit_flash > 0.5 else Color.WHITE)
+			Color(1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash))
 		return
 	var skin := Color(1.0, 0.82, 0.66).lerp(Color(1, 1, 1), hit_flash * 0.5)
 	if phase == 2:

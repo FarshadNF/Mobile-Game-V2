@@ -9,12 +9,12 @@ class_name FlightLevels
 
 ## When each module type may first appear (global level).
 const UNLOCK := {
-	"flock": 1, "coins": 1, "swoop": 1, "swoop_gun": 3, "dive": 3, "loop": 6, "flock_pair": 2, "gunner": 2, "cow": 2, "crow": 3, "sway": 3,
+	"flock": 1, "coins": 1, "swoop": 1, "squad": 2, "swoop_gun": 3, "dive": 3, "loop": 6, "flock_pair": 2, "gunner": 2, "cow": 2, "crow": 3, "sway": 3,
 	"wrench": 3, "wall": 4, "chest": 4, "kite": 5, "slippers": 7, "bomber": 8,
 	"ufo": 29, "storm": 53,
 }
 ## Which type each World-1 level introduces (shown with a "NEW!" banner).
-const NEW_AT := {1: "flock", 2: "gunner", 3: "crow", 4: "wall", 5: "kite", 7: "slippers", 8: "bomber", 9: "cow", 10: "chest"}
+const NEW_AT := {1: "flock", 2: "squad", 3: "crow", 4: "wall", 5: "kite", 7: "slippers", 8: "bomber", 9: "cow", 10: "chest"}
 ## Boss slots inside every world (index 1..24) -> role
 const BOSS_SLOTS := {6: "mini", 12: "preview", 18: "mid", 24: "world"}
 ## World bosses (index 24 / preview at 12). Mini/mid bosses are the King Pigeon.
@@ -22,10 +22,10 @@ const WORLD_BOSS := {1: "mama", 2: "king", 3: "storm", 4: "storm", 5: "king", 6:
 
 ## Weight of each module when picking at random (only unlocked ones count).
 const WEIGHTS := {
-	"flock": 4.0, "swoop": 4.0, "flock_pair": 2.5, "gunner": 3.0, "crow": 2.2, "wall": 1.4, "kite": 1.2,
+	"flock": 3.5, "swoop": 3.0, "squad": 3.5, "flock_pair": 2.5, "gunner": 3.0, "crow": 2.2, "wall": 1.4, "kite": 1.2,
 	"slippers": 1.3, "bomber": 1.0, "cow": 0.7, "ufo": 0.8, "storm": 0.6,
 }
-const HEAVY := ["wall", "kite", "bomber", "chest", "ufo", "storm"]
+const HEAVY := ["squad", "wall", "kite", "bomber", "chest", "ufo", "storm"]
 
 
 static func unlocked(kind: String, lv: int) -> bool:
@@ -153,6 +153,20 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 			return {"type": "swoop", "path": paths[rng.randi() % paths.size()], "n": clampi(int(round(4.0 * grow)), 4, 9),
 				"hp": 1.3 * u, "gun": maxf(1.3, 2.6 - 0.04 * float(lv)) if unlocked("swoop_gun", lv) and rng.randf() < 0.35 + 0.02 * float(lv) else 0.0,
 				"speed": 1.0 + 0.004 * float(lv)}
+		"squad":
+			var w := FlightCfg.world_of(lv)
+			var shapes := ["line", "v", "arc"]
+			if lv >= 8:
+				shapes.append("rows")
+			var lead := "aim"
+			if lv >= 6:
+				lead = "spread3"
+			if w >= 3 and rng.randf() < 0.5:
+				lead = "ring"
+			return {"type": "squad", "n": clampi(int(round(3.5 * grow)), 4, 8), "hp": 1.4 * u,
+				"shape": shapes[rng.randi() % shapes.size()], "y": rng.randf_range(230.0, 340.0),
+				"hold": clampf(8.0 + 0.1 * float(lv), 8.0, 12.0), "gun": clampf(3.0 - 0.035 * float(lv), 1.5, 3.0),
+				"dive_gap": clampf(2.6 - 0.02 * float(lv), 1.4, 2.6), "lead_pattern": lead}
 		"flock_pair":
 			return {"type": "flock_pair", "count": clampi(int(round(3.0 * grow)), 3, 8), "hp": 1.5 * u}
 		"gunner":

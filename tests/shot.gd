@@ -36,6 +36,18 @@ func _ready() -> void:
 		await _flight()
 	if what == "worlds":
 		await _worlds()
+	if what == "garage":
+		GameState.parts = {"wings": 8, "engine": 5, "body": 3, "gun": 13}
+		GameState.best_level = 20
+		GameState.seen["beat_r_garage"] = true
+		await _scene("workshop", "garage")
+		GameState.parts = {"wings": 17, "engine": 18, "body": 19, "gun": 20}
+		GameState.best_level = 100
+		await _scene("workshop", "garage_t5")
+	if what == "story":
+		await _story()
+	if what == "motion":
+		await _motion()
 	if what == "ui":
 		await _ui_pass()
 	if what == "map":
@@ -186,6 +198,58 @@ func _flight() -> void:
 				break
 		await _wait(150)
 		await _snap(sv, "v4_results_%d" % lv)
+		sv.queue_free()
+	sim.free()
+
+
+func _story() -> void:
+	GameState.parts = {"wings": 1, "engine": 1, "body": 1, "gun": 1}
+	GameState.seen["intro"] = true
+	for lv in [1, 20]:
+		GameState.level = lv
+		var sv := _vp()
+		var g: Node = load("res://scenes/flight.tscn").instantiate()
+		sv.add_child(g)
+		await _wait(50)
+		await _snap(sv, "story_%d_a" % lv)
+		g.dlg._i = 2
+		g.dlg._show_line()
+		await _wait(110)
+		await _snap(sv, "story_%d_b" % lv)
+		g.dlg._finish()
+		await _wait(30)
+		g.dlg.radio("r_lost", true)
+		await _wait(30)
+		await _snap(sv, "story_%d_radio" % lv)
+		sv.queue_free()
+
+
+func _motion() -> void:
+	GameState.parts = {"wings": 5, "engine": 5, "body": 9, "gun": 5}
+	GameState.best_level = 140
+	GameState.seen["intro"] = true
+	var sim := preload("res://tests/flight_sim.gd").new()
+	for lv in [2, 10, 125]:
+		GameState.level = lv
+		var sv := _vp()
+		var g: Node = load("res://scenes/flight.tscn").instantiate()
+		g.bot = true
+		sv.add_child(g)
+		await _wait(10)
+		g.start()
+		for f in 60 * 12:
+			sim._bot(g)
+			g.plane.invuln = 0.0 if f > 60 * 8 else g.plane.invuln
+			if f == 60 * 7 and lv != 2:
+				g.plane.attached["wing_l"] = false
+				g.plane.attached["engine"] = false
+				g.plane.plates = 0
+			if f == 60 * 9 and lv == 10:
+				g.bombs = 1
+				g.use_bomb()
+			await get_tree().process_frame
+			if f in [60 * 5, 60 * 5 + 3, 60 * 5 + 6, 60 * 9 + 6, 60 * 11]:
+				await _snap(sv, "motion_%d_%d" % [lv, f])
 		sv.queue_free()
 	sim.free()
 

@@ -50,8 +50,10 @@ func kill() -> void:
 func art(key: String, width: float, at: Vector2 = Vector2.ZERO, rot: float = 0.0, sx: float = 1.0) -> bool:
 	if not Art.has(key):
 		return false
-	var tint := Color(1, 0.72, 0.72) if hit_flash > 0.5 else Color.WHITE
-	Art.draw_xf(self, key, Transform2D(rot, at), width, tint, sx)
+	# hit: a bright white pop and a tiny squash
+	var hf := hit_flash * (0.4 if self is SquadBoss else 1.0)
+	var tint := Color(1.0 + 1.8 * hf, 1.0 + 1.8 * hf, 1.0 + 1.8 * hf)
+	Art.draw_xf(self, key, Transform2D(rot, at), width * (1.0 + 0.10 * hf), tint, sx * (1.0 - 0.06 * hf))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 

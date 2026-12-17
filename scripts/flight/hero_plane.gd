@@ -35,9 +35,12 @@ var vel := Vector2.ZERO
 var t := 0.0
 var crashed := false
 var plane_scale := 1.0
-var _smoke: Array = []
-var _smoke_t := 0.0
 var _clank := 0.0
+var fx: FxLayer             # world effects layer under the plane (damage smoke); optional
+var fx_top: FxLayer         # above the plane (flames licking out of the stubs)
+var _emit_t := 0.0
+var _roll := 0.0            # smoothed bank, -1..1
+var prop_rate := 26.0       # propeller angular speed (rad/s); garage idles slower
 
 
 static func rig() -> Dictionary:
@@ -60,10 +63,31 @@ static func _rig_part(part: String, tr: int) -> Dictionary:
 
 ## Where a part sits on the plane (art rig if that part has art, else code layout).
 static func mount_for(part: String, tr: int) -> Vector2:
+	if part == "gun" and Art.has("hero_gun_t%d" % tr):
+		return gun_flank(tr)
 	var r := _rig_part(part, tr)
 	if not r.is_empty():
 		return Vector2(float(r["x"]), float(r["y"]))
 	return MOUNT.get(part, Vector2.ZERO)
+
+
+## Guns sit at the NOSE, one on each side of the engine (this returns the
+## left one; the right one is its mirror). The art sheet put them at the tail,
+## which made bullets fly out through the brothers.
+static func gun_flank(tr: int) -> Vector2:
+	var e: Dictionary = {}
+	for k in [tr, 1]:
+		e = _rig_part("engine", k)
+		if not e.is_empty():
+			break
+	var g := _rig_part("gun", tr)
+	var gw: float = float(g.get("w", 30.0)) if not g.is_empty() else 30.0
+	var ew: float = float(e.get("w", 70.0)) if not e.is_empty() else 70.0
+	var ey: float = float(e.get("y", -84.0)) if not e.is_empty() else -84.0
+	return Vector2(-(ew * 0.46 + gw * 0.22), ey + 14.0)
+
+
+var _gun_side := 1.0
 
 
 func art_body() -> bool:
@@ -184,7 +208,11 @@ func magnet() -> float:
 
 ## Where the main gun fires from (plane-local, scaled).
 func gun_origin() -> Vector2:
-	return mount_for("gun", tier("gun")) * plane_scale + Vector2(0, -16) * plane_scale
+	var m := mount_for("gun", tier("gun"))
+	if Art.has("hero_gun_t%d" % tier("gun")):
+		_gun_side = -_gun_side          # alternate left / right nose gun
+		m.x *= _gun_side
+	return m * plane_scale + Vector2(0, -16) * plane_scale
 
 
 ## Wing guns (wings tier 2+), fired every volley: [{off, ang, dmg_mult}]
@@ -213,29 +241,48 @@ func _process(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
 	_clank = maxf(0.0, _clank - delta * 4.0)
 	muzzle = maxf(0.0, muzzle - delta * 14.0)
-	if not attached["engine"] and not crashed:
-		_smoke_t -= delta
-		if _smoke_t <= 0.0:
-			_smoke_t = 0.08
-			_smoke.append({"p": Vector2(randf_range(-6, 6), -40), "life": 1.0})
-	for s in _smoke:
-		s["life"] = float(s["life"]) - delta * 1.6
-		s["p"] = (s["p"] as Vector2) + Vector2(randf_range(-10, 10), 160.0) * delta
-	_smoke = _smoke.filter(func(s): return float(s["life"]) > 0.0)
+	_roll = lerpf(_roll, clampf(vel.x / 700.0, -1.0, 1.0), clampf(delta * 8.0, 0.0, 1.0))
+	if fx != null and not crashed:
+		_emit_damage(delta)
 	queue_redraw()
+
+
+## How beaten-up the plane is: 0 = pristine, grows with lost plates & parts.
+func damage() -> float:
+	return float(max_plates - plates) * 0.5 + float(missing().size())
+
+
+## Sky Force style damage: smoke from every broken socket, fire once it's bad.
+func _emit_damage(delta: float) -> void:
+	_emit_t -= delta
+	if _emit_t > 0.0:
+		return
+	_emit_t = 0.045
+	var miss := missing()
+	var burning := miss.size() >= 2 or miss.has("engine")
+	for part: String in miss:
+		var tr := tier(socket_of(part))
+		var at := position + mount_for(part, tr) * plane_scale * (Vector2(0.55, 1.0) if part.begins_with("wing") else Vector2.ONE)
+		fx.smoke(at, true)
+		if randf() < 0.25 and fx_top != null:
+			fx_top.smoke(at + Vector2(0, -6), false)
+		if burning and randf() < 0.8:
+			(fx_top if fx_top != null else fx).fire(at)
+		if randf() < 0.05:
+			(fx_top if fx_top != null else fx).sparks_at(at, 3)
+	if miss.is_empty() and plates < max_plates and randf() < 0.18 * float(max_plates - plates):
+		fx.smoke(position + Vector2(randf_range(-14, 14), 10) * plane_scale, false)
 
 
 # ============================================================== drawing ====
 
 func _draw() -> void:
-	for s in _smoke:
-		var a := clampf(float(s["life"]), 0.0, 1.0)
-		draw_circle(s["p"], 10.0 + (1.0 - a) * 14.0, Color(0.25, 0.22, 0.25, 0.45 * a))
 	if invuln > 0.0 and int(t * 18.0) % 2 == 0:
 		return
-	var bank := clampf(vel.x / 900.0, -1.0, 1.0)
-	var sx := 1.0 - absf(bank) * 0.18
-	var pop := 1.0 + 0.08 * _clank
+	var bank := _roll
+	# roll: the whole plane narrows (wings seen at an angle) and leans a touch
+	var sx := cos(bank * 0.75)
+	var pop := 1.0 + 0.08 * _clank + 0.012 * sin(t * 5.0)
 	var sc := plane_scale * pop
 	draw_set_transform(Vector2(0, 0), bank * 0.12, Vector2(sx * sc, sc))
 	# shadow
@@ -245,27 +292,40 @@ func _draw() -> void:
 	for side in ["wing_l", "wing_r"]:
 		var wm := mount_for(side, tier("wings"))
 		if attached[side]:
-			draw_part(self, side, tier("wings"), xf, wm, t)
+			# the dipping wing drops a little and darkens, the rising one lifts
+			var dip := bank * (1.0 if side == "wing_r" else -1.0)
+			var wxf := xf * Transform2D(0.0, Vector2(0, dip * 4.0))
+			draw_part(self, side, tier("wings"), wxf, wm, t, Color(1, 1, 1).darkened(maxf(dip, 0.0) * 0.22))
 		else:
 			_stub(xf, wm * Vector2(0.5, 1.0))
 	draw_part(self, "body", tier("body"), xf, mount_for("body", tier("body")), t)
 	_plates(xf)
 	if not art_body():
 		_heads(xf)
-	var gm := mount_for("gun", tier("gun"))
-	if attached["gun"]:
-		draw_part(self, "gun", tier("gun"), xf, gm, t)
-		if muzzle > 0.0:
-			draw_set_transform_matrix(xf * Transform2D(0.0, gm + Vector2(0, -22)))
-			for k in 6:
-				var a := TAU * float(k) / 6.0 + t * 20.0
-				draw_line(Vector2.ZERO, Vector2(cos(a), sin(a)) * (10.0 + 6.0 * muzzle), Color(muzzle_col, muzzle), 4.0)
-			draw_circle(Vector2.ZERO, 7.0 * muzzle, Color(1, 1, 0.9, muzzle))
-	else:
-		_stub(xf, gm)
+	var gm := mount_for("gun", tier("gun")) + Vector2(0, muzzle * 3.0)    # recoil
+	var twin := Art.has("hero_gun_t%d" % tier("gun"))
+	var guns: Array = [gm, Vector2(-gm.x, gm.y)] if twin else [gm]
+	for gi in guns.size():
+		var g: Vector2 = guns[gi]
+		if attached["gun"]:
+			if twin:
+				var gx := xf * Transform2D(0.0, g)
+				Art.draw_xf(self, "hero_gun_t%d" % tier("gun"), gx, minf(float(_rig_part("gun", tier("gun")).get("w", 30.0)) * 0.7, 36.0),
+					Color.WHITE, 1.0 if gi == 0 else -1.0)
+			else:
+				draw_part(self, "gun", tier("gun"), xf, g, t)
+			if muzzle > 0.0 and (not twin or (gi == 0) == (_gun_side < 0.0)):
+				draw_set_transform_matrix(xf * Transform2D(0.0, g + Vector2(0, -22)))
+				for k in 6:
+					var a := TAU * float(k) / 6.0 + t * 20.0
+					draw_line(Vector2.ZERO, Vector2(cos(a), sin(a)) * (10.0 + 6.0 * muzzle), Color(muzzle_col, muzzle), 4.0)
+				draw_circle(Vector2.ZERO, 7.0 * muzzle, Color(1, 1, 0.9, muzzle))
+		else:
+			_stub(xf, g)
 	var em := mount_for("engine", tier("engine"))
 	if attached["engine"]:
-		draw_part(self, "engine", tier("engine"), xf, em, t)
+		var shake := Vector2(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6))
+		draw_part(self, "engine", tier("engine"), xf, em + shake, t, Color.WHITE, prop_rate)
 	else:
 		_stub(xf, em + Vector2(0, 22))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -316,7 +376,8 @@ func _heads(xf: Transform2D) -> void:
 
 ## Draw one part with its centre at `mount` (plane space), through transform xf.
 ## Also used by LoosePart (with xf = identity, mount = 0).
-static func draw_part(ci: CanvasItem, part: String, tr: int, xf: Transform2D, mount: Vector2, time: float) -> void:
+static func draw_part(ci: CanvasItem, part: String, tr: int, xf: Transform2D, mount: Vector2, time: float,
+		tint: Color = Color.WHITE, spin: float = 8.0) -> void:
 	var key := "hero_%s_t%d" % [part, tr]
 	var mirror := false
 	if not Art.has(key) and part.begins_with("wing"):
@@ -325,9 +386,11 @@ static func draw_part(ci: CanvasItem, part: String, tr: int, xf: Transform2D, mo
 	if Art.has(key):
 		var rp := _rig_part(part, tr)
 		var aw: float = float(rp["w"]) if not rp.is_empty() else float(ART_W.get(part, 60.0))
-		Art.draw_xf(ci, key, xf * Transform2D(0.0, mount), aw, Color.WHITE, -1.0 if mirror else 1.0)
+		Art.draw_xf(ci, key, xf * Transform2D(0.0, mount), aw, tint, -1.0 if mirror else 1.0)
 		ci.draw_set_transform_matrix(xf * Transform2D(0.0, mount))
-		if part == "engine":
+		if part == "engine" and Art.has("hero_prop_t%d" % tr):
+			_spin_prop(ci, tr, xf * Transform2D(0.0, mount), aw, time * spin)
+		elif part == "engine":
 			var tx := Art.tex(key)
 			var ah := aw * tx.get_size().y / maxf(tx.get_size().x, 1.0)
 			ci.draw_colored_polygon(_ellipse(Vector2(0, -ah * 0.36), aw * 0.52, 5.0, 16), Color(1, 1, 1, 0.22 + 0.1 * sin(time * 40.0)))
@@ -340,6 +403,24 @@ static func draw_part(ci: CanvasItem, part: String, tr: int, xf: Transform2D, mo
 		"gun": _gun(ci, tr)
 		"body": _body(ci, tr)
 		"plate": _plate_shape(ci)
+
+
+## The propeller, seen from above: its blade turns in a plane facing forward,
+## so from the top it swings through as a bar that grows and shrinks
+## (|cos|), with two fading ghosts for motion blur and a faint disc.
+static func _spin_prop(ci: CanvasItem, tr: int, xf: Transform2D, aw: float, ang: float) -> void:
+	var etx := Art.tex("hero_engine_t%d" % tr)
+	var ptx := Art.tex("hero_prop_t%d" % tr)
+	var scale := aw / maxf(etx.get_size().x, 1.0)
+	var oy := (ptx.get_size().y * 0.5 - etx.get_size().y * 0.5) * scale
+	var pxf := xf * Transform2D(0.0, Vector2(0, oy))
+	ci.draw_set_transform_matrix(pxf)
+	ci.draw_colored_polygon(_ellipse(Vector2.ZERO, aw * 0.5, 4.0, 18), Color(1, 1, 1, 0.16))
+	for g in 3:
+		var a := ang - float(g) * 0.32
+		var c := cos(a)
+		Art.draw_xf(ci, "hero_prop_t%d" % tr, pxf, aw, Color(1, 1, 1, [1.0, 0.4, 0.18][g]), c if absf(c) > 0.08 else 0.08)
+	ci.draw_set_transform_matrix(xf)
 
 
 static func _poly(ci: CanvasItem, pts: PackedVector2Array, fill: Color, w: float = 2.5) -> void:

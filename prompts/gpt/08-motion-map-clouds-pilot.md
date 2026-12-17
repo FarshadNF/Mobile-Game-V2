@@ -1,11 +1,11 @@
-# GPT task file 08: PILOT: animation parts, painted map chunks, clouds (6 images)
+# GPT task file 08: PILOT: animation parts and painted map chunks (5 images)
 
 **First read `prompts/gpt/00-art-rules.md` completely.** Then read prompt 0 (style lock) in `docs/13_Art_Prompts_v2_FA.md`. Match the approved images in `assets/art_inbox/` (`char_brothers.png`, `plane_t1_full.png`, `boss_mom.png`, `enemy_pigeon.png`, `env_meadow_*.png`).
 
-This is a **pilot**: only these 6 images. After them, STOP and report in `gpt_out/PILOT8.md` (Persian). The game director tests them in the game before more are ordered.
+This is a **pilot**: only these 5 images. After them, STOP and report in `gpt_out/PILOT8.md` (Persian). The game director tests them in the game before more are ordered.
 
-## 1. `cloud_sheet.png` (one image)
-1536×1024, flat magenta background. 6 fluffy cartoon clouds seen from ABOVE (top-down, like from a plane), different sizes and shapes, soft white with gentle blue-grey shading on the bottom-right, no outline or a very soft light outline, NOT touching each other, 3×2 grid.
+## 1. (cancelled) clouds
+Clouds already arrived in pack 07 and are in the game. Do NOT make clouds.
 
 ## 2. `rig_pigeon.png` (one image): parts for real wing-flap animation
 1536×1024, flat magenta background. The SAME aviator pigeon as `enemy_pigeon.png`, seen from above, head pointing DOWN, split into separate parts that do NOT touch each other:

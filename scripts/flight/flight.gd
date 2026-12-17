@@ -55,6 +55,11 @@ var power := 1
 var bombs := FlightCfg.BOMB_START
 var drones: Array = []
 var pickups: PickupLayer
+var fx: FxLayer
+var dlg: DialogueBox
+var _play_t := 0.0
+var fx_top: FxLayer     # above the plane (its flames, hits on it)
+var _hitfx_t := 0
 var _kills_for_cog := 0
 var _cows := 0
 var _crates := 0
@@ -121,15 +126,30 @@ func _ready() -> void:
 	world.add_child(field)
 	pickups = PickupLayer.new()
 	world.add_child(pickups)
+	fx = FxLayer.new()
+	world.add_child(fx)
+	fx_top = FxLayer.new()
+	world.add_child(fx_top)
+	fx_top.z_index = 22
 
 	plane = HeroPlane.new()
 	plane.setup(GameState.parts)
+	plane.fx = fx
+	plane.fx_top = fx_top
 	plane.position = Vector2(view.x * 0.5, view.y - 260.0)
 	target = plane.position
 	world.add_child(plane)
 
 	_build_hud()
+	dlg = DialogueBox.new()
+	add_child(dlg)
 	Juice.bind(world, cam)
+	if not bot and Story.has_beat("pre_%d" % level) and not DialogueBox.seen("pre_%d" % level):
+		hint.visible = false
+		dlg.play.call_deferred("pre_%d" % level, func() -> void:
+			hint.visible = true
+			hint.modulate.a = 0.0
+			hint.create_tween().tween_property(hint, "modulate:a", 1.0, 0.3))
 	Audio.play_music("game")
 	if idx == 1:
 		_banner(Loc.f("leg_n", [world_i]) + "\n" + Loc.t("leg_%d" % world_i), UIKit.GOLD)
@@ -186,9 +206,13 @@ func set_target(p: Vector2) -> void:
 func start() -> void:
 	if state != State.READY:
 		return
+	if dlg != null and dlg.busy():
+		return
 	state = State.PLAY
 	var tw := create_tween()
 	tw.tween_property(hint, "modulate:a", 0.0, 0.4)
+	if level == 1 and not bot:
+		dlg.radio("r_drag")
 	Audio.play("whistle", 1.6, -6.0)
 
 
@@ -198,6 +222,8 @@ func _process(delta: float) -> void:
 	SquadThing.hero_mode = true
 	_tick_slowmo(delta)
 	field.tick(delta)
+	fx.tick(delta)
+	fx_top.tick(delta)
 	if state == State.READY or state == State.WIN or state == State.LOSE:
 		sky.scroll(scroll_speed * 0.25 * delta)
 		_update_hud()
@@ -229,6 +255,7 @@ func _process(delta: float) -> void:
 	plane.position = plane.position.lerp(target, clampf(delta * plane.steer_rate(), 0.0, 1.0))
 	plane.vel = (plane.position - prev) / maxf(delta, 0.0001)
 
+	_play_t += delta
 	_fire(delta)
 	_move_bullets(delta)
 	_contacts()
@@ -265,6 +292,8 @@ func _tick_slowmo(delta: float) -> void:
 	var want := 1.0
 	if (state == State.PLAY or state == State.BOSS) and not active:
 		want = FlightCfg.SLOWMO_SCALE
+		if _play_t > 8.0 and not bot:
+			dlg.radio("r_slow")
 	_slowmo = move_toward(_slowmo, want, real * 3.5)
 	Engine.time_scale = _slowmo * time_mult
 
@@ -272,6 +301,8 @@ func _tick_slowmo(delta: float) -> void:
 func _enemies_alive() -> bool:
 	for th in things.get_children():
 		if th is SquadEnemy and (th as SquadEnemy).alive and (th as SquadEnemy).anchored:
+			return true
+		if th is FlightFlyer and (th as FlightFlyer).alive and (th as FlightFlyer).path == "squad":
 			return true
 	return false
 
@@ -411,6 +442,9 @@ func _move_bullets(delta: float) -> void:
 			if s.hit_test(p):
 				var took: bool = s.hit(float(b["dmg"]))
 				if took:
+					_hitfx_t += 1
+					if _hitfx_t % 3 == 0:
+						fx.anim("fx_hit", p + Vector2(randf_range(-8, 8), -6), 46.0, 0.16)
 					field.splat(p, PickupLayer.color_of("weapon:" + str(b["k"])) if FlightCfg.WEAPONS.has(str(b["k"])) else Color(1.0, 0.85, 0.5))
 					if int(b.get("pierce", 0)) > 0:
 						b["pierce"] = int(b["pierce"]) - 1
@@ -444,6 +478,8 @@ func _collect_pickup(k: String) -> void:
 			Audio.play("gate_good", 1.1, -2.0)
 	elif k == "power":
 		_power_up()
+		if not bot:
+			dlg.radio("r_cog")
 	elif k == "drone":
 		if drones.size() < FlightCfg.DRONE_MAX:
 			var d := BuddyDrone.new()
@@ -459,6 +495,8 @@ func _collect_pickup(k: String) -> void:
 		Audio.play("gate_good", 1.4, -2.0)
 	elif k == "bomb":
 		bombs = mini(bombs + 1, FlightCfg.BOMB_MAX)
+		if not bot:
+			dlg.radio("r_bomb")
 		Audio.play("coin", 0.8, -2.0)
 	_update_arsenal_ui()
 
@@ -491,9 +529,10 @@ func use_bomb() -> void:
 	Audio.play("boss", 1.8, -2.0)
 	Juice.shake(0.9)
 	Juice.flash(Color(1.0, 0.95, 0.8), 0.2, 0.7)
-	for k in 26:
-		var p := Vector2(randf_range(40, view.x - 40), randf_range(80, view.y - 200))
-		Juice.burst(p, Color(1, 0.98, 0.88), 6, 260.0)
+	for k in 14:
+		var p := Vector2(randf_range(60, view.x - 60), randf_range(100, view.y - 260))
+		fx.anim("fx_popcorn", p, randf_range(150, 230), randf_range(0.5, 0.7))
+		Juice.burst(p, Color(1, 0.98, 0.88), 4, 220.0)
 	field.shots.clear()
 	field.lanes.clear()
 	_warns.clear()
@@ -566,10 +605,19 @@ func _hit(cause: String) -> bool:
 	Juice.shake(0.5)
 	Juice.haptic(35)
 	Audio.play("thwack", randf_range(0.9, 1.1), -2.0)
+	fx_top.anim("fx_hit", plane.position + Vector2(randf_range(-20, 20), -10), 90.0, 0.2)
+	fx_top.sparks_at(plane.position, 10)
 	if r == "crash":
 		_lose()
 		return true
 	parts_lost += 1
+	if not bot:
+		if plane.missing().size() == 4 and plane.plates == 0:
+			dlg.radio("r_bare")
+		elif r != "plate":
+			dlg.radio("r_lost")
+	if r != "plate":
+		fx_top.boom(plane.position + HeroPlane.mount_for(r, plane.tier(HeroPlane.socket_of(r))) * plane.plane_scale, 80.0)
 	field.pop(plane.position + Vector2(0, -90), Loc.t("part_lost"), UIKit.CORAL, 48)
 	var lp := LoosePart.new()
 	var mount: Vector2 = HeroPlane.mount_for(r, plane.tier(HeroPlane.socket_of(r))) if r != "plate" else Vector2(randf_range(-22, 22), 0)
@@ -604,6 +652,8 @@ func _catch(lp: LoosePart) -> void:
 	else:
 		plane.attach(lp.part)
 		parts_caught += 1
+		if not bot:
+			dlg.radio("r_caught")
 		field.pop(plane.position + Vector2(0, -90), Loc.t("part_caught"), UIKit.GOLD, 52)
 		Audio.play("land", 1.4, 0.0)
 	Juice.haptic(20)
@@ -746,12 +796,18 @@ func _spawn(ev: Dictionary) -> void:
 				fl.shoot.connect(_on_enemy_shoot)
 				fl.died.connect(_on_flyer_died)
 				things.add_child(fl)
+		"squad":
+			_spawn_squad(ev)
+			if not bot and DialogueBox.seen("pre_2"):
+				dlg.radio("r_squad")
 		"supply":
 			var sp := FlightSupply.new()
 			sp.setup(str(ev["loot"]), float(ev["hp"]))
 			sp.position = Vector2(rng.randf_range(140.0, view.x - 140.0), -90.0)
 			sp.opened.connect(_on_supply_opened)
 			things.add_child(sp)
+			if not bot:
+				dlg.radio("r_crate")
 			if not GameState.seen.has("supply"):
 				GameState.seen["supply"] = true
 				_banner(Loc.t("new_supply"), UIKit.GOLD)
@@ -760,6 +816,41 @@ func _spawn(ev: Dictionary) -> void:
 			wr.launch("wrench", 1, Vector2(rng.randf_range(120.0, view.x - 120.0), -60.0), view.y)
 			world.add_child(wr)
 			_loose.append(wr)
+			if not bot:
+				dlg.radio("r_wrench")
+
+
+## A formation squad: they fly in, hold a shape, shoot (with wind-up),
+## take turns diving at the plane, then leave if you didn't finish them.
+func _spawn_squad(ev: Dictionary) -> void:
+	var n := int(ev["n"])
+	var shape := str(ev["shape"])
+	var side := -1.0 if rng.randf() < 0.5 else 1.0
+	var order: Array = range(n)
+	order.shuffle()
+	for k in n:
+		var fl := FlightFlyer.new()
+		fl.setup("squad", float(ev["hp"]) * (2.2 if k == 0 else 1.0), 0.0, view, plane)
+		var off := float(k) - float(n - 1) * 0.5
+		match shape:
+			"v": fl.slot = Vector2(off * 74.0, -absf(off) * 46.0)
+			"arc": fl.slot = Vector2(off * 78.0, absf(off) * absf(off) * 10.0 - 20.0)
+			"rows": fl.slot = Vector2((float(k % 4) - 1.5) * 92.0, float(k / 4) * -84.0)
+			_: fl.slot = Vector2(off * 80.0, 0.0)
+		fl.leader = k == 0
+		fl.hold_y = float(ev["y"])
+		fl.hold_secs = float(ev["hold"])
+		fl.gun_interval = float(ev["gun"]) * (0.8 if k == 0 else 1.0)
+		fl.gun_t = 1.2 + float(k) * 0.37
+		fl.pattern = str(ev["lead_pattern"]) if k == 0 else "aim"
+		var o: int = order.find(k)
+		fl.dive_at = FlightFlyer.ENTER_SECS + 2.5 + float(o) * float(ev["dive_gap"]) if k != 0 else -1.0
+		fl._from = Vector2(view.x * 0.5 + side * (view.x * 0.5 + 80.0), -40.0 - float(k) * 30.0) if shape != "rows" else Vector2(view.x * 0.5 + off * 60.0, -80.0 - float(k) * 20.0)
+		fl.position = fl._from
+		fl.delay = float(k) * 0.12
+		fl.shoot.connect(_on_enemy_shoot)
+		fl.died.connect(_on_flyer_died)
+		things.add_child(fl)
 
 
 func _add_flock(count: int, hp: float, sway: float, gun: float, at: Vector2) -> PigeonFlock:
@@ -825,7 +916,8 @@ func _tick_pending(delta: float) -> void:
 func _on_flyer_died(f: FlightFlyer) -> void:
 	pigeons_shot += 1
 	_score("flyer", f.position)
-	Juice.burst(f.position, Color(0.8, 0.82, 0.9), 10, 220.0)
+	fx.anim("fx_feathers", f.position, 110.0, 0.5, Vector2(0, 120))
+	fx.anim("fx_hit", f.position, 70.0, 0.18)
 	Audio.play("pop", randf_range(1.1, 1.4), -10.0)
 	_coin(f.position)
 	_count_kill(f.position, 1)
@@ -861,6 +953,7 @@ func _count_kill(at: Vector2, n: int) -> void:
 
 
 func _on_shooed(n: int, at: Vector2) -> void:
+	fx.anim("fx_feathers", at, 90.0 + 12.0 * float(mini(n, 4)), 0.5, Vector2(0, 110))
 	_count_kill(at, n)
 	_score("pigeon", at, n)
 	pigeons_shot += n
@@ -921,10 +1014,17 @@ func _on_enemy_destroyed(e: SquadEnemy) -> void:
 			_loose.append(wr)
 	else:
 		Audio.play("pop", randf_range(0.7, 1.0), -2.0)
-	Juice.burst(e.position, Color(1, 1, 1), 16, 280.0)
+	match e.kind:
+		"crow":
+			fx.anim("fx_feathers", e.position, 130.0, 0.5, Vector2(0, 120))
+		"chest":
+			fx.anim("fx_hit", e.position, 140.0, 0.25)
+		_:
+			fx.boom(e.position, 150.0 if e.kind in ["bomber", "ufo", "storm"] else 110.0)
 
 
 func _on_hazard_destroyed(h: SquadHazard) -> void:
+	fx.anim("fx_hit", h.position, 90.0, 0.2)
 	if h.kind != "cow":
 		_score(h.kind, h.position)
 	match h.kind:
@@ -994,6 +1094,9 @@ func _on_boss_phase(_p: int) -> void:
 	Audio.play("boss", 0.8, 2.0)
 	Juice.shake(0.8)
 	Juice.flash(Color(1.0, 0.3, 0.3), 0.15, 0.4)
+	if boss != null and is_instance_valid(boss):
+		fx.boom(boss.position + Vector2(-60, 20), 140.0)
+		fx.boom(boss.position + Vector2(70, -10), 120.0)
 
 
 func _on_boss_defeated() -> void:
@@ -1003,8 +1106,8 @@ func _on_boss_defeated() -> void:
 	Audio.play("boss", 1.5, 0.0)
 	Juice.shake(0.9)
 	Juice.flash(Color(1, 1, 1), 0.2, 0.5)
-	Juice.burst(boss.position, Color(0.85, 0.88, 0.95), 50, 500.0)
 	Juice.burst(boss.position, UIKit.GOLD, 30, 400.0)
+	_boss_blowup(boss.position)
 	for k in 14:
 		_coin(boss.position + Vector2(randf_range(-140, 140), randf_range(-60, 60)), 2 + FlightCfg.BOSS_BOLTS / 14)
 	_clear_threats(false)
@@ -1012,6 +1115,20 @@ func _on_boss_defeated() -> void:
 	if not is_inside_tree() or state != State.BOSS:
 		return
 	_win()
+
+
+## A chain of explosions across the boss, then one big one.
+func _boss_blowup(at: Vector2) -> void:
+	for k in 7:
+		if not is_inside_tree():
+			return
+		fx.boom(at + Vector2(randf_range(-150, 150), randf_range(-90, 90)), randf_range(110, 170))
+		Audio.play("pop", randf_range(0.6, 0.9), -4.0)
+		Juice.shake(0.4)
+		await get_tree().create_timer(0.14).timeout
+	if is_inside_tree():
+		fx.boom(at, 320.0)
+		Juice.shake(1.0)
 
 
 func _clear_threats(near_only: bool) -> void:
@@ -1056,6 +1173,14 @@ func _win() -> void:
 		"score": score, "best": best, "record": score > best, "combo": best_combo,
 		"streak": GameState.win_streak + 1, "streak_mult": streak}
 	Audio.play("win", 1.0, 0.0)
+	var post := "post_%d" % level
+	if level >= FlightCfg.WORLDS * FlightCfg.LEVELS_PER_WORLD and not DialogueBox.seen("ending"):
+		post = "ending"
+	if not bot and Story.has_beat(post) and not DialogueBox.seen(post):
+		await get_tree().create_timer(0.9).timeout
+		if is_inside_tree():
+			dlg.play(post, _show_results)
+		return
 	_show_results()
 
 
@@ -1080,6 +1205,9 @@ func _lose() -> void:
 	tub.launch("body", plane.tier("body"), plane.position, view.y)
 	world.add_child(tub)
 	plane.visible = false
+	fx_top.boom(plane.position, 220.0)
+	for k in 10:
+		fx.smoke(plane.position + Vector2(randf_range(-30, 30), randf_range(-30, 30)), true)
 	power = maxi(1, power - 2)
 	var total := int(round(float(bolts) * FlightCfg.LOSE_KEEP))
 	_res = {"win": false, "total": total, "medals": 0, "stars": 0, "streak": 0, "lost_streak": GameState.win_streak,
@@ -1261,7 +1389,7 @@ func _build_hud() -> void:
 	hint = VBoxContainer.new()
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint.alignment = BoxContainer.ALIGNMENT_CENTER
-	UIKit.span_bottom(hint, 90, 150)
+	UIKit.span_bottom(hint, 240, 150)
 	hud.add_child(hint)
 	var hl := UIKit.label(Loc.t("drag_hint"), 30)
 	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -21,6 +21,23 @@ var lane_x := 360.0         # for "dive"
 var _prev := Vector2.ZERO
 var _flap := 0.0
 
+## ---- squad (formation) mode: enter -> hold & shoot -> dive at the player -> leave
+## Members of one squad are spawned together, so their ages match and they
+## share the formation centre without a shared object.
+var slot := Vector2.ZERO        # offset from the formation centre
+var hold_y := 300.0
+var hold_secs := 10.0
+var dive_at := -1.0             # age at which this member breaks off and dives
+var pattern := "aim"            # aim | spread3 | ring
+var leader := false
+var _age := 0.0
+var _st := "enter"              # enter, hold, dive, back, leave
+var _from := Vector2.ZERO
+var _dive_v := Vector2.ZERO
+var _charge := 0.0              # telegraph glow before a shot (0..1)
+const ENTER_SECS := 1.6
+const CHARGE_SECS := 0.5
+
 
 func setup(p_path: String, p_hp: float, p_delay: float, p_view: Vector2, p_target: Node2D) -> void:
 	path = p_path
@@ -65,6 +82,9 @@ func _process(delta: float) -> void:
 		delay -= delta
 		return
 	visible = true
+	if path == "squad":
+		_squad(delta)
+		return
 	life += delta * 0.16 * speed
 	_prev = position
 	position = _at(life)
@@ -78,6 +98,85 @@ func _process(delta: float) -> void:
 			gun_t = gun_interval
 			var dir := (target.position - position).normalized()
 			shoot.emit(position + dir * 20.0, dir * 380.0, "seed", 1)
+
+
+func _centre(age: float) -> Vector2:
+	return Vector2(view.x * 0.5 + sin(age * 0.55) * 110.0, hold_y + sin(age * 1.1) * 18.0)
+
+
+func _slot_pos(age: float) -> Vector2:
+	return _centre(age) + slot + Vector2(sin(age * 3.0 + slot.x) * 4.0, cos(age * 2.6 + slot.y) * 4.0)
+
+
+func _squad(delta: float) -> void:
+	_age += delta
+	_prev = position
+	_flap += delta * 16.0
+	match _st:
+		"enter":
+			var k := clampf(_age / ENTER_SECS, 0.0, 1.0)
+			var e := 1.0 - pow(1.0 - k, 3.0)
+			var to := _slot_pos(_age)
+			# swing in on a curve from the spawn point
+			var mid := _from.lerp(to, 0.5) + Vector2((to.x - view.x * 0.5) * -0.6, 120.0)
+			position = _from.lerp(mid, e).lerp(mid.lerp(to, e), e)
+			if k >= 1.0:
+				_st = "hold"
+		"hold":
+			position = _slot_pos(_age)
+			_guns(delta)
+			if dive_at > 0.0 and _age >= dive_at and target != null:
+				_st = "dive"
+				var aim := target.position + Vector2(target.vel.x * 0.25 if target is HeroPlane else 0.0, 0)
+				_dive_v = (aim - position).normalized() * 620.0
+				Audio.play("whistle", randf_range(1.5, 1.8), -12.0)
+			elif _age >= ENTER_SECS + hold_secs:
+				_st = "leave"
+		"dive":
+			# commit to the dive, curving slightly toward the plane early on
+			if target != null and position.y < target.position.y - 200.0:
+				var want := (target.position - position).normalized() * _dive_v.length()
+				_dive_v = _dive_v.lerp(want, clampf(delta * 1.2, 0.0, 1.0))
+			position += _dive_v * delta
+			if position.y > view.y + 60.0 or position.x < -80.0 or position.x > view.x + 80.0:
+				# loop round: re-enter from the top and fly back into the slot
+				_st = "back" if _age < ENTER_SECS + hold_secs - 2.0 else "gone"
+				position = Vector2(clampf(position.x, 60.0, view.x - 60.0), -60.0)
+				_from = position
+				if _st == "gone":
+					queue_free()
+		"back":
+			position = position.move_toward(_slot_pos(_age), 420.0 * delta)
+			if position.distance_to(_slot_pos(_age)) < 6.0:
+				_st = "hold"
+				dive_at = _age + 6.0
+		"leave":
+			position += Vector2(0, -320.0) * delta
+			if position.y < -80.0:
+				queue_free()
+
+
+## Shoot with a visible wind-up glow so every shot is fair to dodge.
+func _guns(delta: float) -> void:
+	if gun_interval <= 0.0 or target == null:
+		return
+	gun_t -= delta
+	_charge = clampf(1.0 - gun_t / CHARGE_SECS, 0.0, 1.0) if gun_t < CHARGE_SECS else 0.0
+	if gun_t > 0.0:
+		return
+	gun_t = gun_interval * randf_range(0.85, 1.2)
+	_charge = 0.0
+	var dir := (target.position - position).normalized()
+	var muzzle := position + dir * 24.0
+	match pattern:
+		"spread3":
+			for a: float in [-0.22, 0.0, 0.22]:
+				shoot.emit(muzzle, dir.rotated(a) * 330.0, "seed", 1)
+		"ring":
+			for i in 8:
+				shoot.emit(position, Vector2.DOWN.rotated(TAU * float(i) / 8.0 + _age) * 240.0, "seed", 1)
+		_:
+			shoot.emit(muzzle, dir * 360.0, "seed", 1)
 
 
 func hit_test(p: Vector2) -> bool:
@@ -105,11 +204,23 @@ func _draw() -> void:
 		return
 	var v := position - _prev
 	var ang := atan2(v.y, v.x) - PI * 0.5 if v.length() > 0.1 else 0.0
-	var tint := Color(1, 0.7, 0.7) if hit_flash > 0.5 else Color.WHITE
+	if path == "squad" and (_st == "hold" or _st == "back") and target != null:
+		# in formation they face the plane, turning only a little
+		var d := target.position - position
+		ang = clampf(atan2(d.y, d.x) - PI * 0.5, -0.5, 0.5)
+	elif path == "squad" and _st == "leave":
+		ang = PI
+	if _charge > 0.0:
+		var mz := position + (target.position - position).normalized() * 26.0 if target != null else position
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_circle(to_local(mz), 6.0 + 12.0 * _charge, Color(1.0, 0.35, 0.2, 0.25 + 0.35 * _charge))
+		draw_circle(to_local(mz), 3.0 + 6.0 * _charge, Color(1.0, 0.9, 0.6, 0.5 + 0.5 * _charge))
+	var tint := Color(1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash)
 	var pk := "enemy_gunner_pigeon" if gun_interval > 0.0 and Art.has("enemy_gunner_pigeon") else "enemy_pigeon"
 	if Art.has(pk):
 		draw_set_transform(Vector2.ZERO, ang, Vector2.ONE)
-		Art.draw_xf(self, pk, Transform2D(ang, Vector2.ZERO), 70.0, tint, 0.86 + 0.14 * sin(_flap))
+		var wsz := (86.0 if leader else 70.0) * (1.0 + 0.1 * hit_flash)
+		Art.draw_xf(self, pk, Transform2D(ang, Vector2.ZERO), wsz, tint, (0.86 + 0.14 * sin(_flap)) * (1.0 - 0.06 * hit_flash))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	draw_set_transform(Vector2.ZERO, ang, Vector2(1.4, 1.4))
