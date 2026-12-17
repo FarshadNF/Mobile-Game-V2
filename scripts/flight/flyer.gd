@@ -222,11 +222,12 @@ func _draw() -> void:
 		draw_circle(to_local(mz), 3.0 + 6.0 * _charge, Color(1.0, 0.9, 0.6, 0.5 + 0.5 * _charge))
 	var tint := Color(1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash)
 	# squad members flap for real (rig frames); the leader and lone gunners keep the slingshot art
-	var gunner := gun_interval > 0.0 and (path != "squad" or leader)
+	# anyone who shoots wears the bandana and slingshot; all of them flap (rig frames)
+	var gunner := gun_interval > 0.0
 	var pk := "enemy_gunner_pigeon" if gunner and Art.has("enemy_gunner_pigeon") else "enemy_pigeon"
 	var squash := 0.86 + 0.14 * sin(_flap)
-	if pk == "enemy_pigeon" and Art.has("enemy_pigeon_f1"):
-		pk = "enemy_pigeon_f%d" % (1 + int(_flap * 0.55) % 3)
+	if Art.has(pk + "_f1"):
+		pk = "%s_f%d" % [pk, 1 + int(_flap * 0.55) % 3]
 		squash = 1.0
 	if Art.has(pk):
 		draw_set_transform(Vector2.ZERO, ang, Vector2.ONE)

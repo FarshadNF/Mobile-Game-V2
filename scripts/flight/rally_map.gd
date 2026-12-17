@@ -48,6 +48,25 @@ func _ready() -> void:
 		list.add_child(card)
 		var vb := UIKit.vbox(10)
 		card.add_child(vb)
+		if Art.has("card_world_%d" % w):
+			# painted card of this leg of the rally (dim + lock badge until reached)
+			var pic := TextureRect.new()
+			pic.texture = Art.tex("card_world_%d" % w)
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			pic.custom_minimum_size = Vector2(0, 230)
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var reached := frontier >= first
+			pic.modulate = Color.WHITE if reached else Color(0.35, 0.33, 0.4)
+			vb.add_child(pic)
+			if not reached:
+				var lock := UIIcon.new()
+				lock.kind = "lock"
+				lock.custom_minimum_size = Vector2(70, 70)
+				lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				lock.set_anchors_preset(Control.PRESET_CENTER)
+				lock.position = Vector2(-35, -35)
+				pic.add_child(lock)
 		var head := UIKit.hbox(10)
 		vb.add_child(head)
 		var tl := UIKit.label(Loc.f("leg_n", [w]) + "  ·  " + Loc.t("leg_%d" % w), 28, UIKit.GOLD if frontier >= first else Color(1, 1, 1, 0.45))
