@@ -258,6 +258,7 @@ func _attack() -> void:
 			_tele = 0.0
 		"mama":
 			_throw = 1.0
+			Audio.play("sfx_mom_throw", randf_range(0.95, 1.05), -6.0)
 			var n2 := 1 + mini(level / 4, 2) + (2 if phase == 2 else 0)
 			var hand := global_position + _mom_hand()
 			for i in n2:

@@ -52,7 +52,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	Juice.bind(self, cam)
-	Audio.play_music("menu")
+	Audio.play_music("garage")
 	dlg = DialogueBox.new()
 	add_child(dlg)
 	dlg.radio.call_deferred("r_garage")
@@ -244,8 +244,7 @@ func _buy(sock: String) -> void:
 	var old_tier := GameState.part_tier(sock)
 	if not GameState.buy_part(sock):
 		return
-	Audio.play("click", 1.0, 0.0)
-	Audio.play("thwack", 1.6, -6.0)
+	Audio.play("ui_upgrade", 1.0, 0.0)
 	Juice.haptic(25)
 	preview.setup(GameState.parts)
 	preview.plane_scale = PLANE_SC
@@ -258,7 +257,7 @@ func _buy(sock: String) -> void:
 	bt.tween_property(h, "scale", Vector2(1.35, 1.35), 0.08)
 	bt.tween_property(h, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if GameState.part_tier(sock) > old_tier:
-		Audio.play("win", 1.2, 0.0)
+		Audio.play("ui_new_look", 1.0, 0.0)
 		_toast(Loc.t("new_look_unlocked"))
 		Juice.flash(Color(1, 0.95, 0.8), 0.25, 0.5)
 		var tw := create_tween()
@@ -268,7 +267,7 @@ func _buy(sock: String) -> void:
 			if c is PartIcon:
 				(c as PartIcon).tier = GameState.part_tier(sock)
 	else:
-		Audio.play("land", 1.3, -4.0)
+		pass
 	_refresh()
 
 

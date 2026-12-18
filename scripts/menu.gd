@@ -158,7 +158,7 @@ func _build_ui() -> void:
 		ob.custom_minimum_size = Vector2(150, 80)
 		ob.pressed.connect(func() -> void:
 			var r := GameState.open_star_chest()
-			Audio.play("win", 1.2, -2.0)
+			Audio.play("ui_reward", 1.0, -2.0)
 			_toast(Loc.f("daily_got", [r]))
 			get_tree().create_timer(1.2).timeout.connect(func() -> void: get_tree().reload_current_scene()))
 		mh.add_child(ob)
@@ -316,7 +316,7 @@ func _open_missions() -> void:
 func _claim_mission(i: int) -> void:
 	var r := GameState.claim_mission(i)
 	if r > 0:
-		Audio.play("upgrade", 1.0, -2.0)
+		Audio.play("ui_reward", 1.0, -2.0)
 		_toast(Loc.f("daily_got", [r]))
 	_refresh()
 	_open_missions()
@@ -346,7 +346,7 @@ func _open_daily() -> void:
 		var b := UIKit.icon_button(Loc.t("claim") + "  " + Loc.num(amt), "coin", UIKit.GREEN, 104, 38)
 		b.pressed.connect(func() -> void:
 			var r := GameState.claim_daily()
-			Audio.play("win", 1.2, -2.0)
+			Audio.play("ui_reward", 1.0, -2.0)
 			_close_modal()
 			_refresh()
 			_toast(Loc.f("daily_got", [r])))

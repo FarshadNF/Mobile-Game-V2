@@ -77,6 +77,10 @@ func sparks_at(p: Vector2, n: int, col: Color = Color(1.0, 0.85, 0.4), speed: fl
 ## A proper explosion: painted fireball + sparks + lingering smoke.
 func boom(p: Vector2, size: float = 120.0) -> void:
 	anim("fx_explosion", p, size, 0.5)
+	if size >= 150.0:
+		Audio.play_gap("sfx_explosion_big", 0.12, randf_range(0.9, 1.1), -2.0)
+	else:
+		Audio.play_gap("sfx_explosion_small", 0.07, randf_range(0.9, 1.15), -6.0)
 	sparks_at(p, int(6 + size / 20.0), Color(1.0, 0.8, 0.35), size * 3.2)
 	for i in 3:
 		puff(p + Vector2(randf_range(-size, size), randf_range(-size, size)) * 0.2, Vector2(randf_range(-40, 40), randf_range(120, 200)),

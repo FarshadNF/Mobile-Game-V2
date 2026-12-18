@@ -57,7 +57,7 @@ func build(p_game: Node, p_res: Dictionary, quip: String, can_revive: bool) -> v
 			tw.tween_interval(0.25 + 0.22 * i)
 			tw.tween_property(st, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			if got:
-				tw.tween_callback(func() -> void: Audio.play("land", 1.0 + 0.15 * i, -4.0))
+				tw.tween_callback(func() -> void: Audio.play("ui_medal", 1.0 + 0.1 * i, -4.0))
 		if int(res.get("streak", 0)) >= 2:
 			var pct := int(round((float(res.get("streak_mult", 1.0)) - 1.0) * 100.0))
 			var sl := UIKit.label(Loc.f("streak", [int(res["streak"]), pct]), 26, UIKit.ORANGE)
@@ -153,7 +153,7 @@ func _on_double() -> void:
 		_target = int(res.get("paid", _target * FlightCfg.DOUBLE_MULT))
 		double_btn.visible = false
 		revive_btn.visible = false
-		Audio.play("win", 1.3, -4.0)
+		Audio.play("ui_reward", 1.0, -4.0)
 		Juice.haptic(40)
 		coins_lbl.pivot_offset = coins_lbl.size * 0.5
 		coins_lbl.scale = Vector2(1.4, 1.4)

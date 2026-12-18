@@ -81,6 +81,8 @@ func _ready() -> void:
 			sv.queue_free()
 	if what == "story":
 		await _story()
+	if what == "cutscene":
+		await _cutscene()
 	if what == "motion":
 		await _motion()
 	if what == "ui":
@@ -257,6 +259,26 @@ func _story() -> void:
 		await _wait(30)
 		await _snap(sv, "story_%d_radio" % lv)
 		sv.queue_free()
+
+
+func _cutscene() -> void:
+	var sv := _vp()
+	var host := Node2D.new()
+	sv.add_child(host)
+	await _wait(5)
+	var i := 0
+	for id in ["INTRO", "MOM-PRE", "LOOK4"]:
+		CutscenePlayer.play_once(host, id, Callable(), 1, true)
+		await _wait(80)
+		var p: CutscenePlayer = host.get_child(host.get_child_count() - 1)
+		await _snap(sv, "cs_%d_%s" % [i, id])
+		p._dlg._finish()
+		await _wait(90)
+		await _snap(sv, "cs_%d_%s_b" % [i, id])
+		p._finish()
+		await _wait(30)
+		i += 1
+	sv.queue_free()
 
 
 func _motion() -> void:

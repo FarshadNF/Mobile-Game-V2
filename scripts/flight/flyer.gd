@@ -130,7 +130,7 @@ func _squad(delta: float) -> void:
 				_st = "dive"
 				var aim := target.position + Vector2(target.vel.x * 0.25 if target is HeroPlane else 0.0, 0)
 				_dive_v = (aim - position).normalized() * 620.0
-				Audio.play("whistle", randf_range(1.5, 1.8), -12.0)
+				Audio.play_gap("sfx_pigeon_dive", 0.3, randf_range(0.95, 1.1), -8.0)
 			elif _age >= ENTER_SECS + hold_secs:
 				_st = "leave"
 		"dive":
@@ -162,7 +162,10 @@ func _guns(delta: float) -> void:
 	if gun_interval <= 0.0 or target == null:
 		return
 	gun_t -= delta
+	var was := _charge
 	_charge = clampf(1.0 - gun_t / CHARGE_SECS, 0.0, 1.0) if gun_t < CHARGE_SECS else 0.0
+	if was <= 0.0 and _charge > 0.0:
+		Audio.play_gap("sfx_enemy_charge", 0.25, randf_range(0.95, 1.1), -14.0)
 	if gun_t > 0.0:
 		return
 	gun_t = gun_interval * randf_range(0.85, 1.2)

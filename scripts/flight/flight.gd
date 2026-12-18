@@ -57,6 +57,14 @@ var drones: Array = []
 var pickups: PickupLayer
 var fx: FxLayer
 var dlg: DialogueBox
+var _cs_on := false
+## Comic cutscenes (Cutscenes.DATA) by level: before the level / after the win.
+const CS_PRE := {20: "BARON-FIRST", 24: "MOM-PRE", 25: "W2-OPEN", 48: "MIRAGE-PRE", 49: "W3-OPEN",
+	72: "ADMIRAL-PRE", 73: "W4-OPEN", 96: "STORM-PRE", 97: "W5-OPEN", 120: "KING-PRE",
+	121: "W6-OPEN", 132: "UFO-PRE", 144: "BARON-PRE"}
+const CS_POST := {6: ["LOOK2"], 12: ["LOOK3"], 18: ["LOOK4"], 24: ["MOM-POST"], 48: ["MIRAGE-POST"],
+	72: ["ADMIRAL-POST"], 96: ["STORM-POST"], 120: ["KING-POST"], 132: ["UFO-POST"],
+	144: ["FINALE", "ENDING", "EPILOGUE"]}
 var _play_t := 0.0
 var fx_top: FxLayer     # above the plane (its flames, hits on it)
 var _hitfx_t := 0
@@ -146,7 +154,18 @@ func _ready() -> void:
 	dlg = DialogueBox.new()
 	add_child(dlg)
 	Juice.bind(world, cam)
-	if not bot and Story.has_beat("pre_%d" % level) and not DialogueBox.seen("pre_%d" % level):
+	var cs_pre: String = CS_PRE.get(level, "")
+	if not bot and cs_pre != "" and not CutscenePlayer.seen(cs_pre):
+		DialogueBox.mark("pre_%d" % level)          # the comic replaces the old pre-beat
+		hint.visible = false
+		_cs_on = true
+		CutscenePlayer.play_once.call_deferred(self, cs_pre, func() -> void:
+			_cs_on = false
+			Audio.play_music("game")
+			hint.visible = true
+			hint.modulate.a = 0.0
+			hint.create_tween().tween_property(hint, "modulate:a", 1.0, 0.3), world_i)
+	elif not bot and Story.has_beat("pre_%d" % level) and not DialogueBox.seen("pre_%d" % level):
 		hint.visible = false
 		dlg.play.call_deferred("pre_%d" % level, func() -> void:
 			hint.visible = true
@@ -158,6 +177,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	Audio.stop_all_loops()
 	Engine.time_scale = 1.0
 	SquadThing.hero_mode = false
 	Juice.unbind()
@@ -208,13 +228,18 @@ func set_target(p: Vector2) -> void:
 func start() -> void:
 	if state != State.READY:
 		return
-	if dlg != null and dlg.busy():
+	if (dlg != null and dlg.busy()) or _cs_on:
 		return
 	state = State.PLAY
 	var tw := create_tween()
 	tw.tween_property(hint, "modulate:a", 0.0, 0.4)
 	if level == 1 and not bot:
 		dlg.radio("r_drag")
+	# Mom's radio check-in for this level (world 2+, once per save, never blocks play)
+	if not bot and Story.has_beat("m_%d" % level) and not DialogueBox.seen("m_%d" % level):
+		get_tree().create_timer(7.0).timeout.connect(func() -> void:
+			if is_inside_tree() and state == State.PLAY:
+				dlg.radio("m_%d" % level))
 	Audio.play("whistle", 1.6, -6.0)
 
 
@@ -259,6 +284,12 @@ func _process(delta: float) -> void:
 	plane.vel = (plane.position - prev) / maxf(delta, 0.0001)
 
 	_play_t += delta
+	if plane.attached["engine"] and not plane.crashed:
+		Audio.start_loop("sfx_engine_loop", -22.0)
+		Audio.set_loop("sfx_engine_loop", -22.0 + clampf(plane.vel.length() / 900.0, 0.0, 1.0) * 5.0,
+			(0.92 + clampf(plane.vel.length() / 900.0, 0.0, 1.0) * 0.18) * Engine.time_scale)
+	else:
+		Audio.stop_loop("sfx_engine_loop")
 	_fire(delta)
 	_move_bullets(delta)
 	_contacts()
@@ -483,7 +514,7 @@ func _collect_pickup(k: String) -> void:
 			weapon = w
 			power = maxi(1, power - 1) if power > 1 else 1
 			field.pop(plane.position + Vector2(0, -110), Loc.t("w_" + w), PickupLayer.color_of(k), 46)
-			Audio.play("gate_good", 1.1, -2.0)
+			Audio.play("sfx_new_weapon", 1.0, -2.0)
 	elif k == "power":
 		_power_up()
 		if not bot:
@@ -500,12 +531,12 @@ func _collect_pickup(k: String) -> void:
 			field.pop(plane.position + Vector2(0, -110), Loc.t("drone_get"), PickupLayer.color_of(k), 42)
 		else:
 			_power_up()
-		Audio.play("gate_good", 1.4, -2.0)
+		Audio.play("sfx_repair_wrench", 1.1, -4.0)
 	elif k == "bomb":
 		bombs = mini(bombs + 1, FlightCfg.BOMB_MAX)
 		if not bot:
 			dlg.radio("r_bomb")
-		Audio.play("coin", 0.8, -2.0)
+		Audio.play("ui_reward", 1.0, -4.0)
 	_update_arsenal_ui()
 
 
@@ -513,7 +544,7 @@ func _power_up() -> void:
 	if power < FlightCfg.MAX_POWER:
 		power += 1
 		field.pop(plane.position + Vector2(0, -110), Loc.f("power_n", [power]), Color(1.0, 0.85, 0.25), 46)
-		Audio.play("gate_good", 1.0 + 0.1 * power, -2.0)
+		Audio.play("sfx_power_up", 0.95 + 0.05 * power, -2.0)
 	else:
 		bolts += 5
 		field.pop(plane.position + Vector2(0, -110), "+5", UIKit.GOLD, 40)
@@ -533,8 +564,7 @@ func use_bomb() -> void:
 		return
 	bombs -= 1
 	_update_arsenal_ui()
-	Audio.play("pop", 0.6, 4.0)
-	Audio.play("boss", 1.8, -2.0)
+	Audio.play("sfx_bomb_popcorn", 1.0, 2.0)
 	Juice.shake(0.9)
 	Juice.flash(Color(1.0, 0.95, 0.8), 0.2, 0.7)
 	for k in 14:
@@ -580,7 +610,7 @@ func _maybe_baron() -> void:
 		field.add_coin(at, 5)
 		fx.sparks_at(at, 6, Color(1.0, 0.85, 0.3)))
 	world.add_child(b)
-	Audio.play("whistle", 0.6, -2.0)
+	Audio.play("sfx_baron_flyby", 1.0, 0.0)
 	Juice.shake(0.5)
 
 
@@ -681,14 +711,14 @@ func _catch(lp: LoosePart) -> void:
 		else:
 			plane.attach("plate")
 		field.pop(plane.position + Vector2(0, -90), Loc.t("wrench_fixed"), UIKit.GREEN, 46)
-		Audio.play("gate_good", 1.3, -2.0)
+		Audio.play("sfx_repair_wrench", 1.0, -2.0)
 	else:
 		plane.attach(lp.part)
 		parts_caught += 1
 		if not bot:
 			dlg.radio("r_caught")
 		field.pop(plane.position + Vector2(0, -90), Loc.t("part_caught"), UIKit.GOLD, 52)
-		Audio.play("land", 1.4, 0.0)
+		Audio.play("sfx_part_catch", 1.0, 0.0)
 	Juice.haptic(20)
 
 
@@ -744,7 +774,7 @@ func _collect(delta: float) -> void:
 	field.coins = keep
 	if got > 0:
 		bolts += got * FlightCfg.BOLT_VALUE
-		Audio.play("coin", randf_range(1.0, 1.25), -10.0)
+		Audio.play_gap("sfx_coin", 0.06, randf_range(1.0, 1.2), -12.0)
 
 
 func _coin(p: Vector2, v: int = 1) -> void:
@@ -788,7 +818,7 @@ func _spawn(ev: Dictionary) -> void:
 		"slippers":
 			for k in int(ev["n"]):
 				_pending.append({"t": 0.9 + float(k) * 0.6, "x": -1.0, "kind": "slipper", "hp": float(ev["hp"])})
-			Audio.play("whistle", 1.0, -4.0)
+			Audio.play("sfx_slipper_whoosh", 1.0, -4.0)
 		"crow":
 			for k in int(ev["n"]):
 				_pending.append({"t": float(k) * 0.7, "kind": "crow", "hp": float(ev["hp"])})
@@ -831,6 +861,7 @@ func _spawn(ev: Dictionary) -> void:
 				things.add_child(fl)
 		"squad":
 			_spawn_squad(ev)
+			Audio.play("sfx_pigeon_squad", 1.0, -6.0)
 			if not bot and DialogueBox.seen("pre_2"):
 				dlg.radio("r_squad")
 		"supply":
@@ -960,7 +991,7 @@ func _on_flyer_died(f: FlightFlyer) -> void:
 func _on_supply_opened(at: Vector2, loot: String) -> void:
 	_crates += 1
 	_score("supply", at)
-	Audio.play("win", 1.5, -6.0)
+	Audio.play("sfx_chest_open", 1.1, -4.0)
 	Juice.burst(at, Color(0.95, 0.85, 0.6), 18, 260.0)
 	_drop(at, loot)
 
@@ -1002,6 +1033,7 @@ func _on_shooed(n: int, at: Vector2) -> void:
 
 func _on_enemy_shoot(from: Vector2, vel: Vector2, kind: String, cost: int) -> void:
 	field.add_shot(from, vel, kind, cost)
+	Audio.play_gap("sfx_enemy_shot", 0.09, randf_range(0.9, 1.15), -12.0)
 
 
 func _on_enemy_lane(x: float, w: float, warn: float, kind: String, cost: int) -> void:
@@ -1040,7 +1072,9 @@ func _on_enemy_destroyed(e: SquadEnemy) -> void:
 				_drop(e.position, "power")
 		"chest": _drop(e.position + Vector2(40, 0), "drone")
 	if e.kind == "chest":
-		Audio.play("win", 1.4, -2.0)
+		Audio.play("sfx_chest_open", 1.0, -2.0)
+	elif e.kind == "bomber" or e.kind == "kite":
+		Audio.play("sfx_balloon_pop", randf_range(0.9, 1.1), -2.0)
 		Juice.flash(Color(1.0, 0.9, 0.5), 0.15, 0.4)
 		if rng.randf() < 0.5:
 			var wr := LoosePart.new()
@@ -1068,11 +1102,11 @@ func _on_hazard_destroyed(h: SquadHazard) -> void:
 			field.pop(h.position, "POP!", UIKit.GOLD, 40)
 		"cow":
 			_cows += 1
-			Audio.play("moo", 1.0, 0.0)
+			Audio.play("sfx_cow_moo", 1.0, 0.0)
 			for k in 8:
 				_coin(h.position + Vector2(randf_range(-50, 50), randf_range(-30, 30)), 2)
 		"slipper":
-			Audio.play("thwack", 1.3, -6.0)
+			Audio.play("sfx_slipper_hit", randf_range(0.95, 1.1), -4.0)
 			field.pop(h.position, Loc.t("thwack"), UIKit.GOLD, 36)
 		"egg":
 			Audio.play("splat", 1.4, -8.0)
@@ -1083,6 +1117,7 @@ func _on_hazard_destroyed(h: SquadHazard) -> void:
 
 func _start_boss() -> void:
 	state = State.BOSS
+	Audio.play_music("boss")
 	var bk := str(meta["boss"])
 	boss = SquadBoss.new()
 	boss.setup(bk, FlightLevels.boss_hp(level, str(meta["role"])), 1 + world_i * 2 + idx / 12, view.x, plane, 1)
@@ -1100,7 +1135,11 @@ func _start_boss() -> void:
 	boss_bar.visible = true
 	boss_name_lbl.text = Loc.t("boss_" + bk)
 	_banner(Loc.t("boss_" + bk + "_intro"), UIKit.CORAL)
-	Audio.play("boss", 1.0, 0.0)
+	Audio.play("sfx_boss_alarm", 1.0, 0.0)
+	if bk == "mama":
+		Audio.start_loop("sfx_washer_loop", -14.0)
+	elif bk == "king":
+		Audio.play("sfx_king_coo", 0.95, -2.0)
 	Juice.shake(0.5)
 
 
@@ -1126,7 +1165,7 @@ func _on_boss_summon(kind: String, at: Vector2) -> void:
 
 func _on_boss_phase(_p: int) -> void:
 	_banner(Loc.t("boss_angry"), UIKit.CORAL)
-	Audio.play("boss", 0.8, 2.0)
+	Audio.play("sfx_king_angry" if boss != null and is_instance_valid(boss) and boss.kind == "king" else "sfx_boss_alarm", 1.0, 0.0)
 	Juice.shake(0.8)
 	Juice.flash(Color(1.0, 0.3, 0.3), 0.15, 0.4)
 	if boss != null and is_instance_valid(boss):
@@ -1138,7 +1177,8 @@ func _on_boss_defeated() -> void:
 	_score("boss", boss.position)
 	boss_bar.visible = false
 	_banner(Loc.t("boss_down"), UIKit.GOLD)
-	Audio.play("boss", 1.5, 0.0)
+	Audio.stop_loop("sfx_washer_loop")
+	Audio.play("sfx_boss_defeat", 1.0, 0.0)
 	Juice.shake(0.9)
 	Juice.flash(Color(1, 1, 1), 0.2, 0.5)
 	Juice.burst(boss.position, UIKit.GOLD, 30, 400.0)
@@ -1207,16 +1247,31 @@ func _win() -> void:
 	_res = {"win": true, "total": total, "medals": medals, "stars": _bits(medals),
 		"score": score, "best": best, "record": score > best, "combo": best_combo,
 		"streak": GameState.win_streak + 1, "streak_mult": streak}
-	Audio.play("win", 1.0, 0.0)
+	Audio.play("ui_win_sting", 1.0, 0.0)
 	var post := "post_%d" % level
 	if level >= FlightCfg.WORLDS * FlightCfg.LEVELS_PER_WORLD and not DialogueBox.seen("ending"):
 		post = "ending"
+	var cs_post: Array = CS_POST.get(level, [])
+	if not bot and not cs_post.is_empty() and not CutscenePlayer.seen(str(cs_post[0])):
+		DialogueBox.mark(post)
+		await get_tree().create_timer(0.9).timeout
+		if is_inside_tree():
+			_play_chain(cs_post, _show_results)
+		return
 	if not bot and Story.has_beat(post) and not DialogueBox.seen(post):
 		await get_tree().create_timer(0.9).timeout
 		if is_inside_tree():
 			dlg.play(post, _show_results)
 		return
 	_show_results()
+
+
+func _play_chain(ids: Array, done: Callable) -> void:
+	if ids.is_empty():
+		done.call()
+		return
+	var rest := ids.slice(1)
+	CutscenePlayer.play_once(self, str(ids[0]), func() -> void: _play_chain(rest, done), world_i)
 
 
 static func _bits(m: int) -> int:
@@ -1241,13 +1296,14 @@ func _lose() -> void:
 	world.add_child(tub)
 	plane.visible = false
 	fx_top.boom(plane.position, 220.0)
+	Audio.play("sfx_crash", 1.0, 0.0)
 	for k in 10:
 		fx.smoke(plane.position + Vector2(randf_range(-30, 30), randf_range(-30, 30)), true)
 	power = maxi(1, power - 2)
 	var total := int(round(float(bolts) * FlightCfg.LOSE_KEEP))
 	_res = {"win": false, "total": total, "medals": 0, "stars": 0, "streak": 0, "lost_streak": GameState.win_streak,
 		"score": score, "best": int(GameState.best_scores.get(str(level), 0)), "record": false, "combo": best_combo}
-	Audio.play("lose", 1.0, 0.0)
+	Audio.play("ui_lose_sting", 1.0, 0.0)
 	Juice.shake(0.9)
 	await get_tree().create_timer(1.1).timeout
 	if is_inside_tree() and state == State.LOSE:
@@ -1314,7 +1370,7 @@ func revive() -> void:
 	plane.invuln = 2.5
 	_clear_threats(true)
 	state = State.BOSS if (boss != null and is_instance_valid(boss) and boss.alive) else State.PLAY
-	Audio.play("gate_good", 1.2, 0.0)
+	Audio.play("sfx_repair_wrench", 0.9, 0.0)
 	_banner(Loc.t("revive_tow"), UIKit.GREEN)
 
 

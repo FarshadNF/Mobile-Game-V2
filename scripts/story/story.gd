@@ -18,11 +18,15 @@ const CAST := {
 	"king": {"en": "KING PIGEON", "fa": "شاه‌کفتر", "col": Color(0.55, 0.45, 0.75), "side": "right"},
 	"storm": {"en": "STORM KING", "fa": "شاه طوفان", "col": Color(0.45, 0.6, 0.85), "side": "right"},
 	"ufo": {"en": "UFO CAPTAIN", "fa": "کاپیتان بشقاب", "col": Color(0.45, 0.85, 0.6), "side": "right"},
+	"mirage": {"en": "MIRAGE MARSHAL", "fa": "مارشالِ سراب", "col": Color(0.9, 0.62, 0.35), "side": "right"},
+	"admiral": {"en": "BALLOON ADMIRAL", "fa": "دریاسالارِ بادکنکی", "col": Color(0.35, 0.55, 0.85), "side": "right"},
+	"mechanic": {"en": "MIRO", "fa": "میرو", "col": Color(0.62, 0.5, 0.35), "side": "right"},
 }
 const EXPR_FALLBACK := {
 	"bolt": ["proud", "flat", "scared"], "nut": ["flat", "happy", "scared"],
 	"mom": ["angry", "soft", "furious"], "king": ["proud", "angry", "defeated"], "baron": ["smug", "angry", "shocked"],
-	"ufo": ["calm", "surprised"], "storm": ["flat"],
+	"ufo": ["calm", "surprised"], "storm": ["flat", "panicked"],
+	"mirage": ["smug", "stung"], "admiral": ["proud", "soaked"], "mechanic": ["curious", "proud"],
 }
 
 const BEATS := {

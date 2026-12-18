@@ -68,6 +68,26 @@ func play(id: String, done: Callable = Callable(), force: bool = false) -> bool:
 	return true
 
 
+## Plays raw lines ([who, expr, en, fa] ...) with no "seen" bookkeeping.
+## Used by the cutscene player (light dim so the comic panel stays readable).
+func play_lines(lines: Array, done: Callable = Callable(), dim_to: float = 0.12) -> bool:
+	if lines.is_empty() or _root != null:
+		if done.is_valid():
+			done.call()
+		return false
+	_id = ""
+	_lines = lines
+	_i = 0
+	_done = done
+	_dim_to = dim_to
+	_build()
+	_show_line()
+	return true
+
+
+var _dim_to := 0.5
+
+
 func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -79,7 +99,8 @@ func _build() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
-	dim.create_tween().tween_property(dim, "color:a", 0.5, 0.25)
+	dim.create_tween().tween_property(dim, "color:a", _dim_to, 0.25)
+	_dim_to = 0.5
 
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", UIKit.panel_box(26))
@@ -150,6 +171,7 @@ func _build() -> void:
 	skip.custom_minimum_size = Vector2(150, 64)
 	skip.position = Vector2(view.x - 172, 120)
 	skip.pressed.connect(_finish)
+	skip.visible = _id != ""      # cutscene lines (play_lines) use the player's skip
 	_root.add_child(skip)
 
 
@@ -202,7 +224,7 @@ func _show_line() -> void:
 		if _hint != null:
 			_hint.visible = true
 	)
-	Audio.play("coo" if who == "king" else "pop", randf_range(1.5, 1.9) if who != "bolt" else 1.1, -16.0)
+	Audio.play("ui_dialog_blip", randf_range(0.9, 1.1) * (0.85 if who == "bolt" or who == "baron" else 1.1), -16.0)
 
 
 func _on_input(ev: InputEvent) -> void:

@@ -326,7 +326,7 @@ static func juicy(b: Button) -> void:
 		b.pivot_offset = b.size * 0.5
 		var tw := b.create_tween()
 		tw.tween_property(b, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
-	b.pressed.connect(func() -> void: Audio.play("click", randf_range(0.95, 1.08), -4.0))
+	b.pressed.connect(func() -> void: Audio.play("ui_click", randf_range(0.95, 1.08), -6.0))
 
 
 static func card(radius: int = 30, fill: Color = PANEL, framed: bool = true) -> PanelContainer:

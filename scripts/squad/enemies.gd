@@ -163,6 +163,7 @@ func _tick_crow(delta: float) -> void:
 			if _st > 0.7:
 				_state = 1
 				_st = 0.0
+				Audio.play_gap("sfx_crow_caw", 0.3, randf_range(0.9, 1.1), -6.0)
 		1:   # aim
 			if target != null and _st < 0.8:
 				_aim_x = target.position.x
@@ -170,7 +171,7 @@ func _tick_crow(delta: float) -> void:
 			if _st > 1.15:
 				_state = 2
 				_st = 0.0
-				Audio.play("whistle", 1.8, -8.0)
+				Audio.play_gap("sfx_pigeon_dive", 0.3, 1.2, -8.0)
 		2:   # dive
 			position.y += 1100.0 * delta
 			if position.y > view.y + 80.0:
