@@ -1,0 +1,339 @@
+[
+  {
+    "name": "sfx_engine_loop",
+    "source": "C:\\Users\\farsh\\Downloads\\Small_desk-fan_prope_#1-1797589163546.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_engine_loop.mp3",
+    "requested_seconds": 4.0,
+    "bytes": 97389,
+    "actual_seconds": 4.0
+  },
+  {
+    "name": "sfx_springs_shot",
+    "source": "C:\\Users\\farsh\\Downloads\\Cartoon_spring_launc_#1-1797589270404.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_springs_shot.mp3",
+    "requested_seconds": 0.3,
+    "bytes": 5804,
+    "trimmed": true,
+    "actual_seconds": 0.3
+  },
+  {
+    "name": "sfx_rocket_shot",
+    "source": "C:\\Users\\farsh\\Downloads\\Small_soda-bottle_ro_#1-1797589329404.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_rocket_shot.mp3",
+    "requested_seconds": 0.7,
+    "bytes": 17901,
+    "actual_seconds": 0.6865
+  },
+  {
+    "name": "sfx_saw_shot",
+    "source": "C:\\Users\\farsh\\Downloads\\Spinning_circular_sa_#1-1797589334913.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_saw_shot.mp3",
+    "requested_seconds": 0.6,
+    "bytes": 16173,
+    "actual_seconds": 0.6065
+  },
+  {
+    "name": "sfx_foam_shot",
+    "source": "C:\\Users\\farsh\\Downloads\\Foam_spray_gun_squir_#1-1797589339524.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_foam_shot.mp3",
+    "requested_seconds": 0.4,
+    "bytes": 7340,
+    "trimmed": true,
+    "actual_seconds": 0.4
+  },
+  {
+    "name": "sfx_zapper_shot",
+    "source": "C:\\Users\\farsh\\Downloads\\Old_toaster_turned_i_#1-1797589343360.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_zapper_shot.mp3",
+    "requested_seconds": 0.5,
+    "bytes": 13293,
+    "actual_seconds": 0.4865
+  },
+  {
+    "name": "sfx_part_catch",
+    "source": "C:\\Users\\farsh\\Downloads\\A_plane_part_snappin_#1-1797589389466.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_part_catch.mp3",
+    "requested_seconds": 0.6,
+    "bytes": 16173,
+    "actual_seconds": 0.6065
+  },
+  {
+    "name": "sfx_plate_break",
+    "source": "C:\\Users\\farsh\\Downloads\\A_thin_tin_armor_pla_#1-1797589399975.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_plate_break.mp3",
+    "requested_seconds": 0.5,
+    "bytes": 13293,
+    "actual_seconds": 0.4865
+  },
+  {
+    "name": "sfx_crash",
+    "source": "C:\\Users\\farsh\\Downloads\\A_junk_plane_crashin_#2-1797589407877.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_crash.mp3",
+    "requested_seconds": 1.5,
+    "bytes": 36909,
+    "actual_seconds": 1.48
+  },
+  {
+    "name": "sfx_power_up",
+    "source": "C:\\Users\\farsh\\Downloads\\Cog_collected_and_we_#2-1797589416110.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_power_up.mp3",
+    "requested_seconds": 0.8,
+    "bytes": 20781,
+    "actual_seconds": 0.8065
+  },
+  {
+    "name": "sfx_new_weapon",
+    "source": "C:\\Users\\farsh\\Downloads\\Wooden_crate_burstin_#1-1797589425943.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_new_weapon.mp3",
+    "requested_seconds": 1.0,
+    "bytes": 25389,
+    "actual_seconds": 1.0
+  },
+  {
+    "name": "sfx_bomb_popcorn",
+    "source": "C:\\Users\\farsh\\Downloads\\A_giant_popcorn_expl_#1-1797589436254.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_bomb_popcorn.mp3",
+    "requested_seconds": 1.5,
+    "bytes": 36909,
+    "actual_seconds": 1.48
+  },
+  {
+    "name": "sfx_repair_wrench",
+    "source": "C:\\Users\\farsh\\Downloads\\Wrench_tightening_bo_#1-1797589447304.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_repair_wrench.mp3",
+    "requested_seconds": 0.7,
+    "bytes": 17901,
+    "actual_seconds": 0.6865
+  },
+  {
+    "name": "sfx_pigeon_squad",
+    "source": "C:\\Users\\farsh\\Downloads\\A_flock_of_pigeons_f_#1-1797589469015.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_pigeon_squad.mp3",
+    "requested_seconds": 1.2,
+    "bytes": 29997,
+    "actual_seconds": 1.2
+  },
+  {
+    "name": "sfx_enemy_charge",
+    "source": "C:\\Users\\farsh\\Downloads\\Short_rising_warning_#1-1797589479229.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_enemy_charge.mp3",
+    "requested_seconds": 0.5,
+    "bytes": 13293,
+    "actual_seconds": 0.4865
+  },
+  {
+    "name": "sfx_enemy_shot",
+    "source": "C:\\Users\\farsh\\Downloads\\Slingshot_firing_a_s_#2-1797589487303.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_enemy_shot.mp3",
+    "requested_seconds": 0.3,
+    "bytes": 5804,
+    "trimmed": true,
+    "actual_seconds": 0.3
+  },
+  {
+    "name": "sfx_pigeon_dive",
+    "source": "C:\\Users\\farsh\\Downloads\\A_pigeon_diving_fast_#1-1797589499237.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_pigeon_dive.mp3",
+    "requested_seconds": 0.8,
+    "bytes": 20781,
+    "actual_seconds": 0.8065
+  },
+  {
+    "name": "sfx_crow_caw",
+    "source": "C:\\Users\\farsh\\Downloads\\Angry_crow_caw,_shor_#1-1797589509227.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_crow_caw.mp3",
+    "requested_seconds": 0.6,
+    "bytes": 16173,
+    "actual_seconds": 0.6065
+  },
+  {
+    "name": "sfx_balloon_pop",
+    "source": "C:\\Users\\farsh\\Downloads\\Party_balloon_poppin_#2-1797589519263.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_balloon_pop.mp3",
+    "requested_seconds": 0.4,
+    "bytes": 7340,
+    "trimmed": true,
+    "actual_seconds": 0.4
+  },
+  {
+    "name": "sfx_explosion_small",
+    "source": "C:\\Users\\farsh\\Downloads\\Small_cartoon_explos_#1-1797589527852.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_explosion_small.mp3",
+    "requested_seconds": 0.8,
+    "bytes": 20781,
+    "actual_seconds": 0.8065
+  },
+  {
+    "name": "sfx_explosion_big",
+    "source": "C:\\Users\\farsh\\Downloads\\Big_cartoon_explosio_#2-1797589536806.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_explosion_big.mp3",
+    "requested_seconds": 1.6,
+    "bytes": 39789,
+    "actual_seconds": 1.6
+  },
+  {
+    "name": "sfx_cow_moo",
+    "source": "C:\\Users\\farsh\\Downloads\\A_surprised_cow_mooi_#2-1797589543503.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_cow_moo.mp3",
+    "requested_seconds": 1.0,
+    "bytes": 25389,
+    "actual_seconds": 1.0
+  },
+  {
+    "name": "sfx_chest_open",
+    "source": "C:\\Users\\farsh\\Downloads\\A_heavy_treasure_che_#3-1797589551801.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_chest_open.mp3",
+    "requested_seconds": 0.8,
+    "bytes": 20781,
+    "actual_seconds": 0.8065
+  },
+  {
+    "name": "sfx_coin",
+    "source": "C:\\Users\\farsh\\Downloads\\Picking_up_a_metal_b_#1-1797589559858.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_coin.mp3",
+    "requested_seconds": 0.25,
+    "bytes": 5036,
+    "trimmed": true,
+    "actual_seconds": 0.25
+  },
+  {
+    "name": "sfx_king_coo",
+    "source": "C:\\Users\\farsh\\Downloads\\A_pompous_king_pigeo_#1-1797589575306.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_king_coo.mp3",
+    "requested_seconds": 1.2,
+    "bytes": 29997,
+    "actual_seconds": 1.2
+  },
+  {
+    "name": "sfx_king_angry",
+    "source": "C:\\Users\\farsh\\Downloads\\A_king_pigeon_cooing_#1-1797589583133.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_king_angry.mp3",
+    "requested_seconds": 1.2,
+    "bytes": 29997,
+    "actual_seconds": 1.2
+  },
+  {
+    "name": "sfx_washer_loop",
+    "source": "C:\\Users\\farsh\\Downloads\\A_flying_washing_mac_#1-1797589598246.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_washer_loop.mp3",
+    "requested_seconds": 4.0,
+    "bytes": 97389,
+    "actual_seconds": 4.0
+  },
+  {
+    "name": "sfx_mom_throw",
+    "source": "C:\\Users\\farsh\\Downloads\\A_strong_overhand_th_#1-1797589669749.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_mom_throw.mp3",
+    "requested_seconds": 0.5,
+    "bytes": 13293,
+    "actual_seconds": 0.4865
+  },
+  {
+    "name": "sfx_slipper_hit",
+    "source": "C:\\Users\\farsh\\Downloads\\A_rubber_slipper_sla_#1-1797589677049.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_slipper_hit.mp3",
+    "requested_seconds": 0.4,
+    "bytes": 7340,
+    "trimmed": true,
+    "actual_seconds": 0.4
+  },
+  {
+    "name": "sfx_boss_alarm",
+    "source": "C:\\Users\\farsh\\Downloads\\Rusty_farm_bell_and__#1-1797589686166.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_boss_alarm.mp3",
+    "requested_seconds": 1.5,
+    "bytes": 36909,
+    "actual_seconds": 1.48
+  },
+  {
+    "name": "sfx_boss_defeat",
+    "source": "C:\\Users\\farsh\\Downloads\\Boss_defeated_a_seri_#3-1797589695177.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_boss_defeat.mp3",
+    "requested_seconds": 2.0,
+    "bytes": 49581,
+    "actual_seconds": 2.0
+  },
+  {
+    "name": "sfx_baron_flyby",
+    "source": "C:\\Users\\farsh\\Downloads\\A_sleek_golden_racin_#2-1797589703038.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\sfx_baron_flyby.mp3",
+    "requested_seconds": 2.0,
+    "bytes": 49581,
+    "actual_seconds": 2.0
+  },
+  {
+    "name": "ui_click",
+    "source": "C:\\Users\\farsh\\Downloads\\Soft_wooden_button_c_#1-1797589719389.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_click.mp3",
+    "requested_seconds": 0.15,
+    "bytes": 3500,
+    "trimmed": true,
+    "actual_seconds": 0.15
+  },
+  {
+    "name": "ui_back",
+    "source": "C:\\Users\\farsh\\Downloads\\Soft_lower-pitched_w_#4-1797589725907.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_back.mp3",
+    "requested_seconds": 0.2,
+    "bytes": 4268,
+    "trimmed": true,
+    "actual_seconds": 0.2
+  },
+  {
+    "name": "ui_upgrade",
+    "source": "C:\\Users\\farsh\\Downloads\\Garage_upgrade_wrenc_#1-1797589733268.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_upgrade.mp3",
+    "requested_seconds": 0.9,
+    "bytes": 22509,
+    "actual_seconds": 0.8865
+  },
+  {
+    "name": "ui_new_look",
+    "source": "C:\\Users\\farsh\\Downloads\\Big_reveal_of_a_new__#1-1797589741747.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_new_look.mp3",
+    "requested_seconds": 1.5,
+    "bytes": 36909,
+    "actual_seconds": 1.48
+  },
+  {
+    "name": "ui_reward",
+    "source": "C:\\Users\\farsh\\Downloads\\Reward_chest_opening_#1-1797589750834.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_reward.mp3",
+    "requested_seconds": 0.8,
+    "bytes": 20781,
+    "actual_seconds": 0.8065
+  },
+  {
+    "name": "ui_medal",
+    "source": "C:\\Users\\farsh\\Downloads\\Medal_earned,_bright_#3-1797589759092.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_medal.mp3",
+    "requested_seconds": 0.6,
+    "bytes": 16173,
+    "actual_seconds": 0.6065
+  },
+  {
+    "name": "ui_dialog_blip",
+    "source": "C:\\Users\\farsh\\Downloads\\Tiny_soft_typewriter_#1-1797589765934.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_dialog_blip.mp3",
+    "requested_seconds": 0.1,
+    "bytes": 2732,
+    "trimmed": true,
+    "actual_seconds": 0.1
+  },
+  {
+    "name": "ui_win_sting",
+    "source": "C:\\Users\\farsh\\Downloads\\Short_victory_jingle_#3-1797589776653.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_win_sting.mp3",
+    "requested_seconds": 2.5,
+    "bytes": 61101,
+    "actual_seconds": 2.48
+  },
+  {
+    "name": "ui_lose_sting",
+    "source": "C:\\Users\\farsh\\Downloads\\Short_comedic_fail_j_#1-1797589786975.mp3",
+    "target": "F:\\Mobile Game V2\\assets\\audio_inbox\\ui_lose_sting.mp3",
+    "requested_seconds": 2.0,
+    "bytes": 49581,
+    "actual_seconds": 2.0
+  }
+]
