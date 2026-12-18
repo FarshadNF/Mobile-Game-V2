@@ -223,11 +223,12 @@ const BEATS := {
 
 
 static func has_beat(id: String) -> bool:
-	return BEATS.has(id)
+	return StoryBeats.DATA.has(id) or BEATS.has(id)
 
 
+## Step-3 script (StoryBeats) wins; the older BEATS fill the gaps (pre_1, ending...)
 static func lines(id: String) -> Array:
-	return BEATS.get(id, [])
+	return StoryBeats.DATA.get(id, BEATS.get(id, []))
 
 
 static func speaker(who: String) -> String:

@@ -20,6 +20,9 @@ var _fade: ColorRect
 var _dlg: DialogueBox
 var _fallback := "card_world_1"
 var _kb: Tween
+var _frame: ColorRect
+var _edge: ColorRect
+const FRAME_H := 0.78          # panel frame height as a share of the screen (2:3 art)
 
 
 static func seen(id: String) -> bool:
@@ -61,10 +64,23 @@ func start(id: String, done: Callable) -> void:
 	bg.size = view
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP     # swallow taps meant for the game
 	add_child(bg)
+	# 2:3 comic panels sit in a clipped frame above the dialogue box; tall 9:16
+	# pictures (the intro comic) still fill the whole screen.
+	_frame = ColorRect.new()
+	_frame.color = Color(0.06, 0.05, 0.08)
+	_frame.size = view
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	add_child(_frame)
 	_sprite = Sprite2D.new()
 	_sprite.centered = true
 	_sprite.position = view * 0.5
-	add_child(_sprite)
+	_frame.add_child(_sprite)
+	_edge = ColorRect.new()
+	_edge.color = Color(0.169, 0.129, 0.208)
+	_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_edge.visible = false
+	add_child(_edge)
 	var ui := Control.new()
 	ui.theme = UIKit.theme()
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -137,17 +153,23 @@ func _show_image(key: String) -> void:
 	if tx == null:
 		return
 	_sprite.texture = tx
-	var s := maxf(view.x / tx.get_size().x, view.y / tx.get_size().y)
+	var tall := tx.get_size().y / tx.get_size().x >= 1.65
+	var box := view if tall else Vector2(view.x, roundf(view.y * FRAME_H))
+	_frame.size = box
+	_edge.visible = not tall
+	_edge.position = Vector2(0, box.y - 3)
+	_edge.size = Vector2(view.x, 6)
+	var s := maxf(box.x / tx.get_size().x, box.y / tx.get_size().y)
 	# alternate push-in / pull-out and drift direction so panels feel shot, not slid
 	var push := _i % 2 == 0
 	var dir := Vector2(1 if _i % 3 == 0 else -1, 1 if _i % 2 == 0 else -1) * Vector2(14, 22)
 	_sprite.scale = Vector2.ONE * s * (1.04 if push else 1.14)
-	_sprite.position = view * 0.5 + dir
+	_sprite.position = box * 0.5 + dir
 	if _kb != null and _kb.is_valid():
 		_kb.kill()
 	_kb = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_kb.tween_property(_sprite, "scale", Vector2.ONE * s * (1.14 if push else 1.04), 9.0)
-	_kb.tween_property(_sprite, "position", view * 0.5 - dir, 9.0)
+	_kb.tween_property(_sprite, "position", box * 0.5 - dir, 9.0)
 
 
 func _finish() -> void:

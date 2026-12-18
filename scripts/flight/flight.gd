@@ -58,6 +58,10 @@ var pickups: PickupLayer
 var fx: FxLayer
 var dlg: DialogueBox
 var _cs_on := false
+var _baron_radio := false
+## The Baron's one radio taunt per world (story step 3)
+const BARON_RADIO := {22: "r_baron_farm", 44: "r_baron_desert", 68: "r_baron_sea",
+	92: "r_baron_snow", 116: "r_baron_city", 140: "r_baron_space"}
 ## Comic cutscenes (Cutscenes.DATA) by level: before the level / after the win.
 const CS_PRE := {20: "BARON-FIRST", 24: "MOM-PRE", 25: "W2-OPEN", 48: "MIRAGE-PRE", 49: "W3-OPEN",
 	72: "ADMIRAL-PRE", 73: "W4-OPEN", 96: "STORM-PRE", 97: "W5-OPEN", 120: "KING-PRE",
@@ -597,6 +601,9 @@ var _baron_done := false
 
 ## The Baron overtakes them once in a few levels of every world (story beat).
 func _maybe_baron() -> void:
+	if not _baron_radio and not bot and dist >= plan_len * 0.4 and BARON_RADIO.has(level):
+		_baron_radio = true
+		dlg.radio(str(BARON_RADIO[level]))
 	if _baron_done or bot or not Art.has("baron_plane") or level < 20:
 		return
 	var idx := (level - 1) % FlightCfg.LEVELS_PER_WORLD + 1
