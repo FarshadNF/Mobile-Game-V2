@@ -252,6 +252,8 @@ static func pink_button(text: String, height: int = 92, font_size: int = 30) -> 
 ## Button with a drawn icon left of the text (icon kinds: see UIIcon).
 static func icon_button(text: String, icon_kind: String, col: Color, height: int = 92,
 		font_size: int = 30) -> Button:
+	if text == "" and Art.has(str(UIIcon.ART_ICONS.get(icon_kind, ""))):
+		return round_icon_button(icon_kind, height)
 	var b := button("", height, font_size, col)
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -267,6 +269,38 @@ static func icon_button(text: String, icon_kind: String, col: Color, height: int
 		hb.add_child(l)
 		b.set_meta("label", l)
 	b.set_meta("icon", ic)
+	return b
+
+
+## A round icon-only button: the painted icon sits on a soft dark disc with a
+## thin gold rim (the wooden plank button looked squashed at this size).
+static func round_icon_button(icon_kind: String, size: int = 84) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(size, size)
+	b.focus_mode = Control.FOCUS_NONE
+	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.07, 0.06, 0.12, 0.62 if st != "pressed" else 0.8)
+		sb.set_corner_radius_all(size / 2)
+		sb.border_color = Color(1.0, 0.82, 0.45, 0.75 if st != "pressed" else 1.0)
+		sb.set_border_width_all(3)
+		sb.shadow_color = Color(0, 0, 0, 0.35)
+		sb.shadow_size = 4
+		sb.shadow_offset = Vector2(0, 3)
+		if st == "focus":
+			sb.draw_center = false
+			sb.set_border_width_all(0)
+			sb.shadow_size = 0
+		b.add_theme_stylebox_override(st, sb)
+	var ic := UIIcon.make(icon_kind, float(size) * 0.72)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.set_anchors_preset(Control.PRESET_CENTER)
+	ic.position = -Vector2(ic.custom_minimum_size) * 0.5
+	b.add_child(ic)
+	b.set_meta("icon", ic)
+	b.button_down.connect(func() -> void: b.scale = Vector2(0.92, 0.92))
+	b.button_up.connect(func() -> void: b.scale = Vector2.ONE)
+	b.resized.connect(func() -> void: b.pivot_offset = b.size * 0.5)
 	return b
 
 

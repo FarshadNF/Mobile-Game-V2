@@ -327,8 +327,13 @@ func _fire(delta: float) -> void:
 			_volley_of(weapon, go, dmg_total, float(wd["speed"]))
 			plane.muzzle = 1.0
 			plane.muzzle_col = wd["color"]
-			if _volley % 3 == 0:
-				Audio.play("pie", randf_range(1.3, 1.6) if weapon != "rockets" else 0.8, -22.0)
+			if _volley % 2 == 0:
+				var snd: String = {"nails": "sfx_nailgun_shot", "springs": "sfx_springs_shot", "rockets": "sfx_rocket_shot",
+					"saws": "sfx_saw_shot", "foam": "sfx_foam_shot", "zapper": "sfx_zapper_shot"}.get(weapon, "sfx_nailgun_shot")
+				if Audio.clips.has(snd):
+					Audio.play(snd, randf_range(0.94, 1.08), -11.0)
+				elif _volley % 4 == 0:
+					Audio.play("pie", randf_range(1.3, 1.6) if weapon != "rockets" else 0.8, -22.0)
 	else:
 		spare_t -= delta
 		if spare_t <= 0.0:
@@ -618,6 +623,8 @@ func _contacts() -> void:
 				hz.kill()
 		if state == State.LOSE:
 			return
+	if boss != null and is_instance_valid(boss) and boss.swooping() and boss.global_position.distance_to(plane.position) < 110.0:
+		_hit("boss")
 
 
 ## Returns true if the hit landed (not blinking).
@@ -641,6 +648,7 @@ func _hit(cause: String) -> bool:
 			dlg.radio("r_bare")
 		elif r != "plate":
 			dlg.radio("r_lost")
+	Audio.play("sfx_part_fall_off" if r != "plate" else "sfx_plate_break", randf_range(0.95, 1.05), -2.0)
 	if r != "plate":
 		fx_top.boom(plane.position + HeroPlane.mount_for(r, plane.tier(HeroPlane.socket_of(r))) * plane.plane_scale, 80.0)
 	field.pop(plane.position + Vector2(0, -90), Loc.t("part_lost"), UIKit.CORAL, 48)
@@ -944,7 +952,7 @@ func _on_flyer_died(f: FlightFlyer) -> void:
 	_score("flyer", f.position)
 	fx.anim("fx_feathers", f.position, 110.0, 0.5, Vector2(0, 120))
 	fx.anim("fx_hit", f.position, 70.0, 0.18)
-	Audio.play("pop", randf_range(1.1, 1.4), -10.0)
+	Audio.play("sfx_pigeon_pop", randf_range(0.9, 1.15), -6.0)
 	_coin(f.position)
 	_count_kill(f.position, 1)
 
@@ -987,6 +995,7 @@ func _on_shooed(n: int, at: Vector2) -> void:
 	while _pigeon_acc >= 1.0:
 		_pigeon_acc -= 1.0
 		_coin(at + Vector2(randf_range(-30, 30), randf_range(-20, 20)))
+	Audio.play("sfx_pigeon_pop", randf_range(0.9, 1.15), -6.0)
 	if randf() < 0.12:
 		Audio.play("coo", randf_range(1.2, 1.6), -14.0)
 

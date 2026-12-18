@@ -17,12 +17,35 @@ var _music: AudioStreamPlayer
 var _music_name := ""
 
 
+## New produced sounds (assets/audio/sfx_*.ogg, ui_*.ogg) are found
+## automatically. Until a sound exists, its event falls back to an old
+## placeholder clip, so the game is never silent.
+const ALIAS := {
+	"sfx_nailgun_shot": "", "sfx_pigeon_pop": "pop", "sfx_part_fall_off": "thwack",
+	"sfx_slipper_whoosh": "whistle", "sfx_part_catch": "land", "sfx_plate_break": "thwack",
+	"sfx_crash": "splat", "sfx_power_up": "upgrade", "sfx_new_weapon": "gate_good",
+	"sfx_bomb_popcorn": "pop", "sfx_repair_wrench": "land", "sfx_enemy_shot": "",
+	"sfx_pigeon_dive": "whistle", "sfx_crow_caw": "", "sfx_balloon_pop": "pop",
+	"sfx_explosion_small": "pop", "sfx_explosion_big": "boss", "sfx_cow_moo": "moo",
+	"sfx_chest_open": "gate_good", "sfx_coin": "coin", "sfx_king_coo": "coo",
+	"sfx_king_angry": "coo", "sfx_mom_throw": "whistle", "sfx_slipper_hit": "thwack",
+	"sfx_boss_alarm": "boss", "sfx_boss_defeat": "win", "sfx_baron_flyby": "whistle",
+	"ui_click": "click", "ui_back": "click", "ui_upgrade": "upgrade", "ui_new_look": "win",
+	"ui_reward": "gate_good", "ui_medal": "coin", "ui_dialog_blip": "", "ui_win_sting": "win",
+	"ui_lose_sting": "lose",
+}
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for n in SFX:
 		var path := "res://assets/audio/%s.wav" % n
 		if ResourceLoader.exists(path):
 			clips[n] = load(path)
+	for n: String in ALIAS:
+		var op := "res://assets/audio/%s.ogg" % n
+		if ResourceLoader.exists(op):
+			clips[n] = load(op)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -44,8 +67,12 @@ func _apply_settings() -> void:
 
 
 func play(name: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
-	if not GameState.get_setting("sfx") or not clips.has(name):
+	if not GameState.get_setting("sfx"):
 		return
+	if not clips.has(name):
+		name = str(ALIAS.get(name, ""))
+		if name == "" or not clips.has(name):
+			return
 	var p := _voices[_next]
 	_next = (_next + 1) % _voices.size()
 	p.stream = clips[name]

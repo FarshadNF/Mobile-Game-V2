@@ -37,6 +37,17 @@ var shield := false
 var allow_phase2 := true      # false = "preview" fight: phase 1 only
 var pods: Array = []          # [{a: angle, hp: float}]
 var _last_pod := -1
+# King Pigeon moveset: every attack is announced first (telegraph), then done
+var _cycle := 0
+var _tele := -1.0               # >= 0 while a warning is showing (0..1)
+var _tele_kind := ""
+var _tele_x := 0.0
+var _swoop := -1.0              # >= 0 while swooping (0..1)
+var _swoop_from := Vector2.ZERO
+var _swoop_to := Vector2.ZERO
+var _swoop_eggs := 0
+const TELE_SECS := 0.7
+const SWOOP_SECS := 1.7
 
 
 static func kind_for_level(lv: int) -> String:
@@ -145,10 +156,19 @@ func _process(delta: float) -> void:
 			queue_free()
 		return
 	_enter = minf(1.0, _enter + delta * 0.6)
+	if kind == "king" and _swoop >= 0.0:
+		_tick_swoop(delta)
+		return
 	position.y = lerpf(-220.0, target_y, ease(_enter, 0.4))
-	var sway := 0.30 if kind != "mother" else 0.22
+	var sway := 0.30 if kind == "mama" or kind == "storm" else 0.22
 	position.x = view_w * 0.5 + sin(t * (0.9 if phase == 1 else 1.3)) * (view_w * sway)
 	if _enter < 1.0:
+		return
+	if kind == "king" and _tele >= 0.0:
+		_tele += delta / TELE_SECS
+		if _tele >= 1.0:
+			_tele = -1.0
+			_king_do(_tele_kind)
 		return
 	_atk_t -= delta
 	if _atk_t <= 0.0:
@@ -166,14 +186,76 @@ func _aim_x() -> float:
 	return target.position.x if target != null else view_w * 0.5
 
 
-func _attack() -> void:
-	var tx := _aim_x()
-	match kind:
-		"king":
+## King Pigeon: four different attacks in rotation, each warned first.
+##   eggs  - a fan of eggs dropped from the royal belly
+##   fan   - beak glows, then an aimed spread of feather darts
+##   swoop - a red line marks his lane, then he dives at you, dropping eggs
+##   ring  - (angry phase) crown spins, then a spinning ring of feathers
+func _king_next() -> String:
+	var seq := ["eggs", "fan", "swoop"] if phase == 1 else ["fan", "ring", "swoop", "eggs", "ring"]
+	var k: String = seq[_cycle % seq.size()]
+	_cycle += 1
+	if level <= 3 and k == "swoop" and phase == 1:
+		k = "fan" if _cycle % 2 == 0 else "eggs"     # the first King fight stays gentle
+	return k
+
+
+func _king_do(k: String) -> void:
+	match k:
+		"eggs":
 			var n := mini(1 + level / 3, 4) + (2 if phase == 2 else 0)
 			for i in n:
 				var spread := 0.0 if n == 1 else (float(i) / float(n - 1) - 0.5) * (240.0 if phase == 2 else 140.0)
 				drop.emit(global_position + Vector2(spread * 0.4, 70.0), "egg", spread * 0.5)
+			Audio.play("sfx_king_coo", randf_range(0.95, 1.1), -6.0)
+		"fan":
+			var beak := global_position + Vector2(0, 70)
+			var dir := ((target.position if target else beak + Vector2.DOWN) - beak).normalized()
+			var nf := 5 if phase == 1 else 7
+			for i in nf:
+				var a := (float(i) / float(nf - 1) - 0.5) * (0.75 if phase == 1 else 1.0)
+				shoot.emit(beak, dir.rotated(a) * 380.0, "seed", 1)
+			Audio.play("sfx_enemy_shot", 0.8, -4.0)
+		"swoop":
+			_swoop = 0.0
+			_swoop_from = position
+			_swoop_to = Vector2(_tele_x, 860.0)
+			_swoop_eggs = 3
+			Audio.play("sfx_pigeon_dive", 0.7, 0.0)
+		"ring":
+			var nr := 14
+			for i in nr:
+				var a := TAU * float(i) / float(nr) + t
+				shoot.emit(global_position + Vector2(0, 20), Vector2.DOWN.rotated(a) * 230.0, "seed", 1)
+			Audio.play("sfx_king_angry", 1.0, -4.0)
+
+
+func _tick_swoop(delta: float) -> void:
+	_swoop += delta / SWOOP_SECS
+	var k := clampf(_swoop, 0.0, 1.0)
+	# out and back: dive to the lane, then climb back to the throne
+	var d := sin(k * PI)
+	position = _swoop_from.lerp(_swoop_to, d)
+	position.x += sin(k * TAU) * 40.0
+	if _swoop_eggs > 0 and k > 0.25 + 0.12 * float(3 - _swoop_eggs):
+		_swoop_eggs -= 1
+		drop.emit(global_position + Vector2(0, 60), "egg", randf_range(-60.0, 60.0))
+	if _swoop >= 1.0:
+		_swoop = -1.0
+
+
+## True while the King's body is low enough to hit the plane on a swoop.
+func swooping() -> bool:
+	return kind == "king" and _swoop >= 0.15 and _swoop <= 0.85
+
+
+func _attack() -> void:
+	var tx := _aim_x()
+	match kind:
+		"king":
+			_tele_kind = _king_next()
+			_tele_x = clampf(tx, 90.0, view_w - 90.0)
+			_tele = 0.0
 		"mama":
 			_throw = 1.0
 			var n2 := 1 + mini(level / 4, 2) + (2 if phase == 2 else 0)
@@ -182,6 +264,7 @@ func _attack() -> void:
 				var off := 0.0 if n2 == 1 else (float(i) / float(n2 - 1) - 0.5) * 220.0
 				var travel := maxf(0.6, ((target.position.y if target else 1000.0) - hand.y) / 630.0)
 				drop.emit(hand, "slipper", (tx + off - hand.x) / travel)
+			Audio.play("sfx_slipper_whoosh", randf_range(0.9, 1.1), -4.0)
 			if phase == 2 and randf() < 0.55:
 				lane.emit(clampf(tx + randf_range(-90.0, 90.0), 90.0, view_w - 90.0), 130.0, 0.9, "pin", lane_cost)
 		"mother":
@@ -214,7 +297,29 @@ func _draw() -> void:
 		text("MEGA", Vector2(0, -130), 34, Color(1.0, 0.85, 0.3))
 
 
+func _draw_king_tele() -> void:
+	if _tele < 0.0:
+		return
+	var k := _tele
+	match _tele_kind:
+		"fan":
+			draw_circle(Vector2(0, 70), 10.0 + 26.0 * k, Color(1.0, 0.35, 0.2, 0.25 + 0.4 * k))
+			draw_circle(Vector2(0, 70), 5.0 + 10.0 * k, Color(1, 0.9, 0.6, 0.6 + 0.4 * k))
+		"swoop":
+			# a red lane on the ground where he will dive
+			var lx := to_local(Vector2(_tele_x, 0)).x
+			var a := 0.15 + 0.35 * k * (0.6 + 0.4 * sin(t * 30.0))
+			draw_rect(Rect2(lx - 60.0, 40.0, 120.0, 900.0), Color(1.0, 0.25, 0.2, a))
+			draw_line(Vector2(lx - 60.0, 40), Vector2(lx - 60.0, 940), Color(1, 0.3, 0.2, 0.8), 3.0)
+			draw_line(Vector2(lx + 60.0, 40), Vector2(lx + 60.0, 940), Color(1, 0.3, 0.2, 0.8), 3.0)
+		"ring":
+			draw_arc(Vector2(0, 20), 60.0 + 80.0 * k, 0.0, TAU, 40, Color(1.0, 0.85, 0.3, 0.8 * k), 6.0)
+		"eggs":
+			draw_circle(Vector2(0, 60), 18.0 * k, Color(1, 1, 0.85, 0.5 * k))
+
+
 func _draw_king() -> void:
+	_draw_king_tele()
 	if Art.has("boss_king_f1"):
 		# wing beats from the cut-out rig; angrier = faster, redder, shakier
 		var fr := 1 + int(t * (5.0 if phase == 1 else 9.0)) % 2
