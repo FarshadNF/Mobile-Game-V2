@@ -461,8 +461,8 @@ static func span_top(c: Control, top: float, height: float, margin: float = 0.0)
 		c.anchor_bottom = 0.0
 		c.offset_left = margin
 		c.offset_right = -margin
-		c.offset_top = top
-		c.offset_bottom = top + height
+		c.offset_top = top + safe_insets().x
+		c.offset_bottom = top + height + safe_insets().x
 		_commit(c))
 	return c
 
@@ -475,8 +475,8 @@ static func span_bottom(c: Control, bottom_gap: float, height: float, margin: fl
 		c.anchor_bottom = 1.0
 		c.offset_left = margin
 		c.offset_right = -margin
-		c.offset_top = -bottom_gap - height
-		c.offset_bottom = -bottom_gap
+		c.offset_top = -bottom_gap - height - safe_insets().y
+		c.offset_bottom = -bottom_gap - safe_insets().y
 		_commit(c))
 	return c
 
@@ -496,6 +496,20 @@ static func span_center(c: Control, top: float, height: float, width: float) -> 
 
 
 ## Fixed-size box pinned to a corner. corner: "tl" | "tr" | "bl" | "br".
+## Phone notch / camera hole (top) and gesture bar (bottom), in game units.
+## Zero on desktop and on phones without cutouts.
+static func safe_insets() -> Vector2:
+	if not OS.has_feature("mobile"):
+		return Vector2.ZERO
+	var scr := DisplayServer.screen_get_size()
+	if scr.x <= 0:
+		return Vector2.ZERO
+	var sa := DisplayServer.get_display_safe_area()
+	var k := 720.0 / float(scr.x)            # base width is 720, stretch "expand"
+	return Vector2(clampf(float(sa.position.y) * k, 0.0, 120.0),
+		clampf(float(scr.y - sa.end.y) * k, 0.0, 80.0))
+
+
 static func corner(c: Control, which: String, w: float, h: float, mx: float = 18.0, my: float = 18.0) -> Control:
 	_arm(c, func() -> void:
 		var right := which.ends_with("r")
@@ -506,7 +520,8 @@ static func corner(c: Control, which: String, w: float, h: float, mx: float = 18
 		c.anchor_bottom = c.anchor_top
 		c.offset_left = (-mx - w) if right else mx
 		c.offset_right = -mx if right else (mx + w)
-		c.offset_top = (-my - h) if bottom else my
-		c.offset_bottom = -my if bottom else (my + h)
+		var sy := safe_insets().y if bottom else safe_insets().x
+		c.offset_top = (-my - h - sy) if bottom else my + sy
+		c.offset_bottom = (-my - sy) if bottom else (my + h + sy)
 		_commit(c))
 	return c

@@ -15,6 +15,9 @@ func _ready() -> void:
 		lang = args[0]
 	if args.size() > 1:
 		what = args[1]
+	if args.size() > 2:                      # e.g. 720x1600 to check tall / wide phones
+		var wh := args[2].split("x")
+		size = Vector2i(int(wh[0]), int(wh[1]))
 	Loc.set_lang(lang)
 	UIKit.reset()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/shots"))
