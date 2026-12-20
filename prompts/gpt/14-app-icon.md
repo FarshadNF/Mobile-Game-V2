@@ -2,8 +2,8 @@
 
 The test build uses a crop from a cutscene as its icon. It looks good large but turns into noise at phone size (48 px). A store icon must read in one glance at the size of a fingernail. Make **2 icon candidates**, one per message.
 
-## How this session works
-Start a new chat. The person uploads **A** = `assets/art_inbox/char_brothers.png` and **C** = `assets/art_inbox/comic_06.png`. Then paste each prompt below exactly, one per message. Save as `assets/art_inbox/<file name>` and say in one Persian line what you drew.
+## How to work (no uploads)
+Open these reference images from the repository first: **A** = `assets/art_inbox/char_brothers.png` (characters) and **C** = `assets/art_inbox/comic_06.png` (the bathtub plane). If you cannot open them, follow the written descriptions exactly. Make ONE icon per turn, save it as `assets/art_inbox/<file name>`, describe it in one Persian line, then STOP and wait for "next".
 
 ## Rules for both
 ```

@@ -1,16 +1,19 @@
 # GPT task 13b (IMAGES): World 1 cutscene panels, exact prompts (replaces 13)
 
-The first five panels from task 13 are rejected. They left half of every picture empty, the brothers' faces and the plane drifted away from the approved art, and the seating was reversed. This file fixes that: **every image has an exact prompt below. Use it word for word, add nothing, and draw nothing that it does not ask for.**
+Panels `cs_note_1` and `cs_note_2` are DONE and approved: skip them, start with image 3. The first five panels from task 13 were rejected. They left half of every picture empty, the brothers' faces and the plane drifted away from the approved art, and the seating was reversed. This file fixes that: **every image has an exact prompt below. Use it word for word, add nothing, and draw nothing that it does not ask for.**
 
-## How this session works
-1. Start a **new chat**. The person uploads 3 reference images into the chat:
-   - **A** = `assets/art_inbox/char_brothers.png` (the brothers' exact faces, bodies and clothes)
-   - **B** = `assets/art_inbox/comic_01.png` (the exact drawing and painting style)
-   - **C** = `assets/art_inbox/comic_06.png` (the bathtub plane, look 1, and Mom's flying washing machine)
-2. The person pastes the GLOBAL RULES once, then one panel prompt per message.
-3. Make exactly **one image per message**. Save it as `assets/art_inbox/<file name>` (overwrite any older file of that name) and say in one Persian line what you drew. Then wait.
+## How to work (no uploads: everything is in this repository)
+1. Before drawing, OPEN these reference images from the repository and look at them carefully. They are named below as A, B and C:
+   - **A** = `assets/art_inbox/char_brothers.png`: the brothers' exact faces, bodies and clothes.
+   - **B** = `assets/art_inbox/comic_01.png`: the exact drawing and painting style.
+   - **C** = `assets/art_inbox/comic_06.png`: the bathtub plane (look 1) and Mom's flying washing machine.
+   - Already approved panels, to keep consistency: `assets/art_inbox/cs_note_1.png` and `gpt_out/candidate_cs_note_2_retry.png`.
+   If you cannot open an image, the written descriptions below are complete on their own: follow them exactly.
+2. Read the GLOBAL RULES block below and apply it to every image.
+3. Make exactly ONE image per turn (the next one in the list that does not exist yet in `assets/art_inbox/`), save it as `assets/art_inbox/<file name>`, describe it in one Persian line, then STOP and wait until you are told "next".
+4. Before saving, check your image against the checklist at the end of this file. If it fails a point, redraw it before saving.
 
-## GLOBAL RULES (paste once, after uploading A, B and C)
+## GLOBAL RULES (apply to every image)
 ```
 You will draw comic panels for a game. Follow these rules for every image in this chat.
 STYLE: copy image B exactly: thick dark brown-navy ink outlines, warm painterly colours, detailed painted backgrounds, strong light from the top-left. Not 3D, not anime, not flat vector.
@@ -59,9 +62,9 @@ Panel cs_look4_1. A travelling repair stall at a village fair at dusk, strings o
 Panel cs_look4_2. Close medium shot at Miro's stall by lantern light. Miro tightens proper brass fittings and rivets onto the bathtub plane, turning it into look 4: the same tub and glider wings, now neatly riveted with brass corner plates, a proper brass engine cowling and clean bolts, but one old dent on the tub is deliberately left untouched. Bolt holds the wing steady with both hands; Nut guides a rivet with his wrench. Miro looks satisfied. Focused, warm teamwork.
 ```
 
-**8. `cs_baron_first_1.png`** (upload the Baron references first: `assets/art/por_baron_smug.png` and `assets/art_inbox/baron_plane.png`)
+**8. `cs_baron_first_1.png`** (also open `assets/art/por_baron_smug.png`: the Baron's face, and `assets/art_inbox/baron_plane.png`: his golden plane seen from above)
 ```
-Panel cs_baron_first_1. Wide side view high above a rally checkpoint of floating balloons. THE BARON: tall thin vain man, slick pale-blond hair, thin moustache, immaculate cream-and-gold suit and gold goggles (copy the uploaded Baron portrait), flies a sleek shiny golden racing monoplane (copy the uploaded golden plane, seen from the side). His polished golden wing fills the right foreground as he overtakes the brothers' bathtub plane (look 4) in the background. Bolt in the front seat tries to keep a dignified salute; Nut behind him holds a loose fitting in place. Hard bright midday shine, gold glare.
+Panel cs_baron_first_1. Wide side view high above a rally checkpoint of floating balloons. THE BARON: tall thin vain man, slick pale-blond hair, thin moustache, immaculate cream-and-gold suit and gold goggles (copy the Baron portrait file), flies a sleek shiny golden racing monoplane (copy the golden plane file, drawn from the side). His polished golden wing fills the right foreground as he overtakes the brothers' bathtub plane (look 4) in the background. Bolt in the front seat tries to keep a dignified salute; Nut behind him holds a loose fitting in place. Hard bright midday shine, gold glare.
 ```
 
 **9. `cs_baron_first_2.png`**
@@ -103,3 +106,12 @@ Panel cs_mom_post_3. Wide view in an open blue sky above the farm. The bathtub p
 ```
 Character portrait sheet for MIRO, the travelling mechanic from panels 6 and 7 (same face, same clothes). Landscape 1536x1024, flat magenta #FF00FF background, two head-and-shoulders portraits side by side, not touching, facing the viewer, the same framing as the head portraits on the right side of image A. Left: CURIOUS, the jeweller's loupe raised to one eye, one eyebrow up. Right: PROUD, arms crossed, satisfied half-smile. No text.
 ```
+
+## Checklist before saving each image
+- Portrait 1024x1536, the scene fills the frame edge to edge, no empty half.
+- Bolt (tall, moustache, aviator cap, striped scarf) sits in FRONT at the wheel; Nut (short, green cap with orange patch) BEHIND him.
+- Faces match file A; style matches file B (thick ink outlines, painterly).
+- The plane's look matches the panel (look 1 to 5 as written above).
+- No faces in the bottom 15 percent or in the bottom corners.
+- No text, letters, numbers or speech bubbles anywhere.
+- Nothing added that the prompt does not ask for.

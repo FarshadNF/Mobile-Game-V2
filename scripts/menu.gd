@@ -177,19 +177,40 @@ func _build_ui() -> void:
 	ui.add_child(ver)
 
 
-## Square icon tile: the picture says what it is (no words needed).
-func _tile(text: String, icon: String, col: Color) -> Button:
-	var b := UIKit.button("", 116, 24, col)
-	b.custom_minimum_size = Vector2(116, 116)
+## Square icon tile: the painted icon IS the button (its own wooden frame),
+## no second background behind it. Presses squash it a little.
+func _tile(text: String, icon: String, _col: Color) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(118, 118)
 	b.tooltip_text = text
-	var ic := UIIcon.make(icon, 76)
+	# a rounded colour tile with an ink rim; the icon sits inside it with
+	# breathing room, like a stamped badge
+	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = _col.darkened(0.12) if st == "pressed" else _col
+		sb.set_corner_radius_all(30)
+		sb.set_border_width_all(5)
+		sb.border_color = Color(0.17, 0.13, 0.21)
+		sb.border_width_bottom = 10                  # thicker base = a chunky, pressable tile
+		sb.shadow_color = Color(0, 0, 0, 0.25)
+		sb.shadow_size = 6
+		sb.shadow_offset = Vector2(0, 4)
+		b.add_theme_stylebox_override(st, sb)
+	var cc := CenterContainer.new()
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(cc)
+	UIKit.fill_parent(cc)
+	cc.offset_bottom = -6
+	var ic := UIIcon.make(icon, 80)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(ic)
-	UIKit.fill_parent(ic)
-	ic.offset_left = 20
-	ic.offset_right = -20
-	ic.offset_top = 20
-	ic.offset_bottom = -20
+	cc.add_child(ic)
+	b.button_down.connect(func() -> void:
+		b.pivot_offset = b.size * 0.5
+		b.create_tween().tween_property(b, "scale", Vector2(0.9, 0.9), 0.06))
+	b.button_up.connect(func() -> void:
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	b.pressed.connect(func() -> void: Audio.play("ui_click", 1.0, -6.0))
 	return b
 
 
