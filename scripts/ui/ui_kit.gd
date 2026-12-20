@@ -411,6 +411,19 @@ static func set_bar_ratio(fill: Control, ratio: float) -> void:
 	fill.visible = r > 0.0
 
 
+## Phones: let a drag that starts on a button still scroll the list (children
+## pass their touches up instead of swallowing them).
+static func touch_scroll(sc: ScrollContainer) -> void:
+	sc.scroll_deadzone = 14
+	var stack: Array[Node] = [sc]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+			if ch is Control and (ch as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+				(ch as Control).mouse_filter = Control.MOUSE_FILTER_PASS
+
+
 ## Full-screen dim layer used behind popups.
 static func dim(alpha: float = 0.6) -> ColorRect:
 	var r := ColorRect.new()

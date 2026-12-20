@@ -6,6 +6,10 @@ var view := Vector2(720, 1280)
 var ui: Control
 
 
+var scroll: ScrollContainer
+var _press_scroll := -1
+
+
 func _ready() -> void:
 	view = get_viewport_rect().size
 	var sky := SquadSky.new()
@@ -28,7 +32,7 @@ func _ready() -> void:
 	UIKit.span_top(title, 22, 70, 120)
 	ui.add_child(title)
 
-	var scroll := ScrollContainer.new()
+	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	ui.add_child(scroll)
 	UIKit.fill_parent(scroll)
@@ -91,9 +95,11 @@ func _ready() -> void:
 			node.mask = GameState.medal_mask(lv)
 			node.custom_minimum_size = Vector2(100, 100)
 			node.pressed.connect(_play.bind(lv))
+			node.button_down.connect(func() -> void: _press_scroll = scroll.scroll_vertical)
 			grid.add_child(node)
 			if lv == frontier:
 				focus = node
+	UIKit.touch_scroll(scroll)
 	if focus != null:
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -104,6 +110,8 @@ func _ready() -> void:
 func _play(lv: int) -> void:
 	if lv > GameState.level:
 		return
+	if _press_scroll >= 0 and absi(scroll.scroll_vertical - _press_scroll) > 14:
+		return                                   # that was a scroll drag, not a tap
 	Audio.play("click", 1.0, 0.0)
 	GameState.play_level = lv if lv < GameState.level else -1
 	get_tree().change_scene_to_file("res://scenes/flight.tscn" if GameState.seen.has("intro") else "res://scenes/intro.tscn")

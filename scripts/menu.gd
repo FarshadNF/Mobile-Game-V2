@@ -66,8 +66,8 @@ func _build_ui() -> void:
 	ui.add_child(gear)
 
 	# logo ------------------------------------------------------------------
-	var logo := UIKit.title(Loc.t("game_title"), 92, UIKit.GOLD)
-	UIKit.span_top(logo, 120, 120)
+	var logo := UIKit.title(Loc.t("game_title"), 84, UIKit.GOLD)
+	UIKit.span_top(logo, 104, 120)
 	logo.add_theme_constant_override("outline_size", 30)
 	logo.pivot_offset = Vector2(360, 60)
 	logo.rotation = -0.05
@@ -77,7 +77,7 @@ func _build_ui() -> void:
 	tw.tween_property(logo, "scale", Vector2.ONE, 1.2).set_trans(Tween.TRANS_SINE)
 
 	var sub_pill := UIKit.pill(Color(UIKit.PINK, 0.95))
-	UIKit.span_center(sub_pill, 238, 52, 470)
+	UIKit.span_center(sub_pill, 236, 50, 470)
 	ui.add_child(sub_pill)
 	var sub := UIKit.label(Loc.t("game_sub"), 26)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -87,17 +87,17 @@ func _build_ui() -> void:
 	var band := VBoxContainer.new()
 	band.add_theme_constant_override("separation", 18)
 	band.alignment = BoxContainer.ALIGNMENT_END
-	UIKit.span_bottom(band, 46, 420, 40)
+	UIKit.span_bottom(band, 40, 300, 56)
 	ui.add_child(band)
 
-	var play := UIKit.primary_button("", 176, 56)
+	var play := UIKit.primary_button("", 146, 56)
 	var pv := VBoxContainer.new()
 	pv.alignment = BoxContainer.ALIGNMENT_CENTER
 	pv.add_theme_constant_override("separation", -2)
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	play.add_child(pv)
 	UIKit.fill_parent(pv)
-	var pl := UIKit.title(Loc.t("play"), 56)
+	var pl := UIKit.title(Loc.t("play"), 50)
 	pv.add_child(pl)
 	var plv := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)) + "  ·  " + Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 24, Color(1, 1, 0.8))
 	plv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -109,7 +109,8 @@ func _build_ui() -> void:
 	pulse.tween_property(play, "scale", Vector2(1.04, 1.04), 0.7).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(play, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
 
-	var row := UIKit.hbox(16)
+	var row := UIKit.hbox(24)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	band.add_child(row)
 	var mapb := _tile(Loc.t("map"), "map", UIKit.SKY)
 	mapb.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/rally_map.tscn"))
@@ -132,7 +133,7 @@ func _build_ui() -> void:
 
 	# star chest + streak (meta goals that make every win count) --------------
 	var meta := UIKit.card(26, Color(UIKit.PANEL, 0.88))
-	UIKit.span_center(meta, 300, 104, 560)
+	UIKit.span_center(meta, 312, 104, 560)
 	ui.add_child(meta)
 	var mh := UIKit.hbox(12)
 	meta.add_child(mh)
@@ -176,21 +177,19 @@ func _build_ui() -> void:
 	ui.add_child(ver)
 
 
+## Square icon tile: the picture says what it is (no words needed).
 func _tile(text: String, icon: String, col: Color) -> Button:
-	var b := UIKit.button("", 150, 24, col)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 2)
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(vb)
-	UIKit.fill_parent(vb)
-	var ic := UIIcon.make(icon, 64)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vb.add_child(ic)
-	var l := UIKit.label(text, 24)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(l)
+	var b := UIKit.button("", 116, 24, col)
+	b.custom_minimum_size = Vector2(116, 116)
+	b.tooltip_text = text
+	var ic := UIIcon.make(icon, 76)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(ic)
+	UIKit.fill_parent(ic)
+	ic.offset_left = 20
+	ic.offset_right = -20
+	ic.offset_top = 20
+	ic.offset_bottom = -20
 	return b
 
 

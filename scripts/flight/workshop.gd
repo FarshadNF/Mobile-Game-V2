@@ -55,7 +55,7 @@ func _ready() -> void:
 	add_child(preview)
 	preview.setup(GameState.parts)
 	preview.plane_scale = PLANE_SC
-	preview.prop_rate = 5.0
+	preview.prop_rate = 0.0          # parked, engine off
 	_build()
 	_select(_best_socket())
 	var cam := Camera2D.new()
@@ -282,6 +282,10 @@ func _buy(sock: String) -> void:
 	preview.setup(GameState.parts)
 	preview.plane_scale = PLANE_SC
 	preview.attach("gun")        # tiny "clank" pop
+	if sock == "engine":
+		# test run: the engine coughs to life, then winds down again
+		preview.prop_rate = 34.0
+		preview.create_tween().tween_property(preview, "prop_rate", 0.0, 1.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var at := _part_screen(sock)
 	Juice.burst(at, Color(1.0, 0.85, 0.4), 22, 320.0)
 	var h: Hotspot = _hot_btns[sock]

@@ -108,21 +108,35 @@ func _chunk_at(j: int, n: int) -> Array:
 	return _chunk_seq[j]
 
 
+## Painted map pieces stacked up the screen. Neighbours OVERLAP by SEAM px and
+## the upper piece fades out over the lower one, so the plain margins the
+## pictures have at their edges melt into one continuous landscape.
+const SEAM := 220.0
+
 func _draw_chunks(kind: String, n: int) -> void:
 	var t0 := Art.tex("map_%s_01" % kind)
 	var ch := view.x * t0.get_size().y / t0.get_size().x
-	var j0 := maxi(0, int(floor(offset / ch)))
-	var j1 := int(floor((offset + view.y) / ch))
-	for j in range(j0, j1 + 1):
+	var pitch := ch - SEAM
+	var j0 := maxi(0, int(floor((offset - SEAM) / pitch)))
+	var j1 := int(floor((offset + view.y) / pitch)) + 1
+	for j in range(j0, j1 + 1):                 # lower pieces first, upper fade over them
 		var c := _chunk_at(j, n)
 		var tex := Art.tex("map_%s_%02d" % [kind, int(c[0]) + 1])
-		var top := view.y + offset - float(j + 1) * ch
-		if bool(c[1]):
-			draw_set_transform(Vector2(view.x, top), 0.0, Vector2(-1, 1))
-		else:
-			draw_set_transform(Vector2(0, top), 0.0, Vector2.ONE)
-		draw_texture_rect(tex, Rect2(0, 0, view.x, ch + 1.0), false)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var bottom := view.y + offset - float(j) * pitch
+		var top := bottom - ch
+		var flip := bool(c[1])
+		var u0 := 1.0 if flip else 0.0
+		var u1 := 0.0 if flip else 1.0
+		var fy := bottom - SEAM                  # where the fade starts
+		var vfade := 1.0 - SEAM / ch
+		var solid := Color(1, 1, 1, 1)
+		var clear := Color(1, 1, 1, 0) if j > 0 else solid
+		draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(view.x, top), Vector2(view.x, fy + 1.0), Vector2(0, fy + 1.0)]),
+			PackedColorArray([solid, solid, solid, solid]),
+			PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, vfade), Vector2(u0, vfade)]), tex)
+		draw_polygon(PackedVector2Array([Vector2(0, fy), Vector2(view.x, fy), Vector2(view.x, bottom), Vector2(0, bottom)]),
+			PackedColorArray([solid, solid, clear, clear]),
+			PackedVector2Array([Vector2(u0, vfade), Vector2(u1, vfade), Vector2(u1, 1), Vector2(u0, 1)]), tex)
 
 
 ## Painted props (from the art packs): env_<kind>_01..12 small props scattered,
