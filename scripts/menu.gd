@@ -177,41 +177,47 @@ func _build_ui() -> void:
 	ui.add_child(ver)
 
 
-## Square icon tile: the painted icon IS the button (its own wooden frame),
-## no second background behind it. Presses squash it a little.
-func _tile(text: String, icon: String, _col: Color) -> Button:
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
+## Square wooden tile: the game's plank (same wood, same rim) but a rivet-free
+## face (ui_tile.png), so the icon sits clean and centred on the wood.
+func _tile(text: String, icon: String, col: Color) -> Button:
+	var b := UIKit.button("", 118, 24, col)
 	b.custom_minimum_size = Vector2(118, 118)
 	b.tooltip_text = text
-	# a rounded colour tile with an ink rim; the icon sits inside it with
-	# breathing room, like a stamped badge
-	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = _col.darkened(0.12) if st == "pressed" else _col
-		sb.set_corner_radius_all(30)
-		sb.set_border_width_all(5)
-		sb.border_color = Color(0.17, 0.13, 0.21)
-		sb.border_width_bottom = 10                  # thicker base = a chunky, pressable tile
-		sb.shadow_color = Color(0, 0, 0, 0.25)
-		sb.shadow_size = 6
-		sb.shadow_offset = Vector2(0, 4)
-		b.add_theme_stylebox_override(st, sb)
+	if Art.has("ui_tile"):
+		for st: String in ["normal", "hover", "pressed"]:
+			var c := col.lightened(0.25)
+			if st == "hover":
+				c = col.lightened(0.31)
+			elif st == "pressed":
+				c = col.lightened(0.12)
+			var sb := Art.stylebox("ui_tile", c, 44.0, false, 36.0)
+			if sb != null:
+				b.add_theme_stylebox_override(st, sb)
 	var cc := CenterContainer.new()
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(cc)
 	UIKit.fill_parent(cc)
-	cc.offset_bottom = -6
-	var ic := UIIcon.make(icon, 80)
+	cc.offset_bottom = -9                    # the plank's thicker base
+	var ic := UIIcon.make(icon, 76)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cc.add_child(ic)
-	b.button_down.connect(func() -> void:
-		b.pivot_offset = b.size * 0.5
-		b.create_tween().tween_property(b, "scale", Vector2(0.9, 0.9), 0.06))
-	b.button_up.connect(func() -> void:
-		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
-	b.pressed.connect(func() -> void: Audio.play("ui_click", 1.0, -6.0))
 	return b
+
+
+var _gift_tw: Tween
+
+## The gift tile shakes now and then while today's gift is waiting.
+func _set_gift_wiggle(on: bool) -> void:
+	if _gift_tw != null and _gift_tw.is_valid():
+		_gift_tw.kill()
+	gift_btn.rotation = 0.0
+	if not on:
+		return
+	gift_btn.pivot_offset = Vector2(59, 100)
+	_gift_tw = create_tween().set_loops()
+	_gift_tw.tween_interval(1.6)
+	for a: float in [0.14, -0.12, 0.09, -0.06, 0.0]:
+		_gift_tw.tween_property(gift_btn, "rotation", a, 0.08).set_trans(Tween.TRANS_SINE)
 
 
 func _refresh() -> void:
@@ -222,6 +228,7 @@ func _refresh() -> void:
 	missions_badge.text = Loc.num(n)
 	var avail := GameState.daily_available()
 	gift_btn.modulate = Color(1, 1, 1) if avail else Color(0.75, 0.75, 0.8)
+	_set_gift_wiggle(avail)
 	if avail and not gift_btn.has_meta("wiggle"):
 		gift_btn.set_meta("wiggle", true)
 		var tw := create_tween().set_loops()
@@ -443,3 +450,4 @@ func _notification(what: int) -> void:
 			_close_modal()
 		else:
 			get_tree().quit()
+
