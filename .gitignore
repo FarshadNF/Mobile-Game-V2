@@ -22,3 +22,8 @@ Thumbs.db
 .DS_Store
 desktop.ini
 tests/sim.txt
+
+# Android build side files
+*.apk
+*.aab
+*.idsig
