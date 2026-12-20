@@ -141,6 +141,7 @@ const S := {
 	"power_n": {"en": "POWER %s!", "fa": "قدرت %s!"},
 	"drone_get": {"en": "RC BUDDY!", "fa": "رفیق کنترلی!"},
 	"bomb_pop": {"en": "POP!", "fa": "پاپ!"},
+	"bomb_tip": {"en": "Double-tap the screen: POPCORN BOMB!", "fa": "دو بار روی صفحه بزن: بمب پاپ‌کورن!"},
 	"bomb_btn": {"en": "POPCORN", "fa": "پاپ‌کورن"},
 	"new_supply": {"en": "SUPPLY CRATE! SHOOT IT OPEN", "fa": "جعبه‌ی تدارکات! بزن بازش کن"},
 	"new_swoop": {"en": "PIGEON SQUADRON INCOMING!", "fa": "اسکادران کفترها داره میاد!"},

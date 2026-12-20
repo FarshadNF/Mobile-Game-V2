@@ -58,6 +58,10 @@ var pickups: PickupLayer
 var fx: FxLayer
 var dlg: DialogueBox
 var _cs_on := false
+## Repair "pity": the more the plane is broken, the sooner a wrench shows up;
+## after 3 lost parts without one, the next comes for sure.
+var _heal_t := 0.0
+var _lost_since_wrench := 0
 var _baron_radio := false
 ## The Baron's one radio taunt per world (story step 3)
 const BARON_RADIO := {22: "r_baron_farm", 44: "r_baron_desert", 68: "r_baron_sea",
@@ -84,6 +88,9 @@ var combo_lbl: Label
 var _drag_idx := -1
 var weapon_ui: Control
 var bomb_btn: Button
+var aura: BombAura
+var _last_tap := -10.0
+var _last_tap_pos := Vector2.ZERO
 var bolts := 0
 var bolts_spawned := 0
 var pigeons_shot := 0
@@ -210,10 +217,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	if pressed and _drag:
-		return          # a second finger: ignore (the bomb button handles its own taps)
+		use_bomb()      # a second finger tapping = pop
+		return
 	if released and _drag and event is InputEventScreenTouch and idx_ev != _drag_idx:
 		return
 	if pressed:
+		# double tap anywhere = popcorn bomb
+		var now := Time.get_ticks_msec() / 1000.0
+		if now - _last_tap < 0.32 and pos.distance_to(_last_tap_pos) < 160.0 and bombs > 0:
+			_last_tap = -10.0
+			use_bomb()
+		else:
+			_last_tap = now
+			_last_tap_pos = pos
 		_drag_idx = idx_ev
 		_drag = true
 		_drag0 = pos
@@ -288,6 +304,7 @@ func _process(delta: float) -> void:
 	plane.vel = (plane.position - prev) / maxf(delta, 0.0001)
 
 	_play_t += delta
+	_tick_heal(delta)
 	if plane.attached["engine"] and not plane.crashed:
 		Audio.start_loop("sfx_engine_loop", -22.0)
 		Audio.set_loop("sfx_engine_loop", -22.0 + clampf(plane.vel.length() / 900.0, 0.0, 1.0) * 5.0,
@@ -540,6 +557,9 @@ func _collect_pickup(k: String) -> void:
 		bombs = mini(bombs + 1, FlightCfg.BOMB_MAX)
 		if not bot:
 			dlg.radio("r_bomb")
+			if not GameState.seen.has("bomb_tip"):
+				GameState.seen["bomb_tip"] = true
+				_banner(Loc.t("bomb_tip"), UIKit.GOLD)
 		Audio.play("ui_reward", 1.0, -4.0)
 	_update_arsenal_ui()
 
@@ -569,8 +589,13 @@ func use_bomb() -> void:
 	bombs -= 1
 	_update_arsenal_ui()
 	Audio.play("sfx_bomb_popcorn", 1.0, 2.0)
-	Juice.shake(0.9)
-	Juice.flash(Color(1.0, 0.95, 0.8), 0.2, 0.7)
+	Juice.shake(1.0)
+	Juice.flash(Color(1.0, 0.95, 0.8), 0.25, 0.8)
+	Juice.haptic(60)
+	if aura != null:
+		aura.blast(plane.position)
+	# a beat of slow motion so the pop reads as a big moment
+	_slowmo = 0.3          # eases back to normal through _tick_slowmo
 	for k in 14:
 		var p := Vector2(randf_range(60, view.x - 60), randf_range(100, view.y - 260))
 		fx.anim("fx_popcorn", p, randf_range(150, 230), randf_range(0.5, 0.7))
@@ -680,6 +705,11 @@ func _hit(cause: String) -> bool:
 		_lose()
 		return true
 	parts_lost += 1
+	if r != "plate":
+		_lost_since_wrench += 1
+		if _lost_since_wrench >= 3 and state == State.PLAY:
+			_lost_since_wrench = 0
+			_spawn_wrench(Vector2(clampf(plane.position.x + rng.randf_range(-160.0, 160.0), 120.0, view.x - 120.0), -60.0))
 	if not bot:
 		if plane.missing().size() == 4 and plane.plates == 0:
 			dlg.radio("r_bare")
@@ -710,8 +740,32 @@ func _tick_loose() -> void:
 	_loose = keep
 
 
+## Wrenches arrive faster the more parts are missing (none when intact).
+func _tick_heal(delta: float) -> void:
+	if state != State.PLAY and state != State.BOSS:
+		return
+	var miss := plane.missing().size()
+	if miss == 0:
+		_heal_t = 0.0
+		return
+	_heal_t += delta
+	var every: float = [0.0, 26.0, 16.0, 11.0, 8.0][mini(miss, 4)]
+	if _heal_t >= every:
+		_heal_t = 0.0
+		_spawn_wrench(Vector2(rng.randf_range(120.0, view.x - 120.0), -60.0))
+
+
+func _spawn_wrench(at: Vector2) -> void:
+	var wr := LoosePart.new()
+	wr.launch("wrench", 1, at, view.y)
+	world.add_child(wr)
+	_loose.append(wr)
+
+
 func _catch(lp: LoosePart) -> void:
 	if lp.part == "wrench":
+		_lost_since_wrench = 0
+		_heal_t = 0.0
 		var miss := plane.missing()
 		if not miss.is_empty():
 			plane.attach(str(miss[0]))
@@ -1001,6 +1055,10 @@ func _on_supply_opened(at: Vector2, loot: String) -> void:
 	_score("supply", at)
 	Audio.play("sfx_chest_open", 1.1, -4.0)
 	Juice.burst(at, Color(0.95, 0.85, 0.6), 18, 260.0)
+	# a damaged plane is more likely to find a repair kit in a crate
+	if plane.missing().size() >= 2 and rng.randf() < 0.6:
+		_spawn_wrench(at)
+		return
 	_drop(at, loot)
 
 
@@ -1462,25 +1520,29 @@ func _build_hud() -> void:
 	UIKit.span_top(combo_lbl, 122, 36, 200)
 	hud.add_child(combo_lbl)
 
+	aura = BombAura.new()
+	aura.plane = plane
+	world.add_child(aura)
+
 	parts_ui = PartsGauge.new()
 	parts_ui.plane = plane
-	UIKit.corner(parts_ui, "bl", 120, 120, 14, 20)
+	UIKit.corner(parts_ui, "bl", 132, 132, 14, 20)
 	hud.add_child(parts_ui)
 
 	weapon_ui = WeaponChip.new()
 	weapon_ui.game = self
 	UIKit.corner(weapon_ui, "br", 240, 64, 16, 158)
 	hud.add_child(weapon_ui)
-	bomb_btn = UIKit.pink_button("", 110, 30)
-	bomb_btn.custom_minimum_size = Vector2(130, 110)
-	UIKit.corner(bomb_btn, "br", 130, 110, 18, 30)
+	bomb_btn = UIKit.pink_button("", 92, 26)
+	bomb_btn.custom_minimum_size = Vector2(104, 92)
+	UIKit.corner(bomb_btn, "br", 104, 92, 18, 30)
 	bomb_btn.pressed.connect(use_bomb)
 	if Art.has("ui_bomb"):
 		bomb_btn.icon = Art.tex("ui_bomb")
 		bomb_btn.expand_icon = true
 		bomb_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bomb_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		bomb_btn.add_theme_constant_override("icon_max_width", 64)
+		bomb_btn.add_theme_constant_override("icon_max_width", 50)
 	hud.add_child(bomb_btn)
 	_update_arsenal_ui()
 
@@ -1512,7 +1574,9 @@ func _update_arsenal_ui() -> void:
 		return
 	bomb_btn.text = ("×" + Loc.digits(str(bombs))) if bomb_btn.icon != null else (Loc.t("bomb_btn") + "\n×" + Loc.digits(str(bombs)))
 	bomb_btn.disabled = bombs <= 0
-	bomb_btn.modulate.a = 1.0 if bombs > 0 else 0.5
+	bomb_btn.modulate.a = 1.0 if bombs > 0 else 0.45
+	if aura != null:
+		aura.bombs = bombs
 	weapon_ui.queue_redraw()
 
 

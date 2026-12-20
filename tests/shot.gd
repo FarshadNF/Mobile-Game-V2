@@ -378,6 +378,12 @@ func _ui_pass() -> void:
 		g.combo = 23
 		g.combo_t = 2.0
 		g.score = 12345
+		if mode == "hud":                       # show the bomb aura and a damaged plane
+			g.bombs = 2
+			g._update_arsenal_ui()
+			g.plane.attached["wing_l"] = false
+			g.plane.attached["engine"] = false
+			await _wait(20)
 		match mode:
 			"pause":
 				g._toggle_pause()
