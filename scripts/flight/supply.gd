@@ -11,6 +11,8 @@ var _sway := 0.0
 
 
 func setup(p_loot: String, p_hp: float) -> void:
+	Glow.add_layer(self, func(l: CanvasItem) -> void:
+		Glow.halo(l, Vector2(0, 8), 112.0 + 10.0 * sin(t * 4.0), Color(PickupLayer.color_of(loot).lerp(Color(1, 0.85, 0.4), 0.5), 0.6)))
 	loot = p_loot
 	hp = p_hp
 	kind = "supply"
@@ -44,6 +46,7 @@ func extent() -> Vector2:
 
 
 func _draw() -> void:
+	Glow.shadow(self, Vector2(22, 70), 120.0, 40.0, 0.3)
 	var sw := sin(t * 1.3 + _sway) * 0.12
 	if Art.has("supply_crate"):
 		Art.draw_xf(self, "supply_crate", Transform2D(sw, Vector2(0, -10)), 120.0, Color(1, 0.75, 0.75) if hit_flash > 0.5 else Color.WHITE)

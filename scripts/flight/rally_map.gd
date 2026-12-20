@@ -32,10 +32,10 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	ui.add_child(scroll)
 	UIKit.fill_parent(scroll)
-	scroll.offset_top = 120
+	scroll.offset_top = 120 + UIKit.safe_insets().x
 	scroll.offset_left = 16
 	scroll.offset_right = -16
-	scroll.offset_bottom = -16
+	scroll.offset_bottom = -16 - UIKit.safe_insets().y
 	var list := UIKit.vbox(18)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)

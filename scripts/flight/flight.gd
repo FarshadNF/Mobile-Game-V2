@@ -58,6 +58,7 @@ var pickups: PickupLayer
 var fx: FxLayer
 var dlg: DialogueBox
 var _cs_on := false
+const GROUND_SHADER := preload("res://scripts/flight/ground_tone.gdshader")
 var _baron_radio := false
 ## The Baron's one radio taunt per world (story step 3)
 const BARON_RADIO := {22: "r_baron_farm", 44: "r_baron_desert", 68: "r_baron_sea",
@@ -131,6 +132,11 @@ func _ready() -> void:
 	sky.chunk_seed = level
 	add_child(sky)
 	sky.setup(ConfigBalance.THEMES[(world_i - 1) % ConfigBalance.THEMES.size()], view)
+	# the ground steps back a little (less saturation, a touch darker) so
+	# enemies, bullets and pickups pop without changing the art's palette
+	var gm := ShaderMaterial.new()
+	gm.shader = GROUND_SHADER
+	sky.material = gm
 
 	world = Node2D.new()
 	add_child(world)
@@ -863,6 +869,7 @@ func _spawn(ev: Dictionary) -> void:
 				fl.lane_x = lane
 				fl.gun_interval = float(ev.get("gun", 0.0))
 				fl.speed = float(ev.get("speed", 1.0))
+				fl.peck_chance = clampf(0.1 + 0.012 * float(level), 0.1, 0.4)
 				fl.shoot.connect(_on_enemy_shoot)
 				fl.died.connect(_on_flyer_died)
 				things.add_child(fl)

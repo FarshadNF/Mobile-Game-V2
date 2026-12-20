@@ -37,6 +37,10 @@ var _home_y := 220.0
 
 
 func setup(p_kind: String, p_hp: float, p_cost: int, p_view: Vector2, p_target: Node2D) -> void:
+	if p_kind == "chest":                      # treasure glows so it is never missed
+		Glow.add_layer(self, func(l: CanvasItem) -> void:
+			if alive:
+				Glow.halo(l, Vector2.ZERO, 120.0 + 10.0 * sin(t * 4.0), Color(1.0, 0.8, 0.3, 0.6)))
 	kind = p_kind
 	hp = p_hp
 	max_hp = p_hp
@@ -229,6 +233,9 @@ func _tick_storm(delta: float) -> void:
 # ------------------------------------------------------------------ draw ---
 
 func _draw() -> void:
+	if alive or kind == "chest":
+		var rr := radius()
+		Glow.shadow(self, Vector2(16, rr * 0.55 + 22.0), rr * 2.0, rr * 0.75, 0.32)
 	match kind:
 		"crow": _draw_crow()
 		"kite": _draw_kite()

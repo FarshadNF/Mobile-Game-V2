@@ -289,6 +289,8 @@ func _attack() -> void:
 # ------------------------------------------------------------------ draw ---
 
 func _draw() -> void:
+	if alive:
+		Glow.shadow(self, Vector2(26, 118), 260.0, 80.0, 0.22)
 	match kind:
 		"king": _draw_king()
 		"mama": _draw_mama()

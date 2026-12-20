@@ -148,7 +148,7 @@ func _build_ui() -> void:
 	top.add_child(sc_lbl)
 	var sb: Array = UIKit.bar(300, 22, UIKit.GOLD)
 	mv.add_child(sb[0])
-	(sb[1] as Control).size = Vector2(maxf(14.0, 292.0 * clampf(float(GameState.star_chest) / float(ConfigBalance.STAR_CHEST_SIZE), 0.0, 1.0)), 14)
+	UIKit.set_bar_ratio(sb[1], maxf(0.05, float(GameState.star_chest) / float(ConfigBalance.STAR_CHEST_SIZE)))
 	if GameState.win_streak >= 2:
 		var stl := UIKit.small(Loc.f("streak", [GameState.win_streak,
 			int(round((GameState.streak_mult(GameState.win_streak + 1) - 1.0) * 100.0))]), 18, UIKit.ORANGE)
@@ -290,8 +290,8 @@ func _open_missions() -> void:
 		info.add_child(l)
 		var bars: Array = UIKit.bar(300, 22, UIKit.GREEN if done else UIKit.CYAN)
 		info.add_child(bars[0])
-		(bars[1] as Control).size = Vector2(maxf(14.0, 292.0 * float(prog) / float(target)), 14)
-		var pl := UIKit.small("%s / %s" % [Loc.num(prog), Loc.num(target)], 18, Color(1, 1, 1, 0.75))
+		UIKit.set_bar_ratio(bars[1], 1.0 if done else maxf(0.05, float(prog) / float(target)))
+		var pl := UIKit.small("%s / %s" % [Loc.num(mini(prog, target)), Loc.num(target)], 18, Color(1, 1, 1, 0.75))
 		info.add_child(pl)
 		var btn: Button
 		if claimed:
@@ -327,9 +327,14 @@ func _open_daily() -> void:
 	var strip := UIKit.hbox(6)
 	strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(strip)
-	var today := (GameState.daily_streak % 7) if GameState.daily_available() else ((GameState.daily_streak - 1) % 7)
+	# days 0..claimed-1 are collected (green + tick); "today" is gold until taken
+	var avail := GameState.daily_available()
+	var today := (GameState.daily_streak % 7) if avail else ((GameState.daily_streak - 1) % 7)
+	var claimed := today if avail else today + 1
 	for d in 7:
-		var cell := UIKit.card(16, UIKit.GOLD.darkened(0.2) if d == today else (UIKit.PANEL_LO if d > today else UIKit.GREEN.darkened(0.3)), false)
+		var got := d < claimed
+		var col := UIKit.GREEN.darkened(0.3) if got else (UIKit.GOLD.darkened(0.2) if d == today else UIKit.PANEL_LO)
+		var cell := UIKit.card(16, col, false)
 		cell.custom_minimum_size = Vector2(74, 96)
 		strip.add_child(cell)
 		var cv := UIKit.vbox(0)
@@ -338,9 +343,14 @@ func _open_daily() -> void:
 		var dl := UIKit.label(Loc.num(d + 1), 30)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(dl)
-		var ic := UIIcon.make("gift" if d == 6 else "coin", 30)
+		var ic := UIIcon.make("check" if got else ("gift" if d == 6 else "coin"), 30)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(ic)
+		if got and not avail and d == today:
+			# the day just taken pops in
+			cell.pivot_offset = cell.custom_minimum_size * 0.5
+			cell.scale = Vector2(1.25, 1.25)
+			cell.create_tween().tween_property(cell, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if GameState.daily_available():
 		var amt := GameState.daily_reward_amount()
 		var b := UIKit.icon_button(Loc.t("claim") + "  " + Loc.num(amt), "coin", UIKit.GREEN, 104, 38)
@@ -349,7 +359,8 @@ func _open_daily() -> void:
 			Audio.play("ui_reward", 1.0, -2.0)
 			_close_modal()
 			_refresh()
-			_toast(Loc.f("daily_got", [r])))
+			_toast(Loc.f("daily_got", [r]))
+			_open_daily())                     # reopen so the new tick is seen
 		vb.add_child(b)
 	else:
 		var l := UIKit.label(Loc.t("done"), 34, UIKit.GREEN)

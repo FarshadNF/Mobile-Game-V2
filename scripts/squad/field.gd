@@ -17,6 +17,22 @@ var _t := 0.0
 
 func _ready() -> void:
 	z_index = 15
+	Glow.add_layer(self, _draw_glow)
+
+
+## Additive light under bullets and bolts (drawn behind them).
+func _draw_glow(l: CanvasItem) -> void:
+	var pulse := 0.85 + 0.15 * sin(_t * 14.0)
+	for sh in shots:
+		var r: float = float(sh["r"])
+		var c := Color(0.4, 0.7, 1.0, 0.7) if str(sh["kind"]) == "water" else (Color(0.7, 0.85, 1.0, 0.6) if str(sh["kind"]) == "hail" else Color(1.0, 0.32, 0.18, 0.85))
+		Glow.halo(l, sh["p"], r * 3.4 * pulse, c)
+	for pie in pies:
+		if pie.has("k") and str(pie["k"]) == "spare":
+			continue
+		Glow.halo(l, pie["p"], 26.0, Color(1.0, 0.82, 0.4, 0.65))
+	for c in coins:
+		Glow.halo(l, c["p"], 34.0 * pulse, Color(1.0, 0.8, 0.3, 0.45))
 
 
 func add_pie(p: Vector2, dmg: float) -> void:
@@ -140,7 +156,6 @@ func _draw() -> void:
 				draw_polyline(pts, Color(1.0, 0.95, 0.4, a), 12.0)
 				draw_polyline(pts, Color(1, 1, 1, a), 5.0)
 	for sh in shots:
-		draw_circle(sh["p"], float(sh["r"]) + 7.0, Color(1.0, 0.25, 0.35, 0.35))
 		var sp: Vector2 = sh["p"]
 		var r: float = sh["r"]
 		match str(sh["kind"]):
@@ -153,9 +168,11 @@ func _draw() -> void:
 				draw_circle(sp, r + 2.0, INK)
 				draw_circle(sp, r, Color(0.85, 0.95, 1.0))
 			_:
+				# hot seed: dark rim + orange body + white-hot core, readable on any ground
 				draw_set_transform(sp, sh["v"].angle() + PI * 0.5, Vector2.ONE)
-				draw_colored_polygon(PackedVector2Array([Vector2(0, -r * 1.5), Vector2(r * 0.8, 0), Vector2(0, r * 1.2), Vector2(-r * 0.8, 0)]), Color(0.25, 0.2, 0.15))
-				draw_line(Vector2(0, -r), Vector2(0, r * 0.8), Color(1, 1, 1, 0.7), 2.0)
+				draw_colored_polygon(PackedVector2Array([Vector2(0, -r * 1.7), Vector2(r * 1.05, 0), Vector2(0, r * 1.4), Vector2(-r * 1.05, 0)]), INK)
+				draw_colored_polygon(PackedVector2Array([Vector2(0, -r * 1.35), Vector2(r * 0.75, 0), Vector2(0, r * 1.05), Vector2(-r * 0.75, 0)]), Color(1.0, 0.45, 0.15))
+				draw_circle(Vector2(0, -r * 0.1), r * 0.38, Color(1.0, 0.95, 0.75))
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pie in pies:
 		var p3: Vector2 = pie["p"]

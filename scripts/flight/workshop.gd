@@ -6,8 +6,19 @@ extends Node2D
 ##
 ## Art: bg_garage_top.(png|jpg) replaces the code-drawn floor.
 
-const PLANE_AT := Vector2(360, 520)
 const PLANE_SC := 2.35
+## The parking bay in bg_garage_top (image pixels) and the image scale that
+## fits the plane; the picture is placed so the bay sits under the plane.
+const BAY_IMG := Vector2(360, 510)
+const BG_SC := 1.0
+## Bottom block (anchored to the screen bottom): play button, card, tabs.
+const PLAY_H := 100.0
+const CARD_H := 250.0
+const TABS_H := 92.0
+## Level badges sit OUTSIDE the plane with a short leader line (screen units
+## from the part's centre), so they never cover another part.
+const BADGE_OFF := {"wings": Vector2(-78, -40), "engine": Vector2(86, -46),
+	"gun": Vector2(-56, -60), "body": Vector2(-96, 92)}
 const HOT := {"wings": "wing_l", "engine": "engine", "body": "body", "gun": "gun"}
 
 var ui: Control
@@ -21,17 +32,17 @@ var dlg: DialogueBox
 var _hot_btns := {}
 var _tabs := {}
 var _detail: VBoxContainer
+var PLANE_AT := Vector2(360, 520)          # set in _ready from the screen height
 
 
 func _ready() -> void:
 	view = get_viewport_rect().size
+	var ins := UIKit.safe_insets()
+	# plane in the middle of the free band between the header and the tabs
+	var tabs_top := view.y - ins.y - 20.0 - PLAY_H - 12.0 - CARD_H - 12.0 - TABS_H
+	PLANE_AT = Vector2(view.x * 0.5, (134.0 + ins.x + tabs_top) * 0.5 + 56.0)
 	if Art.has("bg_garage_top"):
-		var bg := Sprite2D.new()
-		bg.texture = Art.tex("bg_garage_top")
-		bg.centered = false
-		var s := maxf(view.x / bg.texture.get_size().x, view.y / bg.texture.get_size().y)
-		bg.scale = Vector2(s, s)
-		add_child(bg)
+		_add_floor(Art.tex("bg_garage_top"))
 	else:
 		var fl := GarageFloor.new()
 		fl.view = view
@@ -56,6 +67,31 @@ func _ready() -> void:
 	dlg = DialogueBox.new()
 	add_child(dlg)
 	dlg.radio.call_deferred("r_garage")
+
+
+## The painted floor, its bay under the plane. Taller screens get mirrored
+## copies above / below so the concrete simply continues.
+func _add_floor(tx: Texture2D) -> void:
+	var sz := tx.get_size() * BG_SC
+	var pos := PLANE_AT - BAY_IMG * BG_SC
+	pos.x = minf(pos.x, 0.0)
+	var copies := [[pos, false]]
+	var y := pos.y
+	while y > 0.0:
+		y -= sz.y
+		copies.append([Vector2(pos.x, y), true])
+	y = pos.y + sz.y
+	while y < view.y:
+		copies.append([Vector2(pos.x, y), true])
+		y += sz.y
+	for c: Array in copies:
+		var sp := Sprite2D.new()
+		sp.texture = tx
+		sp.centered = false
+		sp.flip_v = bool(c[1])
+		sp.position = c[0]
+		sp.scale = Vector2(BG_SC, BG_SC)
+		add_child(sp)
 
 
 func _exit_tree() -> void:
@@ -101,7 +137,7 @@ func _build() -> void:
 	var strip := ColorRect.new()
 	strip.color = Color(0.06, 0.05, 0.1, 0.62)
 	strip.position = Vector2.ZERO
-	strip.size = Vector2(view.x, 134)
+	strip.size = Vector2(view.x, 134 + UIKit.safe_insets().x)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(strip)
 	var back := UIKit.icon_button("", "back", UIKit.PANEL_HI, 84, 30)
@@ -128,6 +164,7 @@ func _build() -> void:
 		var h := Hotspot.new()
 		h.sock = sock
 		h.size = Vector2(76, 76)
+		h.badge = BADGE_OFF[sock]
 		h.pressed.connect(_select.bind(sock))
 		ui.add_child(h)
 		_hot_btns[sock] = h
@@ -136,7 +173,7 @@ func _build() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 12)
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	UIKit.span_top(tabs, 800, 92, 18)
+	UIKit.span_bottom(tabs, 20.0 + PLAY_H + 12.0 + CARD_H + 12.0, TABS_H, 18)
 	ui.add_child(tabs)
 	for sock: String in FlightCfg.SOCKETS:
 		var tb := Button.new()
@@ -155,11 +192,7 @@ func _build() -> void:
 
 	var card := UIKit.card(22, UIKit.PANEL, false)
 	ui.add_child(card)
-	UIKit.fill_parent(card)
-	card.offset_top = 906
-	card.offset_left = 18
-	card.offset_right = -18
-	card.offset_bottom = -132
+	UIKit.span_bottom(card, 20.0 + PLAY_H + 12.0, CARD_H, 18)
 	_detail = UIKit.vbox(6)
 	card.add_child(_detail)
 
@@ -347,6 +380,7 @@ class PartGlow extends Node2D:
 ## A round, tappable marker on a part: level number, gold when upgradable.
 class Hotspot extends Button:
 	var sock := "wings"
+	var badge := Vector2(22, -22)
 	var level := 1
 	var ready_up := false
 	var chosen := false
@@ -364,8 +398,13 @@ class Hotspot extends Button:
 		queue_redraw()
 
 	func _draw() -> void:
-		var c := size * 0.5 + Vector2(22, -22)
+		var c := size * 0.5 + badge
 		var r := 20.0 + (2.0 * sin(t * 6.0) if ready_up else 0.0)
+		# leader line from the part to its badge
+		var from := size * 0.5 + badge.normalized() * 18.0
+		draw_line(from, c - badge.normalized() * (r + 3.0), Color(0.17, 0.13, 0.21, 0.85), 5.0, true)
+		draw_line(from, c - badge.normalized() * (r + 3.0), Color(1.0, 0.85, 0.4, 0.9), 2.5, true)
+		draw_circle(from, 5.0, Color(1.0, 0.85, 0.4, 0.95))
 		draw_circle(c, r + 3.0, Color(0.17, 0.13, 0.21))
 		draw_circle(c, r, Color(1.0, 0.78, 0.25) if ready_up else (Color(0.95, 0.95, 0.95) if chosen else Color(0.55, 0.55, 0.6)))
 		var f := UIKit.font()

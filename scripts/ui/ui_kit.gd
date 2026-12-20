@@ -396,6 +396,21 @@ static func bar(width: float, height: float, fill_color: Color) -> Array:
 	return [bg, fill]
 
 
+## Fill a bar() as a share of its (possibly stretched) width: anchors, not a
+## fixed size, so a full bar is really full whatever width the layout gives it.
+static func set_bar_ratio(fill: Control, ratio: float) -> void:
+	var r := clampf(ratio, 0.0, 1.0)
+	fill.anchor_left = 0.0
+	fill.anchor_top = 0.0
+	fill.anchor_bottom = 1.0
+	fill.anchor_right = r
+	fill.offset_left = 4.0
+	fill.offset_top = 4.0
+	fill.offset_bottom = -4.0
+	fill.offset_right = 4.0 - 8.0 * r
+	fill.visible = r > 0.0
+
+
 ## Full-screen dim layer used behind popups.
 static func dim(alpha: float = 0.6) -> ColorRect:
 	var r := ColorRect.new()
@@ -489,8 +504,8 @@ static func span_center(c: Control, top: float, height: float, width: float) -> 
 		c.anchor_bottom = 0.0
 		c.offset_left = -width * 0.5
 		c.offset_right = width * 0.5
-		c.offset_top = top
-		c.offset_bottom = top + height
+		c.offset_top = top + safe_insets().x
+		c.offset_bottom = top + height + safe_insets().x
 		_commit(c))
 	return c
 
@@ -498,7 +513,12 @@ static func span_center(c: Control, top: float, height: float, width: float) -> 
 ## Fixed-size box pinned to a corner. corner: "tl" | "tr" | "bl" | "br".
 ## Phone notch / camera hole (top) and gesture bar (bottom), in game units.
 ## Zero on desktop and on phones without cutouts.
+static var test_insets := Vector2.ZERO     # screenshot tests fake a notch with this
+
+
 static func safe_insets() -> Vector2:
+	if test_insets != Vector2.ZERO:
+		return test_insets
 	if not OS.has_feature("mobile"):
 		return Vector2.ZERO
 	var scr := DisplayServer.screen_get_size()

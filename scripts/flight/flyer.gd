@@ -36,6 +36,12 @@ var _st := "enter"              # enter, hold, dive, back, leave
 var _from := Vector2.ZERO
 var _dive_v := Vector2.ZERO
 var _charge := 0.0              # telegraph glow before a shot (0..1)
+## ---- aggression (they hunt, not just pass by)
+var peck_chance := 0.0          # sweepers may break off and peck at the plane
+var _peck := 0.0                # >0: winding up a peck (s left), -1: pecking
+var _peck_done := false
+var _track_x := -1.0            # formations slide to stay above the plane
+const PECK_WIND := 0.4
 const ENTER_SECS := 1.6
 const CHARGE_SECS := 0.5
 
@@ -86,23 +92,56 @@ func _process(delta: float) -> void:
 	if path == "squad":
 		_squad(delta)
 		return
-	life += delta * 0.16 * speed
 	_prev = position
-	position = _at(life)
 	_flap += delta * 16.0
+	if _peck != 0.0:
+		_tick_peck(delta)
+		return
+	life += delta * 0.16 * speed
+	position = _at(life)
 	if life >= 1.0:
 		queue_free()
 		return
-	if gun_interval > 0.0 and target != null and position.y > 60.0 and position.y < view.y * 0.6:
-		gun_t -= delta
-		if gun_t <= 0.0:
-			gun_t = gun_interval
-			var dir := (target.position - position).normalized()
-			shoot.emit(position + dir * 20.0, dir * 380.0, "seed", 1)
+	# a sweeper that ends up in front of the plane may break off and peck at it
+	if not _peck_done and target != null and peck_chance > 0.0 and position.y > 120.0 \
+			and position.y < target.position.y - 160.0 and absf(position.x - target.position.x) < 260.0:
+		_peck_done = true
+		if randf() < peck_chance:
+			_peck = PECK_WIND
+			Audio.play_gap("sfx_pigeon_dive", 0.3, randf_range(1.05, 1.2), -9.0)
+			return
+	if position.y > 60.0 and position.y < view.y * 0.72:
+		_guns(delta)
+
+
+## Wind up (hover + flash), then dive at where the plane is going.
+func _tick_peck(delta: float) -> void:
+	if _peck > 0.0:
+		_peck -= delta
+		_charge = 1.0 - _peck / PECK_WIND
+		position += Vector2(0, -30.0) * delta          # pull up before the strike
+		if _peck <= 0.0:
+			_peck = -1.0
+			_charge = 0.0
+			var aim := target.position + (Vector2(target.vel.x * 0.3, 0) if target is HeroPlane else Vector2.ZERO) if target != null else position + Vector2.DOWN
+			_dive_v = (aim - position).normalized() * 600.0
+		return
+	if target != null and position.y < target.position.y - 180.0:
+		var want := (target.position - position).normalized() * _dive_v.length()
+		_dive_v = _dive_v.lerp(want, clampf(delta * 1.4, 0.0, 1.0))
+	position += _dive_v * delta
+	if position.y > view.y + 60.0 or position.x < -80.0 or position.x > view.x + 80.0:
+		queue_free()
 
 
 func _centre(age: float) -> Vector2:
-	return Vector2(view.x * 0.5 + sin(age * 0.55) * 110.0, hold_y + sin(age * 1.1) * 18.0)
+	# the formation drifts to stay over the plane (slowly, so it can be outflown)
+	var cx := view.x * 0.5
+	if _track_x >= 0.0:
+		cx = _track_x
+	cx = clampf(cx + sin(age * 0.55) * 80.0, 150.0, view.x - 150.0)
+	var press := minf(maxf(age - ENTER_SECS, 0.0) * 9.0, 150.0)  # and creeps closer
+	return Vector2(cx, hold_y + press + sin(age * 1.1) * 18.0)
 
 
 func _slot_pos(age: float) -> Vector2:
@@ -113,6 +152,8 @@ func _squad(delta: float) -> void:
 	_age += delta
 	_prev = position
 	_flap += delta * 16.0
+	if target != null:
+		_track_x = target.position.x if _track_x < 0.0 else lerpf(_track_x, target.position.x, clampf(delta * 0.5, 0.0, 1.0))
 	match _st:
 		"enter":
 			var k := clampf(_age / ENTER_SECS, 0.0, 1.0)
@@ -150,7 +191,7 @@ func _squad(delta: float) -> void:
 			position = position.move_toward(_slot_pos(_age), 420.0 * delta)
 			if position.distance_to(_slot_pos(_age)) < 6.0:
 				_st = "hold"
-				dive_at = _age + 6.0
+				dive_at = _age + 3.5
 		"leave":
 			position += Vector2(0, -320.0) * delta
 			if position.y < -80.0:
@@ -170,7 +211,8 @@ func _guns(delta: float) -> void:
 		return
 	gun_t = gun_interval * randf_range(0.85, 1.2)
 	_charge = 0.0
-	var dir := (target.position - position).normalized()
+	var lead_v := Vector2(target.vel.x * 0.22, 0) if target is HeroPlane else Vector2.ZERO
+	var dir := (target.position + lead_v - position).normalized()
 	var muzzle := position + dir * 24.0
 	match pattern:
 		"spread3":
@@ -223,6 +265,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		draw_circle(to_local(mz), 6.0 + 12.0 * _charge, Color(1.0, 0.35, 0.2, 0.25 + 0.35 * _charge))
 		draw_circle(to_local(mz), 3.0 + 6.0 * _charge, Color(1.0, 0.9, 0.6, 0.5 + 0.5 * _charge))
+	Glow.shadow(self, Vector2(14, 34), 64.0, 26.0, 0.34)
 	var tint := Color(1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash)
 	# squad members flap for real (rig frames); the leader and lone gunners keep the slingshot art
 	# anyone who shoots wears the bandana and slingshot; all of them flap (rig frames)

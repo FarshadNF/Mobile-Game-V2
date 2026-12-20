@@ -18,6 +18,8 @@ func _ready() -> void:
 	if args.size() > 2:                      # e.g. 720x1600 to check tall / wide phones
 		var wh := args[2].split("x")
 		size = Vector2i(int(wh[0]), int(wh[1]))
+		if size.y >= 1500:                    # tall phone: fake a camera hole + gesture bar
+			UIKit.test_insets = Vector2(66, 30)
 	Loc.set_lang(lang)
 	UIKit.reset()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/shots"))
@@ -348,6 +350,10 @@ func _ui_pass() -> void:
 	for lv in range(1, 30):
 		GameState.medals[str(lv)] = [7, 3, 1, 5][lv % 4]
 	await _scene("menu", "ui_menu")
+	if not GameState.missions.is_empty():          # one finished mission, today's gift taken
+		GameState.missions[0]["progress"] = int(GameState.missions[0]["target"]) + 3
+	if GameState.daily_available():
+		GameState.claim_daily()
 	for m in ["_open_missions", "_open_daily", "_open_settings"]:
 		var sv := _vp()
 		var node: Node = load("res://scenes/menu.tscn").instantiate()

@@ -287,7 +287,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, 0), bank * 0.12, Vector2(sx * sc, sc))
 	# shadow
 	draw_set_transform(Vector2(10, 22), bank * 0.12, Vector2(sx * sc, sc * 0.9))
-	draw_colored_polygon(_ellipse(Vector2.ZERO, 62, 18, 18), Color(0.05, 0.03, 0.08, 0.18))
+	draw_colored_polygon(_ellipse(Vector2.ZERO, 62, 18, 18), Color(0.05, 0.03, 0.08, 0.26))
 	var xf := Transform2D(bank * 0.12, Vector2(sx * sc, sc), 0.0, Vector2.ZERO)
 	for side in ["wing_l", "wing_r"]:
 		var wm := mount_for(side, tier("wings"))

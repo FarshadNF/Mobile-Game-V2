@@ -45,6 +45,20 @@ func tick(delta: float, scroll: float, magnet_at: Vector2, magnet_r: float, view
 	return got
 
 
+func _ready() -> void:
+	Glow.add_layer(self, _draw_glow)
+
+
+## Light behind every pickup + a ring that keeps rippling out: "catch me".
+func _draw_glow(l: CanvasItem) -> void:
+	for it in items:
+		var p: Vector2 = it["p"]
+		var col := color_of(str(it["kind"]))
+		var ph := fmod(t * 0.9 + float(it["t"]), 1.0)
+		Glow.halo(l, p, 64.0 + 6.0 * sin(t * 5.0 + float(it["t"])), Color(col.lerp(Color.WHITE, 0.35), 0.75))
+		l.draw_arc(p, 30.0 + 34.0 * ph, 0.0, TAU, 40, Color(col.lerp(Color.WHITE, 0.5), 0.6 * (1.0 - ph)), 4.0, true)
+
+
 func _draw() -> void:
 	var ol := HeroPlane.OUT
 	for it in items:
