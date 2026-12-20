@@ -12,12 +12,28 @@ const MUSIC := {"game": "res://assets/audio/music_game.wav", "menu": "res://asse
 ## Produced tracks (first existing one wins): flight = soft swing loop; menu,
 ## garage and map use the signature theme once it arrives.
 const MUSIC_OGG := {
-	"game": ["music_flight"],
-	"menu": ["music_theme", "music_flight"],
-	"boss": ["music_boss", "music_flight"],
-	"garage": ["music_garage", "music_theme", "music_flight"],
-	"story": ["music_story", "music_theme", "music_flight"],
+	# gameplay: rotates through the list by level. A world list ("game_w2")
+	# wins when it exists; otherwise "game". Index 1 = the calm track, used on
+	# boss levels so the boss music is a real change.
+	"game": ["music_boss_swing", "music_soft_swing"],
+	"menu": ["music_theme", "music_soft_swing"],
+	# bosses: "boss_<kind>" (e.g. boss_mama) wins, else "boss"
+	"boss": ["music_boss", "music_boss_swing", "music_soft_swing"],
+	"garage": ["music_garage", "music_theme", "music_soft_swing"],
+	"story": ["music_story", "music_theme", "music_soft_swing"],
 }
+
+
+## Tracks that exist for `name` ("game_w3" falls back to "game", "boss_king" to "boss").
+func _music_pool(name: String) -> Array[String]:
+	var key := name
+	while key != "" and not MUSIC_OGG.has(key):
+		key = key.substr(0, key.rfind("_")) if key.contains("_") else ""
+	var out: Array[String] = []
+	for cand: String in MUSIC_OGG.get(key, []):
+		if ResourceLoader.exists("res://assets/audio/%s.ogg" % cand):
+			out.append("res://assets/audio/%s.ogg" % cand)
+	return out
 
 var clips := {}
 var _voices: Array[AudioStreamPlayer] = []
@@ -147,16 +163,17 @@ func play(name: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
 	p.play()
 
 
-func play_music(name: String) -> void:
-	if name == _music_name and _music.playing:
+## `pick` chooses inside the pool (e.g. the level number for rotation); -1 = first.
+func play_music(name: String, pick: int = -1) -> void:
+	var tag := "%s#%d" % [name, pick]
+	if tag == _music_name and _music.playing:
 		return
-	_music_name = name
-	var path: String = MUSIC.get(name, "")
+	_music_name = tag
+	var path: String = MUSIC.get(name.get_slice("_", 0), "")
 	# produced music wins over the old placeholder loops
-	for cand: String in MUSIC_OGG.get(name, []):
-		if ResourceLoader.exists("res://assets/audio/%s.ogg" % cand):
-			path = "res://assets/audio/%s.ogg" % cand
-			break
+	var pool := _music_pool(name)
+	if not pool.is_empty():
+		path = pool[maxi(pick, 0) % pool.size()]
 	if path == "" or not ResourceLoader.exists(path):
 		return
 	if _music.playing and _music.stream != null and _music.get_meta("path", "") == path:

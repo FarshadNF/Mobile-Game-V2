@@ -10,7 +10,10 @@ config_version=5
 
 [application]
 
-config/name="Sky Squad"
+config/name="Junk Jet Rally"
+config/name_localized={
+"fa": "رالی جتِ اوراقی"
+}
 config/description="Grow a silly squadron through math gates, pie-blast pigeons, beat the King of Pigeons and land on x10."
 config/version="2.0.0"
 run/main_scene="res://scenes/menu.tscn"

@@ -165,7 +165,7 @@ func _ready() -> void:
 		_cs_on = true
 		CutscenePlayer.play_once.call_deferred(self, cs_pre, func() -> void:
 			_cs_on = false
-			Audio.play_music("game")
+			_play_level_music()
 			hint.visible = true
 			hint.modulate.a = 0.0
 			hint.create_tween().tween_property(hint, "modulate:a", 1.0, 0.3), world_i)
@@ -175,7 +175,7 @@ func _ready() -> void:
 			hint.visible = true
 			hint.modulate.a = 0.0
 			hint.create_tween().tween_property(hint, "modulate:a", 1.0, 0.3))
-	Audio.play_music("game")
+	_play_level_music()
 	if idx == 1:
 		_banner(Loc.f("leg_n", [world_i]) + "\n" + Loc.t("leg_%d" % world_i), UIKit.GOLD)
 
@@ -1124,8 +1124,8 @@ func _on_hazard_destroyed(h: SquadHazard) -> void:
 
 func _start_boss() -> void:
 	state = State.BOSS
-	Audio.play_music("boss")
 	var bk := str(meta["boss"])
+	Audio.play_music("boss_" + bk)
 	boss = SquadBoss.new()
 	boss.setup(bk, FlightLevels.boss_hp(level, str(meta["role"])), 1 + world_i * 2 + idx / 12, view.x, plane, 1)
 	boss.mega = false
@@ -1271,6 +1271,12 @@ func _win() -> void:
 			dlg.play(post, _show_results)
 		return
 	_show_results()
+
+
+func _play_level_music() -> void:
+	# boss levels keep the calm track (index 1) so the boss music lands as a change
+	var has_boss := str(meta.get("boss", "")) != "" and str(meta.get("role", "")) != ""
+	Audio.play_music("game_w%d" % (world_i + 1), 1 if has_boss else level)
 
 
 func _play_chain(ids: Array, done: Callable) -> void:
