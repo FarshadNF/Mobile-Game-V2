@@ -1,3 +1,5 @@
+> **CANCELLED (do not run this file).** The menu now uses a painted yard with Bolt and Nut: see `prompts/gpt/22-menu-yard.md`.
+
 # GPT task 20 (IMAGES): launch pads for the main menu (one per world)
 
 The main menu no longer shows the plane wandering around. The plane now sits **parked on a launch pad** in the current world, with its engine idling; when the player presses PLAY it takes off from the pad straight into the level. The game draws a plain wooden placeholder pad right now. This file makes the real pads: one per world.

@@ -40,7 +40,7 @@ Image upgrade_tags. Sheet, landscape 1536x1024, magenta background, 4 items in o
 ```
 Check: 4 separate items on flat magenta; tag centres empty (no numbers).
 
-**3. `splash.png`**
+**3. `splash.png`** (CANCELLED: skip this image, it is now in task 23)
 ```
 Image splash. Portrait 1024x1536 painting for the game's loading screen. Dawn over a farm: the big barn doors stand open with warm light inside; on the dirt runway in front of the barn the bathtub plane (look 1 from image B's world: white rusty bathtub, closet-door wing, blue gingham ironing-board wing, desk-fan propeller) is parked, small morning mist. BOLT and NUT (image A) stand beside it: Bolt with one foot on the tub, chest out, hands on hips; Nut wiping a wrench and rolling his eyes. Sunrise sky in orange and soft blue with a few checkpoint balloons far away. The plane and the brothers are in the middle third of the picture; the top 25 percent is calm sky (the game title appears there), the bottom 15 percent is calm runway.
 ```
