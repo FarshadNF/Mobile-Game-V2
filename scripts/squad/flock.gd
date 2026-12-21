@@ -99,7 +99,7 @@ func _draw() -> void:
 	for i in _slots.size():
 		var p: Vector2 = _slots[i] + Vector2(sin(t * 3.0 + i) * 3.0, cos(t * 2.6 + i) * 3.0)
 		Glow.shadow(self, p + Vector2(14, 34), 66.0, 26.0, 0.34)
-		var pkey := "enemy_gunner_pigeon" if gun_interval > 0.0 and Art.has("enemy_gunner_pigeon") else "enemy_pigeon"
+		var pkey := SquadThing.bird_key(gun_interval > 0.0)
 		if Art.has(pkey + "_f1"):
 			Art.draw_centered(self, "%s_f%d" % [pkey, 1 + (int(t * 9.0) + i) % 3], p, 84.0, 0.0,
 				Color(1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash))

@@ -217,6 +217,12 @@ const BEATS := {
 	"r_bomb": [["bolt", "proud", "Popcorn bomb! Tap the button when it gets crazy.", "بمبِ پاپ‌کورن! وقتی شلوغ شد دکمه رو بزن."]],
 	"r_wrench": [["nut", "happy", "A wrench! Grab it and I'll fix a part.", "آچار! بگیرش تا یه قطعه رو تعمیر کنم."]],
 	"r_bare": [["nut", "scared", "Only the bare tub left! One more hit and we swim!", "فقط وان مونده! یه ضربه‌ی دیگه بخوریم باید شنا کنیم!"]],
+	"r_thief": [["nut", "scared", "HEY! That bird took our bolts! Get it before it gets away!", "هی! اون پرنده پیچ‌هامون رو برد! قبل از فرار بزنش!"]],
+	"r_shield": [["bolt", "flat", "It's hiding behind a pot lid. Shoot around the edges!", "پشت درِ قابلمه قایم شده. لبه‌هاش رو بزن!"]],
+	"r_turret": [["nut", "scared", "Guns on the ground! They wind up before they shoot.", "تفنگ روی زمین! قبل از شلیک، آماده می‌شن."]],
+	"r_mine": [["bolt", "proud", "Spiky balloons. Pop one next to a crowd and watch.", "بادکنک تیغ‌دار. کنارِ یه دسته بترکونش، تماشا داره."]],
+	"r_splitter": [["nut", "flat", "That's a big one... wait, is it full of chicks?", "این یکی گنده‌ست... صبر کن، پر از جوجه‌ست؟"]],
+	"r_ambush": [["nut", "scared", "Behind us! Watch the arrows at the bottom!", "از پشت سر! به فلش‌های پایین نگاه کن!"]],
 	"r_squad": [["bolt", "flat", "They dive one by one. Move when they break formation!", "یکی‌یکی شیرجه می‌زنن. وقتی از صف جدا شدن، جابه‌جا شو!"]],
 	"r_garage": [["nut", "happy", "Tap a part of the plane to upgrade it.", "روی هر قسمتِ هواپیما بزن تا ارتقاش بدی."]],
 }

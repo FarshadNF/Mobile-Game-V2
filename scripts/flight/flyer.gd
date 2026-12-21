@@ -80,6 +80,14 @@ func _at(s: float) -> Vector2:
 				var a := (s - 0.3) / 0.45 * TAU
 				return Vector2(w * 0.5 + dir * w * 0.3 * cos(a), 360.0 + 150.0 * sin(a))
 			return Vector2(w * 0.5 + dir * w * 0.3 + dir * (s - 0.75) * 4.0 * w, 360.0 - (s - 0.75) * 1600.0)
+		"ambush_l", "ambush_r":
+			# from BEHIND: up from the bottom corner, curving across the screen
+			var d := 1.0 if path == "ambush_l" else -1.0
+			var x0 := w * 0.5 - d * (w * 0.5 - 70.0)
+			return Vector2(x0 + d * s * w * 0.8 + sin(s * PI) * d * 60.0, view.y + 80.0 - s * (view.y + 220.0))
+		"snake":
+			# a weaving column down the middle (each member follows the one ahead)
+			return Vector2(w * 0.5 + sin(s * 3.0 * PI + 0.3) * w * 0.33, -60.0 + s * (view.y + 140.0))
 	return Vector2(w * 0.5, -100.0)
 
 
@@ -270,7 +278,7 @@ func _draw() -> void:
 	# squad members flap for real (rig frames); the leader and lone gunners keep the slingshot art
 	# anyone who shoots wears the bandana and slingshot; all of them flap (rig frames)
 	var gunner := gun_interval > 0.0
-	var pk := "enemy_gunner_pigeon" if gunner and Art.has("enemy_gunner_pigeon") else "enemy_pigeon"
+	var pk := SquadThing.bird_key(gunner)
 	var squash := 0.86 + 0.14 * sin(_flap)
 	if Art.has(pk + "_f1"):
 		pk = "%s_f%d" % [pk, 1 + int(_flap * 0.55) % 3]

@@ -12,9 +12,23 @@ const UNLOCK := {
 	"flock": 1, "coins": 1, "swoop": 1, "squad": 2, "swoop_gun": 3, "dive": 3, "loop": 6, "flock_pair": 2, "gunner": 2, "cow": 2, "crow": 3, "sway": 3,
 	"wrench": 3, "wall": 4, "chest": 4, "kite": 5, "slippers": 7, "bomber": 8,
 	"ufo": 29, "storm": 53,
+	# variety archetypes (each asks for a different skill): see foe.gd
+	"shield": 13, "ambush": 14, "turret": 15, "snake": 17, "thief": 26, "mine": 28, "splitter": 31,
 }
 ## Which type each World-1 level introduces (shown with a "NEW!" banner).
 const NEW_AT := {1: "flock", 2: "squad", 3: "crow", 4: "wall", 5: "kite", 7: "slippers", 8: "bomber", 9: "cow", 10: "chest"}
+## New archetypes are taught on these GLOBAL levels (any world).
+const NEW_AT_GLOBAL := {13: "shield", 14: "ambush", 15: "turret", 17: "snake", 26: "thief", 28: "mine", 31: "splitter"}
+## Every non-boss level has a STYLE so neighbouring levels feel different.
+## Each style scales the module weights (missing key = 1.0) and the wave size.
+const STYLE_CYCLE := ["mixed", "swarm", "heavy", "mixed", "ambush", "gauntlet"]
+const STYLES := {
+	"mixed": {"size": 1.0},
+	"swarm": {"size": 1.25, "flock": 2.0, "swoop": 1.8, "flock_pair": 1.6, "squad": 0.5, "shield": 0.3, "turret": 0.4, "splitter": 0.5, "mine": 0.4},
+	"heavy": {"size": 0.85, "squad": 1.6, "shield": 2.6, "turret": 2.6, "splitter": 2.2, "bomber": 1.6, "flock": 0.5, "swoop": 0.6},
+	"ambush": {"size": 1.0, "swoop": 2.2, "thief": 2.5, "crow": 1.6, "squad": 1.2, "wall": 0.4},
+	"gauntlet": {"size": 0.95, "wall": 2.6, "mine": 3.0, "kite": 2.0, "slippers": 1.8, "cow": 1.4, "turret": 1.4, "squad": 0.7},
+}
 ## Boss slots inside every world (index 1..24) -> role
 const BOSS_SLOTS := {6: "mini", 12: "preview", 18: "mid", 24: "world"}
 ## World bosses (index 24 / preview at 12). Mini/mid bosses are the King Pigeon.
@@ -24,8 +38,16 @@ const WORLD_BOSS := {1: "mama", 2: "king", 3: "storm", 4: "storm", 5: "king", 6:
 const WEIGHTS := {
 	"flock": 3.5, "swoop": 3.0, "squad": 3.5, "flock_pair": 2.5, "gunner": 3.0, "crow": 2.2, "wall": 1.4, "kite": 1.2,
 	"slippers": 1.3, "bomber": 1.0, "cow": 0.7, "ufo": 0.8, "storm": 0.6,
+	"shield": 1.6, "turret": 1.7, "thief": 0.9, "mine": 1.1, "splitter": 1.2,
 }
-const HEAVY := ["squad", "wall", "kite", "bomber", "chest", "ufo", "storm"]
+const HEAVY := ["squad", "wall", "kite", "bomber", "chest", "ufo", "storm", "turret", "splitter", "shield"]
+
+
+static func style_of(lv: int) -> String:
+	var idx := FlightCfg.index_in_world(lv)
+	if lv <= 4:
+		return "mixed"            # the first levels teach, no twists yet
+	return str(STYLE_CYCLE[(idx - 1 + FlightCfg.world_of(lv)) % STYLE_CYCLE.size()])
 
 
 static func unlocked(kind: String, lv: int) -> bool:
@@ -59,6 +81,10 @@ static func make(lv: int) -> Dictionary:
 	var scroll := scroll_for(lv)
 	var length := secs * scroll
 	var new_type: String = NEW_AT.get(idx, "") if w == 1 else ""
+	if NEW_AT_GLOBAL.has(lv):
+		new_type = str(NEW_AT_GLOBAL[lv])
+	var style := style_of(lv) if boss == "" else "mixed"
+	var sty: Dictionary = STYLES[style]
 	var events: Array = []
 	var at := 520.0
 	var k := 0
@@ -83,8 +109,9 @@ static func make(lv: int) -> Dictionary:
 		var prog := at / length
 		var ev: Dictionary
 		if new_type != "" and k == 1:
-			ev = _module(new_type if new_type != "cow" else "cow", lv, u, saw, prog, rng)   # teach it ALONE
+			ev = _module(new_type, lv, u, saw, prog, rng)   # teach it ALONE
 			ev["teach"] = true
+			ev["teach_key"] = new_type
 		elif since_breather >= 3 + rng.randi() % 2:
 			ev = {"type": "coins", "pattern": "zigzag" if rng.randf() < 0.5 else "line"}
 			since_breather = 0
@@ -92,7 +119,7 @@ static func make(lv: int) -> Dictionary:
 			ev = {"type": "chest", "hp": 9.0 * u, "guard": 4 + idx / 4, "ghp": 1.5 * u, "reward": 18 + 2 * lv}
 			used_chest = true
 		else:
-			ev = _module(_pick(lv, rng), lv, u, saw, prog, rng)
+			ev = _module(_pick(lv, rng, sty), lv, u, saw, prog, rng, float(sty.get("size", 1.0)))
 			since_breather += 1
 		ev["at"] = at
 		events.append(ev)
@@ -114,7 +141,7 @@ static func make(lv: int) -> Dictionary:
 	return {
 		"level": lv, "world": w, "index": idx, "events": events, "len": at + 300.0,
 		"boss": boss, "role": role, "phase2": role == "world" or role == "mid", "u": u,
-		"new": new_type, "scroll": scroll,
+		"new": new_type, "scroll": scroll, "style": style,
 	}
 
 
@@ -122,24 +149,24 @@ static func scroll_for(lv: int) -> float:
 	return minf(FlightCfg.SCROLL + FlightCfg.SCROLL_GROWTH * float(lv - 1), FlightCfg.SCROLL_MAX)
 
 
-static func _pick(lv: int, rng: RandomNumberGenerator) -> String:
+static func _pick(lv: int, rng: RandomNumberGenerator, sty: Dictionary = {}) -> String:
 	var total := 0.0
 	for key in WEIGHTS:
 		if unlocked(key, lv):
-			total += float(WEIGHTS[key])
+			total += float(WEIGHTS[key]) * float(sty.get(key, 1.0))
 	var r := rng.randf() * total
 	for key in WEIGHTS:
 		if not unlocked(key, lv):
 			continue
-		r -= float(WEIGHTS[key])
+		r -= float(WEIGHTS[key]) * float(sty.get(key, 1.0))
 		if r <= 0.0:
 			return key
 	return "flock"
 
 
-static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rng: RandomNumberGenerator) -> Dictionary:
+static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rng: RandomNumberGenerator, size: float = 1.0) -> Dictionary:
 	var idx := FlightCfg.index_in_world(lv)
-	var grow := 1.0 + 0.35 * prog + 0.06 * float(idx) + 0.1 * float(FlightCfg.world_of(lv) - 1)        # bigger waves later in level & world
+	var grow := (1.0 + 0.35 * prog + 0.06 * float(idx) + 0.1 * float(FlightCfg.world_of(lv) - 1)) * size        # bigger waves later in level & world
 	match kind:
 		"flock":
 			var sway := unlocked("sway", lv) and rng.randf() < 0.4
@@ -150,6 +177,10 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 				paths.append("dive")
 			if unlocked("loop", lv):
 				paths.append_array(["loop_l", "loop_r"])
+			if unlocked("ambush", lv):
+				paths.append_array(["ambush_l", "ambush_r"])
+			if unlocked("snake", lv):
+				paths.append("snake")
 			return {"type": "swoop", "path": paths[rng.randi() % paths.size()], "n": clampi(int(round(4.0 * grow)), 4, 9),
 				"hp": 1.3 * u, "gun": maxf(1.0, 2.0 - 0.04 * float(lv)) if unlocked("swoop_gun", lv) and rng.randf() < 0.35 + 0.02 * float(lv) else 0.0,
 				"speed": 1.0 + 0.004 * float(lv)}
@@ -188,6 +219,22 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 			return {"type": "ufo", "hp": 14.0 * u}
 		"storm":
 			return {"type": "storm", "hp": 16.0 * u}
+		"ambush", "snake":
+			var pth := kind if kind == "snake" else ("ambush_l" if rng.randf() < 0.5 else "ambush_r")
+			return {"type": "swoop", "path": pth, "n": clampi(int(round(4.0 * grow)), 4, 8), "hp": 1.2 * u, "gun": 0.0,
+				"speed": 1.6 if kind == "ambush" else 1.0}
+		"shield":
+			return {"type": "shield", "n": 1 if prog < 0.5 or lv < 20 else 2, "hp": 2.2 * u, "lid": 5.0 * u,
+				"gun": clampf(2.4 - 0.025 * float(lv), 1.2, 2.4)}
+		"turret":
+			return {"type": "turret", "n": clampi(1 + int(prog * 2.0) + lv / 40, 1, 3), "hp": 3.2 * u,
+				"gun": clampf(2.6 - 0.02 * float(lv), 1.4, 2.6)}
+		"thief":
+			return {"type": "thief", "n": 1, "hp": 2.4 * u}
+		"mine":
+			return {"type": "mine", "n": clampi(int(round(3.0 * grow)), 3, 7), "hp": 0.9 * u}
+		"splitter":
+			return {"type": "splitter", "n": 1, "hp": 6.0 * u, "chick": 0.7 * u, "gun": clampf(2.8 - 0.02 * float(lv), 1.6, 2.8)}
 	return {"type": "flock", "count": 4, "hp": 1.5 * u, "sway": false}
 
 

@@ -96,7 +96,7 @@ const WEAPON_ORDER := ["nails", "springs", "rockets", "saws", "foam", "zapper"]
 const COMBO_WINDOW := 2.0         # seconds to keep a combo alive
 const COMBO_STEP := 0.1           # +10% points per chained kill
 const COMBO_MAX_MULT := 5.0
-const PTS := {"pigeon": 10, "flyer": 15, "crow": 40, "kite": 60, "bomber": 120, "wall": 20,
+const PTS := {"shield": 50, "thief": 80, "splitter": 60, "chick": 10, "turret": 70, "mine": 20, "pigeon": 10, "flyer": 15, "crow": 40, "kite": 60, "bomber": 120, "wall": 20,
 	"slipper": 25, "egg": 15, "chest": 100, "supply": 30, "ufo": 150, "storm": 150, "boss": 2000}
 
 # --- helper drones & the popcorn bomb ---------------------------------------

@@ -9,8 +9,8 @@ extends Node2D
 const PLANE_SC := 2.35
 ## The parking bay in bg_garage_top (image pixels) and the image scale that
 ## fits the plane; the picture is placed so the bay sits under the plane.
-const BAY_IMG := Vector2(360, 510)
-const BG_SC := 1.0
+const BAY_IMG := Vector2(514, 616)
+const BG_SC := 0.85
 ## Bottom block (anchored to the screen bottom): play button, card, tabs.
 const PLAY_H := 100.0
 const CARD_H := 250.0

@@ -267,6 +267,7 @@ func start() -> void:
 
 func _process(delta: float) -> void:
 	SquadThing.hero_mode = true
+	SquadThing.world_skin = FlightCfg.world_of(level)
 	_tick_slowmo(delta)
 	field.tick(delta)
 	fx.tick(delta)
@@ -288,7 +289,7 @@ func _process(delta: float) -> void:
 		var s := th as SquadThing
 		if s == null:
 			continue
-		var anchored := (s is SquadEnemy and (s as SquadEnemy).anchored) or s is FlightFlyer
+		var anchored := (s is SquadEnemy and (s as SquadEnemy).anchored) or s is FlightFlyer or (s is FlightFoe and (s as FlightFoe).anchored)
 		if not anchored:
 			s.position.y += dy + s.extra_fall * delta
 		if s.position.y > view.y + 200.0 and not anchored:
@@ -677,6 +678,13 @@ func _contacts() -> void:
 		elif s is FlightFlyer:
 			if _hit("pigeon"):
 				s.hit(9999.0)
+		elif s is FlightFoe:
+			var fo := s as FlightFoe
+			match fo.ram():
+				"steal": _on_foe_stole(fo)
+				"hit":
+					if _hit(fo.kind):
+						fo.hit(9999.0)
 		else:
 			var hz := s as SquadHazard
 			if hz == null or hz.kind == "cow":
@@ -848,7 +856,7 @@ func _coin(p: Vector2, v: int = 1) -> void:
 func _spawn(ev: Dictionary) -> void:
 	var c := str(ev["type"])
 	if bool(ev.get("teach", false)) or c == meta.get("new", ""):
-		_announce(c)
+		_announce(str(ev.get("teach_key", c)))
 	match c:
 		"flock":
 			_add_flock(int(ev["count"]), float(ev["hp"]) , 120.0 if bool(ev.get("sway", false)) else 0.0, 0.0,
@@ -911,6 +919,12 @@ func _spawn(ev: Dictionary) -> void:
 			var n := int(ev["n"])
 			var path := str(ev["path"])
 			var lane := rng.randf_range(140.0, view.x - 140.0)
+			if path.begins_with("ambush"):
+				# they come from BEHIND: warn first with arrows at the bottom edge
+				var ax := 90.0 if path == "ambush_l" else view.x - 90.0
+				for i in 3:
+					field.pop(Vector2(ax, view.y - 120.0 - float(i) * 70.0), "^", UIKit.CORAL, 64)
+				Audio.play("sfx_boss_alarm", 1.5, -10.0)
 			for k in n:
 				var fl := FlightFlyer.new()
 				fl.setup(path, float(ev["hp"]), float(k) * 0.32, view, plane)
@@ -921,6 +935,35 @@ func _spawn(ev: Dictionary) -> void:
 				fl.shoot.connect(_on_enemy_shoot)
 				fl.died.connect(_on_flyer_died)
 				things.add_child(fl)
+		"shield", "splitter", "thief":
+			for k in int(ev.get("n", 1)):
+				var x := rng.randf_range(130.0, view.x - 130.0) if int(ev.get("n", 1)) == 1 else view.x * (float(k) + 0.5) / float(ev["n"])
+				var fo := _add_foe(c, float(ev["hp"]), Vector2(x, -90.0 - float(k) * 40.0))
+				fo.gun_interval = float(ev.get("gun", 0.0))
+				if c == "shield":
+					fo.lid = float(ev["lid"])
+					fo.lid_max = fo.lid
+					fo.hold_y = rng.randf_range(230.0, 330.0) + float(k % 2) * 70.0
+				elif c == "splitter":
+					fo.hold_y = rng.randf_range(220.0, 300.0)
+					fo.set_meta("chick_hp", float(ev["chick"]))
+				elif c == "thief":
+					var sx := -1.0 if rng.randf() < 0.5 else 1.0
+					fo.position = Vector2(view.x * 0.5 + sx * (view.x * 0.5 + 70.0), 120.0)
+					fo.hold_y = rng.randf_range(200.0, 280.0)
+				fo.start_at(fo.position)
+				if c == "thief":
+					fo._to = Vector2(view.x * 0.5 + rng.randf_range(-160.0, 160.0), fo.hold_y)
+		"turret":
+			# ground guns: placed in a loose row across the map, scroll with it
+			var nt := int(ev["n"])
+			for k in nt:
+				var fo := _add_foe("turret", float(ev["hp"]), Vector2(view.x * (float(k) + 0.5 + rng.randf_range(-0.2, 0.2)) / float(nt), -80.0 - float(k % 2) * 150.0))
+				fo.gun_interval = float(ev["gun"])
+				fo.gun_t = 1.0 + float(k) * 0.6
+		"mine":
+			for k in int(ev["n"]):
+				_add_foe("mine", float(ev["hp"]), Vector2(rng.randf_range(90.0, view.x - 90.0), -70.0 - float(k) * rng.randf_range(110.0, 190.0)))
 		"squad":
 			_spawn_squad(ev)
 			Audio.play("sfx_pigeon_squad", 1.0, -6.0)
@@ -992,6 +1035,83 @@ func _add_flock(count: int, hp: float, sway: float, gun: float, at: Vector2) -> 
 	return f
 
 
+func _add_foe(kind: String, hp: float, at: Vector2) -> FlightFoe:
+	var fo := FlightFoe.new()
+	fo.setup(kind, hp, view, plane, FlightCfg.world_of(level))
+	fo.start_at(at)
+	fo.shoot.connect(_on_enemy_shoot)
+	fo.died.connect(_on_foe_died)
+	fo.lid_off.connect(_on_lid_off)
+	things.add_child(fo)
+	return fo
+
+
+func _on_lid_off(fo: FlightFoe) -> void:
+	field.pop(fo.position + Vector2(0, 40), Loc.t("pop_clang"), Color(0.85, 0.9, 1.0), 40)
+	fx.anim("fx_hit", fo.position + Vector2(0, 34), 90.0, 0.2)
+	Juice.burst(fo.position + Vector2(0, 34), Color(0.8, 0.82, 0.88), 10, 260.0)
+
+
+func _on_foe_died(fo: FlightFoe) -> void:
+	_score(fo.kind, fo.position)
+	_count_kill(fo.position, 2 if fo.kind != "chick" else 1)
+	fx.anim("fx_hit", fo.position, 90.0, 0.2)
+	match fo.kind:
+		"splitter":
+			fx.anim("fx_feathers", fo.position, 150.0, 0.55, Vector2(0, 100))
+			Audio.play("sfx_pigeon_pop", 0.75, -2.0)
+			for i in 3:
+				var ch := _add_foe("chick", float(fo.get_meta("chick_hp", 0.8 * u)), fo.position)
+				ch._v = Vector2.from_angle(-PI * 0.5 + (float(i) - 1.0) * 1.1) * 420.0
+			_coin(fo.position, 2)
+		"chick":
+			fx.anim("fx_feathers", fo.position, 70.0, 0.4, Vector2(0, 90))
+			Audio.play("sfx_pigeon_pop", 1.5, -8.0)
+		"thief":
+			fx.anim("fx_feathers", fo.position, 120.0, 0.5, Vector2(0, 110))
+			Audio.play("sfx_chest_open", 1.2, -2.0)
+			var back := fo.loot * 2 + 4
+			for i in back:
+				_coin(fo.position + Vector2(randf_range(-60, 60), randf_range(-50, 50)))
+			if fo.loot > 0:
+				field.pop(fo.position + Vector2(0, -50), Loc.t("pop_got_back"), UIKit.GOLD, 44)
+		"turret":
+			fx_top.boom(fo.position, 110.0)
+			Audio.play("sfx_explosion_small", 0.9, -2.0)
+			Juice.shake(0.2)
+			_coin(fo.position, 3)
+		"mine":
+			Audio.play("sfx_balloon_pop", 0.8, 0.0)
+			fx_top.boom(fo.position, 130.0)
+			for i in 8:
+				_on_enemy_shoot(fo.position, Vector2.DOWN.rotated(TAU * float(i) / 8.0) * 260.0, "seed", 1)
+			# chain: everything close takes a big hit (pop mines next to a crowd)
+			for th in things.get_children():
+				var o := th as SquadThing
+				if o == null or o == fo or not o.alive or not o.shootable or o is FlightSupply:
+					continue
+				if o.position.distance_to(fo.position) < 170.0:
+					if o is PigeonFlock:
+						(o as PigeonFlock).remove(mini(4, (o as PigeonFlock).count))
+					else:
+						o.hit(6.0 * u)
+		_:
+			fx.anim("fx_feathers", fo.position, 110.0, 0.5, Vector2(0, 120))
+			Audio.play("sfx_pigeon_pop", randf_range(0.9, 1.1), -4.0)
+			_coin(fo.position, 2)
+
+
+func _on_foe_stole(fo: FlightFoe) -> void:
+	var n := mini(bolts, 4 + level / 4)
+	bolts -= n
+	fo.loot = n
+	Audio.play("sfx_crow_caw", 1.0, 0.0)
+	Juice.shake(0.2)
+	field.pop(plane.position + Vector2(0, -90), Loc.t("pop_stolen") if n > 0 else Loc.t("pop_empty"), UIKit.CORAL, 44)
+	if not bot:
+		dlg.radio("r_thief")
+
+
 func _add_enemy(kind: String, hp: float) -> SquadEnemy:
 	var e := SquadEnemy.new()
 	e.setup(kind, hp, 1, view, plane)
@@ -1014,6 +1134,8 @@ func _announce(c: String) -> void:
 		return
 	GameState.seen[key] = true
 	_banner(Loc.t("new_" + key), UIKit.GOLD)
+	if not bot:
+		dlg.radio("r_" + key)
 
 
 func _tick_pending(delta: float) -> void:

@@ -137,6 +137,39 @@ func _draw_chunks(kind: String, n: int) -> void:
 		draw_polygon(PackedVector2Array([Vector2(0, fy), Vector2(view.x, fy), Vector2(view.x, bottom), Vector2(0, bottom)]),
 			PackedColorArray([solid, solid, clear, clear]),
 			PackedVector2Array([Vector2(u0, vfade), Vector2(u1, vfade), Vector2(u1, 1), Vector2(u0, 1)]), tex)
+	_draw_connectors(kind, j0, j1, ch, pitch)
+
+
+## Connector strips (conn_<kind>_NN: a river, a rail line, a road...) laid over
+## every other seam so neighbouring paintings read as one landscape. Their top
+## and bottom 28% are plain ground in the chunks' own colour; those bands fade
+## out, so only the feature in the middle is seen crossing the seam.
+const CONN_FADE := 0.28
+
+func _draw_connectors(kind: String, j0: int, j1: int, ch: float, pitch: float) -> void:
+	var nc := _count_art("conn_%s_" % kind, 12)
+	if nc == 0:
+		return
+	var t0 := Art.tex("conn_%s_01" % kind)
+	var hh := view.x * t0.get_size().y / t0.get_size().x
+	for j in range(maxi(j0 - 1, 0), j1 + 1):
+		if (j + chunk_seed) % 2 == 0:
+			continue
+		var tex := Art.tex("conn_%s_%02d" % [kind, 1 + int(_h(j + chunk_seed * 17, 21) * float(nc)) % nc])
+		var top_j := view.y + offset - float(j) * pitch - ch
+		var cy := top_j + SEAM * 0.5
+		var flip := _h(j + chunk_seed * 17, 23) < 0.5
+		var u0 := 1.0 if flip else 0.0
+		var u1 := 0.0 if flip else 1.0
+		var ys := [cy - hh * 0.5, cy - hh * (0.5 - CONN_FADE), cy + hh * (0.5 - CONN_FADE), cy + hh * 0.5]
+		var vs := [0.0, CONN_FADE, 1.0 - CONN_FADE, 1.0]
+		var al := [0.0, 1.0, 1.0, 0.0]
+		for b in 3:
+			var ca := Color(1, 1, 1, al[b])
+			var cb := Color(1, 1, 1, al[b + 1])
+			draw_polygon(PackedVector2Array([Vector2(0, ys[b]), Vector2(view.x, ys[b]), Vector2(view.x, ys[b + 1]), Vector2(0, ys[b + 1])]),
+				PackedColorArray([ca, ca, cb, cb]),
+				PackedVector2Array([Vector2(u0, vs[b]), Vector2(u1, vs[b]), Vector2(u1, vs[b + 1]), Vector2(u0, vs[b + 1])]), tex)
 
 
 ## Painted props (from the art packs): env_<kind>_01..12 small props scattered,

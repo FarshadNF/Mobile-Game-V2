@@ -1,10 +1,14 @@
 extends Node2D
-## Main menu: the squad cruising over the meadow, big PLAY, and three chunky
-## shortcuts (hangar, missions, daily gift). Settings top-right.
+## Main menu: the plane PARKED on its launch pad in the current world (engine
+## idling, a windsock, a pigeon that drops by), big PLAY that makes it take
+## off into the level, and chunky shortcuts (map, hangar, missions, daily
+## gift). Settings top-right.
 
 var ui: Control
 var sky: SquadSky
 var parade: HeroPlane
+var pad: MenuPad
+var _going := false
 var coins_lbl: Label
 var missions_badge: Label
 var gift_btn: Button
@@ -20,14 +24,25 @@ func _ready() -> void:
 	var w := FlightCfg.world_of(GameState.level)
 	sky.setup(ConfigBalance.THEMES[(w - 1) % ConfigBalance.THEMES.size()], view)
 
+	sky.home_start = w == 1
+	sky.chunk_seed = GameState.level
+	var ins := UIKit.safe_insets()
+	# the pad sits in the free band between the meta card and the PLAY block
+	var free_top := 430.0 + ins.x
+	var free_bot := view.y - ins.y - 56.0 - 300.0
 	parade = HeroPlane.new()
-	parade.position = Vector2(view.x * 0.5, view.y * 0.50)
+	parade.position = Vector2(view.x * 0.5, (free_top + free_bot) * 0.5 + 10.0)
+	parade.plane_scale = 1.9
+	pad = MenuPad.new()
+	add_child(pad)
 	add_child(parade)
 	parade.setup(GameState.parts)
-	parade.plane_scale = 1.9
-	var bob := create_tween().set_loops()
-	bob.tween_property(parade, "position:x", view.x * 0.5 + 70.0, 2.4).set_trans(Tween.TRANS_SINE)
-	bob.tween_property(parade, "position:x", view.x * 0.5 - 70.0, 2.4).set_trans(Tween.TRANS_SINE)
+	pad.setup(parade, sky, str(ConfigBalance.THEMES[(w - 1) % ConfigBalance.THEMES.size()].get("kind", "meadow")))
+	var cam := Camera2D.new()
+	cam.position = view * 0.5
+	add_child(cam)
+	cam.make_current()
+	Juice.bind(self, cam)
 
 	_build_ui()
 	_refresh()
@@ -35,8 +50,20 @@ func _ready() -> void:
 	Loc.language_changed.connect(_on_lang)
 
 
-func _process(delta: float) -> void:
-	sky.scroll(120.0 * delta)
+func _exit_tree() -> void:
+	Juice.unbind()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if _going:
+		return
+	var at := Vector2(-1, -1)
+	if e is InputEventScreenTouch and e.pressed:
+		at = e.position
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		at = e.position
+	if at.x >= 0.0 and modal == null:
+		pad.poke(at)
 
 
 func _on_lang(_l: String) -> void:
@@ -104,6 +131,21 @@ func _build_ui() -> void:
 	pv.add_child(plv)
 	play.pressed.connect(_play)
 	band.add_child(play)
+	# what is waiting in the next level: a boss, or something new to meet
+	var nxt := FlightLevels.make(GameState.level)
+	var tag := ""
+	if str(nxt.get("boss", "")) != "":
+		tag = Loc.t("tag_boss")
+	elif str(nxt.get("new", "")) != "":
+		tag = Loc.t("tag_new")
+	if tag != "":
+		var chip := UIKit.pill(UIKit.CORAL)
+		var cl := UIKit.label(tag, 24)
+		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chip.add_child(cl)
+		UIKit.corner(chip, "tr", 120, 46, -8, -18)
+		chip.rotation = 0.08
+		play.add_child(chip)
 	var pulse := create_tween().set_loops()
 	pulse.tween_callback(func() -> void: play.pivot_offset = play.size * 0.5)
 	pulse.tween_property(play, "scale", Vector2(1.04, 1.04), 0.7).set_trans(Tween.TRANS_SINE)
@@ -240,7 +282,16 @@ func _refresh() -> void:
 
 
 func _play() -> void:
+	if _going:
+		return
+	_going = true
 	GameState.play_level = -1
+	var tw := create_tween()
+	tw.tween_property(ui, "modulate:a", 0.0, 0.3)
+	pad.take_off(_launch)
+
+
+func _launch() -> void:
 	get_tree().change_scene_to_file("res://scenes/flight.tscn" if GameState.seen.has("intro") else "res://scenes/intro.tscn")
 
 

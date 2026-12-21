@@ -39,6 +39,8 @@ func _ready() -> void:
 		await _game()
 	if what == "flight":
 		await _flight()
+	if what == "foes":
+		await _foes()
 	if what == "worlds":
 		await _worlds()
 	if what == "garage":
@@ -471,3 +473,32 @@ func _cast() -> void:
 	await _wait(8)
 	await _snap(sv2, "cast_bosses")
 	sv2.queue_free()
+
+
+## The variety archetypes, all spawned at once on a world-2 level.
+func _foes() -> void:
+	GameState.parts = {"wings": 9, "engine": 9, "body": 9, "gun": 9}
+	GameState.seen["intro"] = true
+	GameState.level = 30
+	var sv := _vp()
+	var g: Node = load("res://scenes/flight.tscn").instantiate()
+	g.bot = true
+	sv.add_child(g)
+	await _wait(15)
+	g.start()
+	g.plan = []
+	var u: float = g.u
+	for ev: Dictionary in [{"type": "shield", "n": 2, "hp": 2.2 * u, "lid": 5.0 * u, "gun": 2.0},
+			{"type": "turret", "n": 2, "hp": 3.0 * u, "gun": 2.0},
+			{"type": "mine", "n": 3, "hp": 1.0 * u},
+			{"type": "splitter", "n": 1, "hp": 6.0 * u, "chick": 0.7 * u, "gun": 2.5},
+			{"type": "thief", "n": 1, "hp": 2.0 * u}]:
+		g._spawn(ev)
+	for i in 100:
+		g.dist += 0.0
+		await get_tree().process_frame
+	await _snap(sv, "foes_a")
+	for i in 60:
+		await get_tree().process_frame
+	await _snap(sv, "foes_b")
+	sv.queue_free()

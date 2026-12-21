@@ -8,6 +8,19 @@ const INK := Color(0.106, 0.149, 0.286)
 
 ## Hero mode (single plane): enemies hide their "-N planes" costs.
 static var hero_mode := false
+## World of the level being played: birds wear that world's skin when the art
+## exists (enemy_pigeon_w2 = desert vulture ...). Set by flight.gd.
+static var world_skin := 1
+
+
+## Art key of the common bird (or the slingshot gunner) for the current world.
+static func bird_key(gunner: bool) -> String:
+	var base := "enemy_gunner_pigeon" if gunner and Art.has("enemy_gunner_pigeon") else "enemy_pigeon"
+	if world_skin > 1:
+		for k: String in ["%s_w%d" % [base, world_skin], "enemy_pigeon_w%d" % world_skin]:
+			if Art.has(k) or Art.has(k + "_f1"):
+				return k
+	return base
 
 var kind := ""
 var alive := true
