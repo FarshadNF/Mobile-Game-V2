@@ -159,6 +159,15 @@ class LevelNode extends Button:
 		if boss and not locked:
 			draw_circle(c + Vector2(26, -26), 11.0, HeroPlane.OUT)
 			draw_circle(c + Vector2(26, -26), 8.0, UIKit.GOLD)
+			# recommended gun level: green when the plane is ready, orange if not
+			var rec := FlightCfg.recommended_gun(level)
+			var ok := GameState.part_level("gun") >= rec
+			var rt := Loc.t("rec_power") % Loc.digits(str(rec))
+			var rw := f.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 18.0
+			var rr := Rect2(c + Vector2(-rw * 0.5, -r - 34.0), Vector2(rw, 28))
+			draw_rect(rr, HeroPlane.OUT)
+			draw_rect(rr.grow(-3.0), Color(0.35, 0.75, 0.35) if ok else Color(0.95, 0.55, 0.2))
+			draw_string(f, rr.position + Vector2(9, 21), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 		for k in 3:
 			var p := c + Vector2(-20 + k * 20, r + 12)
 			draw_circle(p, 7.0, HeroPlane.OUT)

@@ -847,8 +847,11 @@ func _collect(delta: float) -> void:
 
 
 func _coin(p: Vector2, v: int = 1) -> void:
-	bolts_spawned += v
-	field.add_coin(p, v)
+	var n := int(floor(float(v) * FlightCfg.LEVEL_BOLT_MULT + randf()))
+	if n <= 0:
+		return
+	bolts_spawned += n
+	field.add_coin(p, n)
 
 
 # ================================================================== spawning ==
@@ -1310,7 +1313,7 @@ func _start_boss() -> void:
 	boss = SquadBoss.new()
 	boss.setup(bk, FlightLevels.boss_hp(level, str(meta["role"])), 1 + world_i * 2 + idx / 12, view.x, plane, 1)
 	boss.mega = false
-	boss.scale = Vector2.ONE if str(meta["role"]) != "mini" else Vector2(0.85, 0.85)
+	boss.scale = Vector2.ONE if str(meta["role"]) != "lt" or bk != "king" else Vector2(0.85, 0.85)
 	boss.allow_phase2 = bool(meta["phase2"])
 	boss.position = Vector2(view.x * 0.5, -200)
 	boss.drop.connect(_on_boss_drop)
@@ -1344,6 +1347,10 @@ func _on_boss_summon(kind: String, at: Vector2) -> void:
 	match kind:
 		"guards":
 			_add_flock(5, 1.6 * u, 60.0, 1.4, at)
+		"drill":
+			# Sergeant Coo's whistle: three small squads dive in formation
+			for i in 3:
+				_spawn({"type": "swoop", "path": "dive", "n": 3, "hp": 1.0 * u, "gun": 0.0})
 		"thief":
 			var uf := _add_enemy("ufo", 10.0 * u)
 			uf.steal_rate = 1.0
@@ -1431,8 +1438,12 @@ func _win() -> void:
 	var streak := GameState.streak_mult(GameState.win_streak + 1)
 	var base := bolts + FlightCfg.WIN_BONUS + FlightCfg.WIN_BONUS_GROWTH * level
 	var total := int(round(float(base) * streak))
+	var role := str(meta.get("role", ""))
+	var bounty := FlightCfg.first_bounty(level, role) if level >= GameState.level else 0
+	total += bounty
 	var best := int(GameState.best_scores.get(str(level), 0))
-	_res = {"win": true, "total": total, "medals": medals, "stars": _bits(medals),
+	_res = {"win": true, "total": total, "medals": medals, "stars": _bits(medals), "bounty": bounty,
+		"ad_mult": FlightCfg.BOSS_AD_MULT if role != "" else FlightCfg.DOUBLE_MULT,
 		"score": score, "best": best, "record": score > best, "combo": best_combo,
 		"streak": GameState.win_streak + 1, "streak_mult": streak}
 	Audio.play("ui_win_sting", 1.0, 0.0)

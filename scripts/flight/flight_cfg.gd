@@ -38,6 +38,22 @@ const WIN_BONUS_GROWTH := 3
 const LOSE_KEEP := 0.3
 const BOSS_BOLTS := 30
 const DOUBLE_MULT := 2
+## Bolts inside a level are a bit scarcer (x0.8) so upgrades are worth more;
+## lieutenants and world bosses pay a big bounty the FIRST time, and their
+## optional ad pays x3 instead of x2.
+const LEVEL_BOLT_MULT := 0.8
+const BOSS_AD_MULT := 3
+static func first_bounty(lv: int, role: String) -> int:
+	if role == "world":
+		return 150 + 8 * lv
+	if role == "lt":
+		return 60 + 4 * lv
+	return 0
+
+
+## Recommended gun level for a level (shown on the map at lieutenants/bosses).
+static func recommended_gun(lv: int) -> int:
+	return int(ceil(expected_gun(lv)))
 
 # --- pacing --------------------------------------------------------------------
 const SCROLL := 190.0

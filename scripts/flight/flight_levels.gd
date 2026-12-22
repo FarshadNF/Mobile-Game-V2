@@ -9,14 +9,15 @@ class_name FlightLevels
 
 ## When each module type may first appear (global level).
 const UNLOCK := {
-	"flock": 1, "coins": 1, "swoop": 1, "squad": 2, "swoop_gun": 3, "dive": 3, "loop": 6, "flock_pair": 2, "gunner": 2, "cow": 2, "crow": 3, "sway": 3,
-	"wrench": 3, "wall": 4, "chest": 4, "kite": 5, "slippers": 7, "bomber": 8,
+	"flock": 1, "coins": 1, "swoop": 1, "squad": 2, "swoop_gun": 3, "dive": 3, "loop": 6, "flock_pair": 2, "gunner": 2, "cow": 7, "crow": 3, "sway": 3,
+	"wrench": 3, "wall": 6, "chest": 10, "kite": 5, "slippers": 11, "bomber": 9,
 	"ufo": 29, "storm": 53,
 	# variety archetypes (each asks for a different skill): see foe.gd
 	"shield": 13, "ambush": 14, "turret": 15, "snake": 17, "thief": 26, "mine": 28, "splitter": 31,
 }
 ## Which type each World-1 level introduces (shown with a "NEW!" banner).
-const NEW_AT := {1: "flock", 2: "squad", 3: "crow", 4: "wall", 5: "kite", 7: "slippers", 8: "bomber", 9: "cow", 10: "chest"}
+## Chapters of 4: levels 1-3 teach, level 4 is the LIEUTENANT of that family.
+const NEW_AT := {1: "flock", 2: "squad", 3: "crow", 5: "kite", 6: "wall", 7: "cow", 9: "bomber", 10: "chest", 11: "slippers"}
 ## New archetypes are taught on these GLOBAL levels (any world).
 const NEW_AT_GLOBAL := {13: "shield", 14: "ambush", 15: "turret", 17: "snake", 26: "thief", 28: "mine", 31: "splitter"}
 ## Every non-boss level has a STYLE so neighbouring levels feel different.
@@ -30,9 +31,13 @@ const STYLES := {
 	"gauntlet": {"size": 0.95, "wall": 2.6, "mine": 3.0, "kite": 2.0, "slippers": 1.8, "cow": 1.4, "turret": 1.4, "squad": 0.7},
 }
 ## Boss slots inside every world (index 1..24) -> role
-const BOSS_SLOTS := {6: "mini", 12: "preview", 18: "mid", 24: "world"}
-## World bosses (index 24 / preview at 12). Mini/mid bosses are the King Pigeon.
+const BOSS_SLOTS := {4: "lt", 8: "lt", 12: "lt", 16: "lt", 20: "lt", 24: "world"}
+## World bosses (level 24 of each world).
 const WORLD_BOSS := {1: "mama", 2: "king", 3: "storm", 4: "storm", 5: "king", 6: "mother"}
+## Each world's 5 LIEUTENANTS (levels 4, 8, 12, 16, 20): the leader of the
+## enemy family taught in that chapter. One not built yet (no art) falls back
+## to the King Pigeon so the level still has a fight.
+const LIEUTENANTS := {1: ["coo", "scarecrow", "hotair", "lid", "gnome"]}
 
 ## Weight of each module when picking at random (only unlocked ones count).
 const WEIGHTS := {
@@ -70,8 +75,10 @@ static func make(lv: int) -> Dictionary:
 	var saw: float = FlightCfg.SAW[(idx - 1) % 6]
 	var role: String = BOSS_SLOTS.get(idx, "")
 	var boss := ""
-	if role == "mini" or role == "mid":
-		boss = "king"
+	if role == "lt":
+		var lts: Array = LIEUTENANTS.get(w, [])
+		var want := str(lts[idx / 4 - 1]) if lts.size() >= idx / 4 else ""
+		boss = want if SquadBoss.ready(want) else "king"
 	elif role != "":
 		boss = str(WORLD_BOSS.get(w, "king"))
 	# level length: ~55 s on level 1 growing to ~100 s; boss levels are shorter
@@ -140,7 +147,7 @@ static func make(lv: int) -> Dictionary:
 		k += 1
 	return {
 		"level": lv, "world": w, "index": idx, "events": events, "len": at + 300.0,
-		"boss": boss, "role": role, "phase2": role == "world" or role == "mid", "u": u,
+		"boss": boss, "role": role, "phase2": true, "u": u,
 		"new": new_type, "scroll": scroll, "style": style,
 	}
 
@@ -241,5 +248,5 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 ## Boss HP: seconds of PERFECT damage output (a real fight lasts ~2x: dodging, moving).
 static func boss_hp(lv: int, role: String) -> float:
 	var dps := FlightCfg.gun_mult(int(floor(FlightCfg.expected_gun(lv)))) / FlightCfg.FIRE_INTERVAL
-	var secs := {"mini": 24.0, "preview": 36.0, "mid": 40.0, "world": 50.0}.get(role, 28.0) as float
+	var secs := {"lt": 30.0, "world": 50.0}.get(role, 28.0) as float
 	return dps * secs * (1.0 + 0.01 * float(lv - 1))

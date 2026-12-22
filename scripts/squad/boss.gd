@@ -7,6 +7,9 @@ extends SquadThing
 ##   mama   - MAMA: aimed slipper throws -> slipper storms + rolling-pin slams
 ##   mother - UFO MOTHERSHIP: laser lanes -> SHIELD; shoot the 3 pods to break it
 ##   storm  - STORM KING: lightning lanes -> hail + wind that drags your squad
+##   coo    - LIEUTENANT SERGEANT COO (World 1, level 4): whistles squads into
+##            formation dives + slow aimed shots -> megaphone "COO!" rings with
+##            a gap to slip through
 
 signal drop(at: Vector2, kind: String, vx: float)
 signal lane(x: float, w: float, warn: float, kind: String, cost: int)
@@ -50,6 +53,14 @@ const TELE_SECS := 0.7
 const SWOOP_SECS := 1.7
 
 
+## True when a boss/lieutenant kind is fully built (its art is in).
+static func ready(k: String) -> bool:
+	match k:
+		"coo": return Art.has("lt_coo_body")
+		"king", "mama", "mother", "storm": return true
+	return false
+
+
 static func kind_for_level(lv: int) -> String:
 	return KINDS[(maxi(lv, 1) - 1) % KINDS.size()]
 
@@ -65,6 +76,8 @@ func setup(p_kind: String, p_hp: float, p_level: int, p_view_w: float, p_target:
 	lane_cost = p_lane_cost
 	interval = maxf(0.85, 1.9 - 0.05 * float(level))
 	z_index = 12
+	if kind == "coo":
+		target_y = 310.0
 	if mega:
 		scale = Vector2(1.15, 1.15)
 
@@ -164,11 +177,14 @@ func _process(delta: float) -> void:
 	position.x = view_w * 0.5 + sin(t * (0.9 if phase == 1 else 1.3)) * (view_w * sway)
 	if _enter < 1.0:
 		return
-	if kind == "king" and _tele >= 0.0:
+	if (kind == "king" or kind == "coo") and _tele >= 0.0:
 		_tele += delta / TELE_SECS
 		if _tele >= 1.0:
 			_tele = -1.0
-			_king_do(_tele_kind)
+			if kind == "coo":
+				_coo_do(_tele_kind)
+			else:
+				_king_do(_tele_kind)
 		return
 	_atk_t -= delta
 	if _atk_t <= 0.0:
@@ -230,6 +246,40 @@ func _king_do(k: String) -> void:
 			Audio.play("sfx_king_angry", 1.0, -4.0)
 
 
+## Sergeant Coo: drill whistle (squads dive in formation), slow aimed bursts;
+## angry: megaphone rings with one gap aimed NEAR (not at) the plane.
+func _coo_next() -> String:
+	var seq := ["whistle", "shots", "shots"] if phase == 1 else ["whistle", "ring", "shots", "ring"]
+	var k: String = seq[_cycle % seq.size()]
+	_cycle += 1
+	return k
+
+
+func _coo_do(k: String) -> void:
+	var beak := global_position + Vector2(0, -20) * scale.x
+	match k:
+		"whistle":
+			Audio.play("whistle", 1.0 if phase == 1 else 0.8, -2.0)
+			summon.emit("drill", global_position)
+		"shots":
+			var dir := ((target.position if target else beak + Vector2.DOWN) - beak).normalized()
+			for i in 3:
+				shoot.emit(beak, dir.rotated((float(i) - 1.0) * 0.16) * 300.0, "seed", 1)
+			Audio.play("sfx_enemy_shot", 0.75, -4.0)
+		"ring":
+			var nr := 20
+			var mouth := global_position + Vector2(120, 10) * scale.x
+			var to_p := ((target.position if target else mouth + Vector2.DOWN) - mouth).angle()
+			var gap := to_p + randf_range(-0.5, 0.5)
+			for i in nr:
+				var a := TAU * float(i) / float(nr)
+				if absf(wrapf(a - gap, -PI, PI)) < 0.42:
+					continue
+				shoot.emit(mouth, Vector2.from_angle(a) * 200.0, "seed", 1)
+			Audio.play("coo", 0.6, 2.0)
+			Juice.shake(0.25)
+
+
 func _tick_swoop(delta: float) -> void:
 	_swoop += delta / SWOOP_SECS
 	var k := clampf(_swoop, 0.0, 1.0)
@@ -255,6 +305,9 @@ func _attack() -> void:
 		"king":
 			_tele_kind = _king_next()
 			_tele_x = clampf(tx, 90.0, view_w - 90.0)
+			_tele = 0.0
+		"coo":
+			_tele_kind = _coo_next()
 			_tele = 0.0
 		"mama":
 			_throw = 1.0
@@ -296,6 +349,7 @@ func _draw() -> void:
 		"mama": _draw_mama()
 		"mother": _draw_mother()
 		"storm": _draw_storm()
+		"coo": _draw_coo()
 	if mega and alive:
 		text("MEGA", Vector2(0, -130), 34, Color(1.0, 0.85, 0.3))
 
@@ -536,3 +590,55 @@ func _draw_storm() -> void:
 	poly(ell(0, 44, 30, 12, 14), INK, 2.0)
 	for k in 5:
 		draw_line(Vector2(-24 + k * 12, 36), Vector2(-24 + k * 12, 52), Color.WHITE, 3.0)
+
+
+# ------------------------------------------------------ Sergeant Coo rig ---
+# Part offsets are in the cut-out pixels (assets/art/lt_coo_*.png, sheet x0.6).
+const COO_K := 0.68
+const COO_BODY := Vector2(322, 401)
+const COO_SH_L := Vector2(18, 219)     # shoulders on the body
+const COO_SH_R := Vector2(304, 219)
+const COO_HEAD := Vector2(161, 123)
+const COO_ROOT := {"wing_lu": Vector2(234, 123), "wing_ru": Vector2(9, 123),
+	"wing_ld": Vector2(216, 39), "wing_rd": Vector2(9, 39), "mega": Vector2(10, 94)}
+
+
+func _coo_part(key: String, at: Vector2, tint: Color) -> void:
+	var tx := Art.tex("lt_coo_" + key)
+	if tx == null:
+		return
+	draw_texture(tx, at - COO_ROOT.get(key, tx.get_size() * 0.5), tint)
+
+
+func _draw_coo() -> void:
+	var tl := -COO_BODY * 0.5
+	var hf := hit_flash * 0.5
+	var tint := Color(1 + hf, 1 + hf, 1 + hf)
+	var shake := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if phase == 2 else Vector2.ZERO
+	draw_set_transform(shake, 0.0, Vector2(COO_K, COO_K))
+	var up := int(t * (6.0 if phase == 1 else 9.0)) % 2 == 0
+	_coo_part("wing_lu" if up else "wing_ld", tl + COO_SH_L, tint)
+	if phase == 2:
+		_coo_part("mega", tl + COO_SH_R, tint)
+	else:
+		_coo_part("wing_ru" if up else "wing_rd", tl + COO_SH_R, tint)
+	draw_texture(Art.tex("lt_coo_body"), tl, tint)
+	if phase == 2:
+		var ha := Art.tex("lt_coo_head_angry")
+		draw_texture(ha, tl + COO_HEAD - ha.get_size() * 0.5 + Vector2(0, -6), tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# telegraphs
+	if _tele >= 0.0:
+		var k := _tele
+		match _tele_kind:
+			"whistle":
+				for i in 3:
+					var p := Vector2(-60.0 + 60.0 * float(i), -190.0 - 30.0 * sin(t * 10.0 + float(i)) - 40.0 * k)
+					text("♪", p, 40, Color(1, 0.95, 0.5, 0.4 + 0.6 * k))
+			"shots":
+				draw_circle(Vector2(0, -20), 8.0 + 20.0 * k, Color(1.0, 0.35, 0.2, 0.25 + 0.4 * k))
+				draw_circle(Vector2(0, -20), 4.0 + 8.0 * k, Color(1, 0.9, 0.6, 0.6 + 0.4 * k))
+			"ring":
+				var m := Vector2(120, 10)
+				draw_arc(m, 30.0 + 90.0 * k, 0.0, TAU, 40, Color(1.0, 0.85, 0.3, 0.8 * k), 6.0)
+				text("COO!", m + Vector2(0, -70), int(30.0 + 20.0 * k), Color(1, 0.4, 0.3, k))

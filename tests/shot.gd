@@ -41,6 +41,8 @@ func _ready() -> void:
 		await _flight()
 	if what == "foes":
 		await _foes()
+	if what == "coo":
+		await _coo()
 	if what == "worlds":
 		await _worlds()
 	if what == "garage":
@@ -501,4 +503,30 @@ func _foes() -> void:
 	for i in 60:
 		await get_tree().process_frame
 	await _snap(sv, "foes_b")
+	sv.queue_free()
+
+
+## Lieutenant Sergeant Coo (World 1, level 4): phase 1, then phase 2.
+func _coo() -> void:
+	GameState.parts = {"wings": 3, "engine": 3, "body": 3, "gun": 3}
+	GameState.seen["intro"] = true
+	GameState.level = 4
+	var sv := _vp()
+	var g: Node = load("res://scenes/flight.tscn").instantiate()
+	g.bot = true
+	sv.add_child(g)
+	await _wait(10)
+	g.start()
+	g._start_boss()
+	var sim := preload("res://tests/flight_sim.gd").new()
+	for f in 60 * 9:
+		sim._bot(g)
+		g.plane.invuln = 2.0
+		await get_tree().process_frame
+		if f in [150, 230]:
+			await _snap(sv, "coo_p1_%d" % f)
+		if f == 260 and g.boss != null and is_instance_valid(g.boss):
+			g.boss.hit(g.boss.hp - g.boss.max_hp * 0.45)
+		if f in [330, 420, 500]:
+			await _snap(sv, "coo_p2_%d" % f)
 	sv.queue_free()

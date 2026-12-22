@@ -393,7 +393,7 @@ func _draw_turret() -> void:
 	var gk := _skin("foe_turret_gun")
 	var dir := Vector2.from_angle(_aim)
 	if gk != "":
-		Art.draw_xf(self, gk, Transform2D(_aim - PI * 0.5, Vector2.ZERO), 60.0, Color(1, 1, 1))
+		Art.draw_xf(self, gk, Transform2D(_aim + PI * 0.5, Vector2.ZERO), 26.0, Color(1, 1, 1))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		var n := dir.orthogonal()

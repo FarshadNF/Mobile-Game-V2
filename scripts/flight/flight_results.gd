@@ -103,7 +103,12 @@ func build(p_game: Node, p_res: Dictionary, quip: String, can_revive: bool) -> v
 	crow.add_child(coins_lbl)
 	_target = int(res["total"])
 
-	double_btn = UIKit.gold_button(Loc.t("double_bolts") + "   " + Loc.num(_target * FlightCfg.DOUBLE_MULT), 100, 32)
+	if int(res.get("bounty", 0)) > 0:
+		var bl := UIKit.label(Loc.t("bounty_line") % Loc.num(int(res["bounty"])), 30, UIKit.GOLD)
+		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(bl)
+	var am := int(res.get("ad_mult", FlightCfg.DOUBLE_MULT))
+	double_btn = UIKit.gold_button(Loc.t("triple_bolts" if am == 3 else "double_bolts") + "   " + Loc.num(_target * am), 100, 32)
 	double_btn.visible = Monetization.can_show_rewarded() and _target > 0
 	double_btn.pressed.connect(_on_double)
 	vb.add_child(double_btn)
@@ -149,8 +154,9 @@ func _on_double() -> void:
 	if not is_inside_tree():
 		return
 	if ok:
-		game.bank(FlightCfg.DOUBLE_MULT)
-		_target = int(res.get("paid", _target * FlightCfg.DOUBLE_MULT))
+		var am2 := int(res.get("ad_mult", FlightCfg.DOUBLE_MULT))
+		game.bank(am2)
+		_target = int(res.get("paid", _target * am2))
 		double_btn.visible = false
 		revive_btn.visible = false
 		Audio.play("ui_reward", 1.0, -4.0)
