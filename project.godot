@@ -10,17 +10,18 @@ config_version=5
 
 [application]
 
-config/name="Junk Jet Rally"
+config/name="Sky Junkers"
 config/name_localized={
-"fa": "رالی جتِ اوراقی"
+"en": "Sky Junkers",
+"fa": "اوراقی‌های آسمان"
 }
-config/description="Grow a silly squadron through math gates, pie-blast pigeons, beat the King of Pigeons and land on x10."
+config/description="Two brothers, one flying bathtub: a fair, offline shoot 'em up built from junk."
 config/version="2.0.0"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.039, 0.063, 0.125, 1)
-boot_splash/stretch_mode=0
-boot_splash/image="res://assets/icon/icon_512.png"
+boot_splash/stretch_mode=4
+boot_splash/image="res://assets/art/splash_boot.png"
 config/icon="res://assets/icon/icon_512.png"
 
 [autoload]

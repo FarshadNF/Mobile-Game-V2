@@ -201,9 +201,10 @@ func _draw() -> void:
 					var dn0 := vv.normalized()
 					for i in 5:
 						draw_circle(p3 - dn0 * (18.0 + i * 9.0), 6.0 - i, Color(0.85, 0.85, 0.85, 0.5 - i * 0.09))
-				if kk == "saws":
-					ang = _t * 22.0
-				var bw: float = {"nails": 11.0, "springs": 22.0, "rockets": 24.0, "saws": 38.0, "foam": 28.0, "zapper": 22.0}.get(kk, 26.0)
+				if kk == "saws" or kk == "yoyo" or kk == "tennis":
+					ang = _t * (22.0 if kk == "saws" else 9.0)
+				var bw: float = {"nails": 11.0, "springs": 22.0, "rockets": 24.0, "saws": 38.0, "foam": 28.0, "zapper": 22.0,
+					"hose": 24.0, "glue": 24.0, "pump": 46.0, "pepper": 26.0, "balloon": 30.0, "tennis": 24.0, "yoyo": 30.0, "darts": 13.0, "extinguisher": 40.0}.get(kk, 26.0)
 				bw *= 1.0 + clampf(float(pie["dmg"]) * 0.05, 0.0, 0.4)
 				Art.draw_xf(self, "bullet_" + kk, Transform2D(ang, p3), bw)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

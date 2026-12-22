@@ -42,21 +42,28 @@ func tick(delta: float, scroll: float, magnet_at: Vector2, magnet_r: float, view
 			keep.append(it)
 	items = keep
 	queue_redraw()
+	if _gloss:
+		_gloss.queue_redraw()
 	return got
 
 
+const GLOSS := preload("res://assets/shaders/gloss.gdshader")
+var _gloss: Node2D
+
+
 func _ready() -> void:
-	Glow.add_layer(self, _draw_glow)
+	# Sprites live on a child with the lacquer shader; this node draws their
+	# shadows underneath (the item floats above the battlefield).
+	_gloss = Node2D.new()
+	var m := ShaderMaterial.new()
+	m.shader = GLOSS
+	_gloss.material = m
+	add_child(_gloss)
+	_gloss.draw.connect(_draw_items)
 
 
-## Light behind every pickup + a ring that keeps rippling out: "catch me".
-func _draw_glow(l: CanvasItem) -> void:
-	for it in items:
-		var p: Vector2 = it["p"]
-		var col := color_of(str(it["kind"]))
-		var ph := fmod(t * 0.9 + float(it["t"]), 1.0)
-		Glow.halo(l, p, 64.0 + 6.0 * sin(t * 5.0 + float(it["t"])), Color(col.lerp(Color.WHITE, 0.35), 0.75))
-		l.draw_arc(p, 30.0 + 34.0 * ph, 0.0, TAU, 40, Color(col.lerp(Color.WHITE, 0.5), 0.6 * (1.0 - ph)), 4.0, true)
+func _bob(it: Dictionary) -> float:
+	return 4.0 * sin(t * 3.2 + float(it["t"]))
 
 
 func _draw() -> void:
@@ -64,13 +71,12 @@ func _draw() -> void:
 	for it in items:
 		var p: Vector2 = it["p"]
 		var k := str(it["kind"])
-		var pulse := 1.0 + 0.08 * sin(t * 6.0 + float(it["t"]))
-		var col := color_of(k)
-		draw_circle(p, 30.0 * pulse, Color(col, 0.22))
 		var key := "pickup_" + k.replace(":", "_")
 		if Art.has(key):
-			Art.draw_centered(self, key, p, 52.0 * pulse)
+			var lift := 14.0 - _bob(it)
+			Art.draw_centered(self, key, p + Vector2(lift * 0.6, lift), 50.0, 0.0, Color(0.06, 0.05, 0.12, 0.32))
 			continue
+		var col := color_of(k)
 		draw_circle(p, 22.0, ol)
 		draw_circle(p, 19.0, col)
 		if k.begins_with("weapon:"):
@@ -88,6 +94,18 @@ func _draw() -> void:
 			for i in 5:
 				draw_circle(p + Vector2(cos(i * 1.3) * 7.0, sin(i * 1.3) * 7.0), 5.0, Color(1, 0.98, 0.9))
 			draw_circle(p, 4.0, Color(1.0, 0.8, 0.3))
+
+
+func _draw_items() -> void:
+	for it in items:
+		var key := "pickup_" + str(it["kind"]).replace(":", "_")
+		if Art.has(key):
+			var tilt := 0.10 * sin(t * 2.1 + float(it["t"]))
+			var sz := Art.tex(key).get_size()
+			var w := 52.0 * 1.24      # 12% extra each side: room for the sticker rim (see gloss.gdshader pad)
+			_gloss.draw_set_transform(it["p"] + Vector2(0, _bob(it)), tilt, Vector2.ONE)
+			_gloss.draw_texture_rect(Art.tex(key), Rect2(-w * 0.5, -w * sz.y / sz.x * 0.5, w, w * sz.y / sz.x), false)
+			_gloss.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _weapon_icon(p: Vector2, w: String) -> void:

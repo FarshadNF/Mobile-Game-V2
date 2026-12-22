@@ -1,0 +1,8 @@
+L  7 WIN        nails   p2 t  232s  boss  0.0s  lost 9 caught 6  bolts  68/110  medals 1  paid   109 | W3 E3 B2 G3  coins 159
+L  8 LOSE scarecrow foam    p1 t  480s  boss 334.5s  lost 9 caught 9  bolts  23/ 51  medals 0  paid     0 | W3 E3 B3 G4  coins 29
+L  8 WIN  scarecrow nails   p2 t  228s  boss 82.7s  lost 12 caught 11  bolts  32/111  medals 5  paid   176 | W3 E3 B3 G4  coins 205
+L  9 WIN        nails   p2 t  263s  boss  0.0s  lost 8 caught 8  bolts  42/ 95  medals 5  paid   107 | W4 E4 B3 G4  coins 162
+L 10 WIN        foam    p2 t  266s  boss  0.0s  lost 16 caught 15  bolts  51/ 91  medals 5  paid   131 | W4 E4 B4 G4  coins 218
+L 11 WIN        zapper  p3 t  256s  boss  0.0s  lost 11 caught 7  bolts  60/111  medals 1  paid   158 | W5 E4 B4 G5  coins 196
+L 12 WIN  hotair zapper  p3 t  199s  boss 42.9s  lost 6 caught 6  bolts  44/126  medals 5  paid   258 | W5 E5 B5 G5  coins 274
+attempts 7  total play 32.1 min

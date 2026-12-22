@@ -46,6 +46,7 @@ var seen: Dictionary = {}        # enemy kinds already introduced
 ## Survives "reset progress": it was paid for.
 var no_ads: bool = false
 var starter_bought: bool = false
+var gun_levels: Dictionary = {}     # gun name -> level 1..10
 
 # --------------------------------------------------------------- missions ---
 var missions: Array = []
@@ -413,7 +414,7 @@ func to_dict() -> Dictionary:
 		"total_pigeons": total_pigeons, "total_bosses": total_bosses, "total_cows": total_cows,
 		"total_gates": total_gates, "best_squad": best_squad, "best_mult": best_mult,
 		"missions": missions, "mission_day": mission_day, "daily_claim_day": daily_claim_day,
-		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads, "starter_bought": starter_bought,
+		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads, "starter_bought": starter_bought, "gun_levels": gun_levels,
 		"win_streak": win_streak, "best_streak": best_streak, "stars_total": stars_total,
 		"star_chest": star_chest, "seen": seen, "parts": parts, "medals": medals, "best_scores": best_scores,
 	}
@@ -444,6 +445,7 @@ func load_game() -> void:
 	coins = maxi(0, int(d.get("coins", 0)))
 	no_ads = bool(d.get("no_ads", false))
 	starter_bought = bool(d.get("starter_bought", false))
+	gun_levels = d.get("gun_levels", {}) if d.get("gun_levels", {}) is Dictionary else {}
 	lang = str(d.get("lang", ""))
 	var saved_s: Variant = d.get("settings", {})
 	if typeof(saved_s) == TYPE_DICTIONARY:

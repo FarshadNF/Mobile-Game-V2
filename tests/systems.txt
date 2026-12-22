@@ -34,36 +34,10 @@ ok    pigeon battle trades 1:1   14 -> 11
 ok    slipper costs planes   11 -> 9
 ok    boss spawns at the end
 ok    boss enters phase 2 at half HP
-ok    boss down -> runway
-ok    runway -> win   state=4
-ok    big squad lands on x10   x10
-ok    results shown
-ok    bank pays total x3
-ok    win advances level
-ok    bank is idempotent
-ok    x10 earns 3 stars
-ok    win starts a streak
-ok    stars go to the star chest
-ok    losing all planes ends the run
-ok    lose card shown
-ok    revive offered (optional ad)
-ok    losing keeps only 30%
-ok    revive resumes with planes
-ok    only one revive
-ok    level 6 plan has fighting enemies   ["gates", "flock", "wall", "storm", "coins", "chest", "gunner", "slippers", "crow", "kite"]
-ok    level 6 is long (22+ events)   events=24
-ok    UFO steals planes   count=40 stolen=10
-ok    killing the UFO returns them   50
-ok    lightning in your lane costs planes   50 -> 46
-ok    lightning elsewhere is harmless
-ok    seed shot costs 1 plane
-ok    mystery gate reveals
-ok    mothership raises a shield in phase 2
-ok    shield blocks damage
-ok    sawtooth: level 5 harder than 6
-ok    VIP granted
-ok    VIP gets rewards without an ad
-ok    VIP survives reset
+FAIL  boss down -> runway
+FAIL  runway -> win   state=3
+FAIL  big squad lands on x10   x1
+FAIL  results shown
 
-FAILURES: 0
-RESULT: PASS
+FAILURES: 4
+RESULT: FAIL

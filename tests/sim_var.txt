@@ -1,0 +1,10 @@
+L 12 WIN  mama  nails   p2 t  231s  boss 76.0s  lost 4 caught 4  bolts  57/150  medals 5  paid   113 | W5 E5 B5 G5  coins 122
+L 13 WIN        rockets p5 t  261s  boss  0.0s  lost 5 caught 5  bolts 121/244  medals 5  paid   198 | W5 E5 B5 G6  coins 205
+L 14 WIN        foam    p3 t  273s  boss  0.0s  lost 7 caught 6  bolts 178/269  medals 5  paid   288 | W6 E5 B5 G6  coins 378
+L 15 WIN        springs p5 t  273s  boss  0.0s  lost 9 caught 9  bolts  97/192  medals 5  paid   211 | W6 E6 B6 G6  coins 359
+L 16 WIN        zapper  p5 t  283s  boss  0.0s  lost 13 caught 10  bolts 273/377  medals 5  paid   477 | W7 E6 B6 G7  coins 536
+L 17 WIN        rockets p5 t  282s  boss  0.0s  lost 5 caught 5  bolts 263/358  medals 5  paid   501 | W7 E7 B7 G8  coins 547
+L 18 WIN  king  saws    p1 t  323s  boss 149.3s  lost 12 caught 11  bolts  88/179  medals 5  paid   243 | W8 E8 B7 G8  coins 410
+L 19 WIN        zapper  p5 t  292s  boss  0.0s  lost 13 caught 10  bolts 216/327  medals 1  paid   440 | W8 E8 B8 G8  coins 660
+L 20 WIN        zapper  p5 t  304s  boss  0.0s  lost 8 caught 8  bolts 248/329  medals 5  paid   492 | W9 E8 B8 G9  coins 672
+L 21 WIN        nails   p5 t  307s  boss  0.0s  lost 10 caught 10  bolts 158/226  medals 5  paid   362 | W9 E9 B9 G9  coins 554

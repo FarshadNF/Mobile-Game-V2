@@ -98,15 +98,82 @@ const BASE_DPS := 6.7
 const POWER_DPS := [1.0, 1.4, 1.8, 2.2, 2.6]
 const MAX_POWER := 5
 const WEAPONS := {
-	# interval: seconds between volleys; speed: px/s
-	"nails":   {"interval": 0.11, "speed": 1250.0, "color": Color(1.0, 0.82, 0.35)},
-	"springs": {"interval": 0.24, "speed": 980.0, "color": Color(0.55, 0.95, 0.55)},
-	"rockets": {"interval": 0.38, "speed": 720.0, "color": Color(1.0, 0.45, 0.35)},
-	"saws":    {"interval": 0.42, "speed": 640.0, "color": Color(0.6, 0.85, 1.0)},
-	"foam":    {"interval": 0.16, "speed": 720.0, "color": Color(0.85, 0.95, 1.0)},
-	"zapper":  {"interval": 0.30, "speed": 0.0, "color": Color(0.55, 0.75, 1.0)},
+	# interval: seconds between volleys; speed: px/s; dtype: damage type;
+	# dmg_k: raw damage factor (guns with strong side effects hit softer)
+	"nails":   {"interval": 0.11, "speed": 1250.0, "color": Color(1.0, 0.82, 0.35), "dtype": "kinetic", "dmg_k": 1.0},
+	"springs": {"interval": 0.24, "speed": 980.0, "color": Color(0.55, 0.95, 0.55), "dtype": "kinetic", "dmg_k": 1.0},
+	"rockets": {"interval": 0.38, "speed": 720.0, "color": Color(1.0, 0.45, 0.35), "dtype": "blast", "dmg_k": 1.0},
+	"saws":    {"interval": 0.42, "speed": 640.0, "color": Color(0.6, 0.85, 1.0), "dtype": "kinetic", "dmg_k": 1.0},
+	"foam":    {"interval": 0.16, "speed": 720.0, "color": Color(0.85, 0.95, 1.0), "dtype": "water", "dmg_k": 1.0},
+	"zapper":  {"interval": 0.30, "speed": 0.0, "color": Color(0.55, 0.75, 1.0), "dtype": "electric", "dmg_k": 1.0},
+	"hose":    {"interval": 0.07, "speed": 1100.0, "color": Color(0.45, 0.75, 1.0), "dtype": "water", "dmg_k": 0.85},
+	"glue":    {"interval": 0.30, "speed": 760.0, "color": Color(1.0, 0.85, 0.45), "dtype": "sticky", "dmg_k": 0.8},
+	"pump":    {"interval": 0.34, "speed": 900.0, "color": Color(0.95, 0.95, 1.0), "dtype": "air", "dmg_k": 1.2},
+	"pepper":  {"interval": 0.20, "speed": 900.0, "color": Color(1.0, 0.4, 0.2), "dtype": "heat", "dmg_k": 0.75},
+	"balloon": {"interval": 0.45, "speed": 620.0, "color": Color(1.0, 0.45, 0.7), "dtype": "water", "dmg_k": 0.95},
+	"tennis":  {"interval": 0.26, "speed": 1000.0, "color": Color(0.9, 0.95, 0.3), "dtype": "kinetic", "dmg_k": 0.9},
+	"yoyo":    {"interval": 0.40, "speed": 950.0, "color": Color(0.95, 0.35, 0.3), "dtype": "kinetic", "dmg_k": 0.75},
+	"darts":   {"interval": 0.18, "speed": 1500.0, "color": Color(0.95, 0.75, 0.3), "dtype": "kinetic", "dmg_k": 1.0},
+	"extinguisher": {"interval": 0.10, "speed": 700.0, "color": Color(0.92, 0.95, 1.0), "dtype": "cold", "dmg_k": 0.9},
 }
-const WEAPON_ORDER := ["nails", "springs", "rockets", "saws", "foam", "zapper"]
+const WEAPON_ORDER := ["nails", "springs", "rockets", "saws", "foam", "zapper",
+	"hose", "glue", "pump", "pepper", "balloon", "tennis", "yoyo", "darts", "extinguisher"]
+## The level where each gun first drops from supply crates.
+const GUN_UNLOCK := {"nails": 1, "springs": 1, "rockets": 3, "saws": 5, "foam": 8, "zapper": 11,
+	"hose": 15, "glue": 19, "pump": 23, "pepper": 27, "balloon": 31, "tennis": 36, "yoyo": 41, "darts": 47, "extinguisher": 53}
+
+## What each gun does to what it hits (strength at gun level 1).
+##  push: knock-back px · wet: s (wet things take x1.6 from electric)
+##  slow: speed factor + slow_t s · burn: share of the hit dealt again over burn_t s
+##  splash: radius px, splash_k share to neighbours · bounce: hops to the next foe
+##  return: s before the yoyo comes back · crit: chance of x2 · stun: s, stun_p chance
+##  range: projectile life in s (short-range guns)
+const GUN_FX := {
+	"foam": {"slow": 0.75, "slow_t": 1.2},
+	"zapper": {},
+	"hose": {"push": 22.0, "wet": 3.0},
+	"glue": {"slow": 0.45, "slow_t": 2.5},
+	"pump": {"push": 120.0, "range": 0.38},
+	"pepper": {"burn": 0.6, "burn_t": 2.0},
+	"balloon": {"splash": 95.0, "splash_k": 0.6, "wet": 3.0},
+	"tennis": {"bounce": 2},
+	"yoyo": {"return": 0.42, "pierce": 3},
+	"darts": {"crit": 0.2, "pierce": 1},
+	"extinguisher": {"stun": 0.6, "stun_p": 0.18, "range": 0.45},
+}
+## Damage types against enemy families (missing = x1).
+const DMG_VS := {
+	"kinetic": {"armored": 0.75},
+	"blast": {"armored": 1.25},
+	"heat": {"armored": 1.25, "bird": 1.1},
+	"water": {"bird": 1.1, "armored": 0.9},
+	"air": {"bird": 1.25, "armored": 0.6},
+	"electric": {"armored": 1.35},
+	"cold": {"armored": 1.1},
+}
+const FAMILY := {"shield": "armored", "turret": "armored", "mine": "armored", "wall": "armored", "bomber": "armored",
+	"chest": "armored", "ufo": "armored", "pigeon": "bird", "flyer": "bird", "crow": "bird", "chick": "bird",
+	"flock": "bird", "thief": "bird", "splitter": "bird", "kite": "bird"}
+const WET_SHOCK := 1.6
+## Each gun is levelled on its own (1..10): +10% damage and +8% effect per level.
+const GUN_LV_MAX := 10
+
+
+static func gun_level(w: String) -> int:
+	return clampi(int(GameState.gun_levels.get(w, 1)), 1, GUN_LV_MAX)
+
+
+static func gun_lv_dmg(w: String) -> float:
+	return 1.0 + 0.1 * float(gun_level(w) - 1)
+
+
+static func gun_lv_fx(w: String) -> float:
+	return 1.0 + 0.08 * float(gun_level(w) - 1)
+
+
+static func vs(dtype: String, kind: String) -> float:
+	var fam: String = FAMILY.get(kind, "")
+	return float((DMG_VS.get(dtype, {}) as Dictionary).get(fam, 1.0))
 
 # --- score & combo ------------------------------------------------------------
 const COMBO_WINDOW := 2.0         # seconds to keep a combo alive

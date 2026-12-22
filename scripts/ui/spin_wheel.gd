@@ -19,6 +19,8 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(420, 440)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	segs = LiveOps.spin_segments()
+	if not segs.is_empty():
+		angle = -PI / float(segs.size())     # at rest the pointer sits on a prize, not on a line
 
 
 func spinning() -> bool:
@@ -110,9 +112,9 @@ func _draw() -> void:
 	draw_arc(c, 30.0, 0.0, TAU, 32, INK, 5.0)
 	if Art.has("spin_pointer"):
 		var pt := Art.tex("spin_pointer")
-		var k3 := 70.0 / pt.get_size().x
-		draw_set_transform(c + Vector2(0, -r - 10.0), 0.0, Vector2(k3, k3))
-		draw_texture(pt, -Vector2(pt.get_size().x * 0.5, pt.get_size().y * 0.2))
+		var k3 := 46.0 / pt.get_size().x
+		draw_set_transform(c + Vector2(0, -r - 40.0), 0.0, Vector2(k3, k3))
+		draw_texture(pt, -Vector2(pt.get_size().x * 0.5, pt.get_size().y * 0.15))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		var tip := c + Vector2(0, -r + 18.0)

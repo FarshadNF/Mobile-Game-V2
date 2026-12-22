@@ -28,6 +28,7 @@ var hud: Control
 var level_lbl: Label
 var progress_fill: Panel
 var progress_bg: Panel
+var _marks: Control
 var coins_lbl: Label
 var hint: Control
 var banner_lbl: Label
@@ -43,6 +44,10 @@ var plan: Array = []
 var plan_i := 0
 var plan_len := 1.0
 var dist := 0.0
+var _gate: FinishGate          # the finish gate at the end of a normal level
+var _pit: FinishGate           # the mid-level pit stop balloon
+var _pit_done := false
+var _banked := 0               # bolts kept in full after the pit stop
 var scroll_speed := 190.0
 var target := Vector2.ZERO
 var fire_t := 0.0
@@ -76,6 +81,8 @@ const CS_POST := {6: ["LOOK2"], 12: ["LOOK3"], 18: ["LOOK4"], 24: ["MOM-POST"], 
 var _play_t := 0.0
 var fx_top: FxLayer     # above the plane (its flames, hits on it)
 var _hitfx_t := 0
+var _st := {}                  # status effects per enemy (instance id -> dict)
+var _stfx: Node2D              # draws wet / glue / burn / stun marks
 var _kills_for_cog := 0
 var _cows := 0
 var _crates := 0
@@ -274,6 +281,8 @@ func _process(delta: float) -> void:
 	field.tick(delta)
 	fx.tick(delta)
 	fx_top.tick(delta)
+	if state == State.WIN and _gate != null and not _gate.used:
+		_tick_finish(delta)
 	if state == State.READY or state == State.WIN or state == State.LOSE:
 		sky.scroll(scroll_speed * 0.25 * delta)
 		_update_hud()
@@ -287,10 +296,14 @@ func _process(delta: float) -> void:
 	_maybe_baron()
 	sky.scroll(dy)
 	field.scroll(dy)
+	if not _st.is_empty() and _stfx != null:
+		_stfx.queue_redraw()
 	for th in things.get_children():
 		var s := th as SquadThing
 		if s == null:
 			continue
+		if not _st.is_empty():
+			_tick_status(s, delta)
 		var anchored := (s is SquadEnemy and (s as SquadEnemy).anchored) or s is FlightFlyer or (s is FlightFoe and (s as FlightFoe).anchored)
 		if not anchored:
 			s.position.y += dy + s.extra_fall * delta
@@ -338,7 +351,8 @@ func _process(delta: float) -> void:
 			if str(meta["boss"]) != "":
 				_start_boss()
 			else:
-				_checkpoint()
+				_finish_run()
+		_tick_pit(dy)
 	elif state == State.BOSS and boss != null and is_instance_valid(boss):
 		boss_fill.size.x = maxf(0.0, (boss_bar.size.x - 8.0) * boss.hp / boss.max_hp)
 	_update_hud()
@@ -378,13 +392,15 @@ func _fire(delta: float) -> void:
 			var iv := float(wd["interval"])
 			fire_t = iv
 			_volley += 1
-			var dmg_total: float = base * float(FlightCfg.POWER_DPS[power - 1]) * iv
+			var dmg_total: float = base * float(FlightCfg.POWER_DPS[power - 1]) * iv * float(wd.get("dmg_k", 1.0)) * FlightCfg.gun_lv_dmg(weapon)
 			_volley_of(weapon, go, dmg_total, float(wd["speed"]))
 			plane.muzzle = 1.0
 			plane.muzzle_col = wd["color"]
 			if _volley % 2 == 0:
 				var snd: String = {"nails": "sfx_nailgun_shot", "springs": "sfx_springs_shot", "rockets": "sfx_rocket_shot",
-					"saws": "sfx_saw_shot", "foam": "sfx_foam_shot", "zapper": "sfx_zapper_shot"}.get(weapon, "sfx_nailgun_shot")
+					"saws": "sfx_saw_shot", "foam": "sfx_foam_shot", "zapper": "sfx_zapper_shot", "hose": "sfx_foam_shot",
+					"glue": "sfx_springs_shot", "pump": "sfx_rocket_shot", "pepper": "sfx_springs_shot", "balloon": "sfx_springs_shot",
+					"tennis": "sfx_springs_shot", "yoyo": "sfx_saw_shot", "darts": "sfx_nailgun_shot", "extinguisher": "sfx_foam_shot"}.get(weapon, "sfx_nailgun_shot")
 				if Audio.clips.has(snd):
 					Audio.play(snd, randf_range(0.94, 1.08), -11.0)
 				elif _volley % 4 == 0:
@@ -450,11 +466,45 @@ func _volley_of(w: String, at: Vector2, dmg: float, spd: float) -> void:
 			for i in n4:
 				var a3 := (float(i) - 0.5 * float(n4 - 1)) * 0.22
 				_bullet(at, a3, dmg * 0.6 / float(n4), spd, "saws", 3)
+		"hose":
+			var nh: int = [1, 1, 2, 2, 3][power - 1]
+			var wob := sin(_play_t * 9.0) * 0.06
+			for i in nh:
+				var oh := (float(i) - 0.5 * float(nh - 1)) * 16.0
+				_bullet(at + Vector2(oh, 0), wob + oh * 0.004, dmg / float(nh), spd, "hose", 0, false, 0.95)
+		"glue", "tennis", "balloon", "darts":
+			var nn: int = {"glue": [1, 2, 2, 3, 3], "tennis": [1, 2, 2, 3, 3], "balloon": [1, 1, 2, 2, 3], "darts": [1, 2, 3, 3, 4]}[w][power - 1]
+			for i in nn:
+				var off2 := float(i) - 0.5 * float(nn - 1)
+				var ang2 := off2 * (0.03 if w == "darts" else 0.12)
+				_bullet(at + Vector2(off2 * 16.0, 0), ang2, dmg / float(nn), spd, w, 0)
+		"pump":
+			var np: int = [1, 1, 2, 2, 3][power - 1]
+			for i in np:
+				_bullet(at, (float(i) - 0.5 * float(np - 1)) * 0.2, dmg / float(np), spd, "pump", 4)
+		"pepper":
+			var nq: int = [3, 4, 5, 6, 7][power - 1]
+			for i in nq:
+				var aq := (float(i) / float(nq - 1) - 0.5) * 0.9
+				_bullet(at, aq, dmg / float(nq), spd * randf_range(0.9, 1.05), "pepper", 0)
+		"yoyo":
+			var ny: int = [1, 1, 2, 2, 3][power - 1]
+			for i in ny:
+				var oy := (float(i) - 0.5 * float(ny - 1)) * 40.0
+				_bullet(at + Vector2(oy, 0), oy * 0.002, dmg / float(ny), spd, "yoyo", 0, false, 2.5)
+		"extinguisher":
+			var ne: int = [3, 4, 5, 5, 6][power - 1]
+			for i in ne:
+				_bullet(at, randf_range(-0.38, 0.38), dmg / float(ne), spd * randf_range(0.8, 1.15), "extinguisher", 1)
 
 
 func _bullet(at: Vector2, ang: float, dmg: float, spd: float, k: String, pierce: int = 0, homing: bool = false, life: float = 9.0) -> void:
-	field.pies.append({"p": at, "dmg": dmg, "v": Vector2(sin(ang), -cos(ang)) * spd, "k": k,
-		"pierce": pierce, "homing": homing, "hits": {}, "life": life})
+	var fxd: Dictionary = FlightCfg.GUN_FX.get(k, {})
+	var b := {"p": at, "dmg": dmg, "v": Vector2(sin(ang), -cos(ang)) * spd, "k": k,
+		"pierce": maxi(pierce, int(fxd.get("pierce", 0))), "homing": homing, "hits": {}, "life": float(fxd.get("range", life)), "age": 0.0}
+	if fxd.has("bounce"):
+		b["bounce"] = int(fxd["bounce"])
+	field.pies.append(b)
 
 
 func _move_bullets(delta: float) -> void:
@@ -482,6 +532,17 @@ func _move_bullets(delta: float) -> void:
 				var want := (best.position - p).normalized() * v.length()
 				v = v.lerp(want, clampf(delta * 5.0, 0.0, 1.0)).normalized() * v.length()
 				b["v"] = v
+		if str(b["k"]) == "yoyo":
+			b["age"] = float(b["age"]) + delta
+			if float(b["age"]) > float(FlightCfg.GUN_FX["yoyo"]["return"]) * FlightCfg.gun_lv_fx("yoyo"):
+				if not b.has("back"):
+					b["back"] = true
+					b["hits"] = {}
+					b["pierce"] = 3
+				v = (plane.position - p).normalized() * v.length() * 1.05
+				b["v"] = v
+				if p.distance_to(plane.position) < 50.0:
+					continue
 		p += v * delta
 		b["p"] = p
 		b["life"] = float(b.get("life", 9.0)) - delta
@@ -503,20 +564,24 @@ func _move_bullets(delta: float) -> void:
 			if hits.has(s.get_instance_id()):
 				continue
 			if s.hit_test(p):
-				var took: bool = s.hit(float(b["dmg"]))
+				var took: bool = _hit_with(s, b, p)
 				if took:
 					_hitfx_t += 1
 					if _hitfx_t % 3 == 0:
 						fx.anim("fx_hit", p + Vector2(randf_range(-8, 8), -6), 46.0, 0.16)
 					field.splat(p, PickupLayer.color_of("weapon:" + str(b["k"])) if FlightCfg.WEAPONS.has(str(b["k"])) else Color(1.0, 0.85, 0.5))
-					if int(b.get("pierce", 0)) > 0:
+					if int(b.get("bounce", 0)) > 0 and _bounce(b, s, targets):
+						hits[s.get_instance_id()] = true
+						b["hits"] = hits
+					elif int(b.get("pierce", 0)) > 0:
 						b["pierce"] = int(b["pierce"]) - 1
 						hits[s.get_instance_id()] = true
 						b["hits"] = hits
 					else:
 						consumed = true
 				break
-		if not consumed and p.y > -40.0 and p.x > -40.0 and p.x < view.x + 40.0 and p.y < view.y + 40.0:
+		var back: bool = b.has("back")
+		if not consumed and (back or (p.y > -40.0 and p.x > -40.0 and p.x < view.x + 40.0 and p.y < view.y + 40.0)):
 			keep.append(b)
 	field.pies = keep
 
@@ -1422,6 +1487,71 @@ func _clear_threats(near_only: bool) -> void:
 
 # =================================================================== result ==
 
+## Normal levels end at a finish gate: it rolls in from the top, the plane
+## lines up and flies through it, confetti, then the results.
+func _finish_run() -> void:
+	state = State.WIN
+	_gate = FinishGate.new()
+	_gate.world = world_i
+	_gate.position = Vector2(view.x * 0.5, -190.0)
+	world.add_child(_gate)
+	world.move_child(_gate, 0)
+	Audio.play("whistle", 1.2, -6.0)
+
+
+func _tick_finish(delta: float) -> void:
+	_gate.position.y += scroll_speed * 1.6 * delta
+	sky.scroll(scroll_speed * 0.75 * delta)
+	plane.position.x = lerpf(plane.position.x, view.x * 0.5, clampf(delta * 3.0, 0.0, 1.0))
+	plane.position.y = lerpf(plane.position.y, view.y * 0.7, clampf(delta * 2.0, 0.0, 1.0))
+	target = plane.position
+	if _gate.position.y < plane.position.y - 30.0:
+		return
+	_gate.used = true
+	_banner(Loc.t("finish"), UIKit.GOLD)
+	Audio.play("ui_win_sting", 1.2, -8.0)
+	Juice.haptic(40)
+	var cols := [Color(0.93, 0.24, 0.2), UIKit.GOLD, Color(0.3, 0.7, 0.95), UIKit.GREEN]
+	for i in 8:
+		Juice.burst(Vector2(view.x * (0.1 + 0.8 * float(i) / 7.0), plane.position.y - 120.0), cols[i % 4], 16, 380.0)
+	await get_tree().create_timer(1.3).timeout
+	if is_inside_tree() and state == State.WIN:
+		_win()
+
+
+## Halfway through the level a pit-stop balloon drifts in. Touch it: one
+## missing part is fixed and the bolts you carry are banked (kept in full
+## even if you crash later). Easy to reach, never in the middle of a wave.
+func _tick_pit(dy: float) -> void:
+	if _pit_done:
+		return
+	if _pit == null:
+		if dist < plan_len * 0.5:
+			return
+		_pit = FinishGate.new()
+		_pit.mode = "pit"
+		_pit.position = Vector2(rng.randf_range(200.0, view.x - 200.0), -170.0)
+		_pit.z_index = 15
+		world.add_child(_pit)
+		Audio.play("whistle", 1.5, -8.0)
+		return
+	_pit.position.y += dy * 0.75
+	if not _pit.used and _pit.position.distance_to(plane.position) < 130.0:
+		_pit.used = true
+		var miss := plane.missing()
+		if not miss.is_empty():
+			plane.attach(str(miss[0]))
+		_banked = bolts
+		field.pop(plane.position + Vector2(0, -110), Loc.t("pit_stop"), UIKit.GREEN, 40)
+		Audio.play("sfx_repair_wrench", 1.0, -2.0)
+		Juice.burst(_pit.position, UIKit.GOLD, 18, 300.0)
+		Juice.haptic(25)
+	if _pit.position.y > view.y + 220.0:
+		_pit.queue_free()
+		_pit = null
+		_pit_done = true
+
+
 func _checkpoint() -> void:
 	_banner(Loc.t("checkpoint"), UIKit.GREEN)
 	Audio.play("whistle", 0.8, -4.0)
@@ -1514,7 +1644,7 @@ func _lose() -> void:
 	for k in 10:
 		fx.smoke(plane.position + Vector2(randf_range(-30, 30), randf_range(-30, 30)), true)
 	power = maxi(1, power - 2)
-	var total := int(round(float(bolts) * FlightCfg.LOSE_KEEP))
+	var total := _banked + int(round(float(bolts - _banked) * FlightCfg.LOSE_KEEP))
 	_res = {"win": false, "total": total, "medals": 0, "stars": 0, "streak": 0, "lost_streak": GameState.win_streak,
 		"score": score, "best": int(GameState.best_scores.get(str(level), 0)), "record": false, "combo": best_combo}
 	Audio.play("ui_lose_sting", 1.0, 0.0)
@@ -1638,6 +1768,11 @@ func _build_hud() -> void:
 	progress_fill = bars[1]
 	UIKit.span_center(progress_bg, 60, 22, 260)
 	hud.add_child(progress_bg)
+	_marks = Control.new()
+	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress_bg.add_child(_marks)
+	UIKit.fill_parent(_marks)
+	_marks.draw.connect(_draw_progress_marks)
 
 	boss_bar = Control.new()
 	UIKit.span_center(boss_bar, 120, 34, 520)
@@ -1735,6 +1870,7 @@ func _update_hud() -> void:
 	if state == State.BOSS:
 		p = 1.0
 	progress_fill.size.x = maxf(16.0, (progress_bg.size.x - 8.0) * p)
+	_marks.queue_redraw()
 
 
 func _banner(text: String, color: Color) -> void:
@@ -1799,3 +1935,198 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_PAUSED and (state == State.PLAY or state == State.BOSS):
 		if not get_tree().paused:
 			_toggle_pause()
+
+
+## Marks on the level bar: the pit stop at half way and a chequered flag at
+## the end (a crown for boss levels).
+func _draw_progress_marks() -> void:
+	var w := _marks.size.x
+	var h := _marks.size.y
+	var ink := FinishGate.INK
+	var pit := Vector2(w * 0.5, h * 0.5)
+	_marks.draw_circle(pit, 10.0, ink)
+	_marks.draw_circle(pit, 7.0, UIKit.GREEN if (_pit_done or (_pit != null and _pit.used)) else Color(1.0, 0.8, 0.25))
+	var fx0 := w - 4.0
+	_marks.draw_line(Vector2(fx0, h + 6.0), Vector2(fx0, -16.0), ink, 3.0)
+	if str(meta.get("boss", "")) != "":
+		_marks.draw_colored_polygon(PackedVector2Array([Vector2(fx0 + 2, -16), Vector2(fx0 + 26, -16), Vector2(fx0 + 22, -2), Vector2(fx0 + 2, -2)]), UIKit.CORAL)
+		return
+	for i in 4:
+		for j in 2:
+			var c := Color(0.98, 0.95, 0.88) if (i + j) % 2 == 0 else Color(0.16, 0.17, 0.22)
+			_marks.draw_rect(Rect2(fx0 + 1.5 + i * 6.0, -16.0 + j * 7.0, 6.0, 7.0), c)
+
+
+# ============================================================ gun effects ==
+
+## Damage with the gun's type against the enemy's family, then the gun's
+## side effect (push, wet, glue, burn, splash, stun, crit).
+func _hit_with(s: SquadThing, b: Dictionary, at: Vector2) -> bool:
+	var k := str(b["k"])
+	var wd: Dictionary = FlightCfg.WEAPONS.get(k, {})
+	var dtype := str(wd.get("dtype", "kinetic"))
+	var fxd: Dictionary = FlightCfg.GUN_FX.get(k, {})
+	var fk := FlightCfg.gun_lv_fx(k) if wd.size() > 0 else 1.0
+	var st: Dictionary = _st.get(s.get_instance_id(), {})
+	var mult := FlightCfg.vs(dtype, s.kind)
+	if dtype == "electric" and float(st.get("wet", 0.0)) > 0.0:
+		mult *= FlightCfg.WET_SHOCK
+	if fxd.has("crit") and randf() < float(fxd["crit"]) * fk:
+		mult *= 2.0
+		field.pop(at + Vector2(0, -30), "!", UIKit.GOLD, 34)
+	var dmg := float(b["dmg"]) * mult
+	var took: bool = s.hit(dmg)
+	if not took or s == boss or not s.alive:
+		return took
+	var eff := {}
+	if fxd.has("push"):
+		eff["kb"] = float(st.get("kb", 0.0)) + float(fxd["push"]) * fk
+	if fxd.has("wet"):
+		eff["wet"] = float(fxd["wet"])
+	if fxd.has("slow"):
+		eff["slow"] = float(fxd["slow"])
+		eff["slow_t"] = float(fxd["slow_t"]) * fk
+	if fxd.has("burn"):
+		eff["burn_t"] = float(fxd["burn_t"])
+		eff["burn_dps"] = maxf(float(st.get("burn_dps", 0.0)) * 0.5, 0.0) + dmg * float(fxd["burn"]) * fk / float(fxd["burn_t"])
+	if fxd.has("stun") and randf() < float(fxd["stun_p"]) * fk:
+		eff["stun"] = float(fxd["stun"])
+	if fxd.has("splash"):
+		_splash(s, at, dmg * float(fxd["splash_k"]) * fk, float(fxd["splash"]), dtype, fxd)
+	if not eff.is_empty():
+		_add_status(s, eff)
+	return took
+
+
+func _add_status(s: SquadThing, eff: Dictionary) -> void:
+	var id := s.get_instance_id()
+	var st: Dictionary = _st.get(id, {"node": s, "acc": 0.0, "burn_tick": 0.0})
+	for key in eff:
+		if key == "kb" or key == "burn_dps":
+			st[key] = eff[key]
+		elif key == "slow":
+			st["slow"] = minf(float(st.get("slow", 1.0)), float(eff["slow"]))
+		else:
+			st[key] = maxf(float(st.get(key, 0.0)), float(eff[key]))
+	_st[id] = st
+	if _stfx == null:
+		_stfx = Node2D.new()
+		_stfx.z_index = 18
+		_stfx.draw.connect(_draw_status)
+		world.add_child(_stfx)
+
+
+## Runs for every enemy before it moves this frame. Stun freezes it, glue
+## lets it move only on some frames, burn ticks damage, push shoves it up.
+func _tick_status(s: SquadThing, delta: float) -> void:
+	var id := s.get_instance_id()
+	if not _st.has(id):
+		return
+	var st: Dictionary = _st[id]
+	if not s.alive:
+		_st.erase(id)
+		return
+	var run := true
+	if float(st.get("stun", 0.0)) > 0.0:
+		st["stun"] = float(st["stun"]) - delta
+		run = false
+	elif float(st.get("slow_t", 0.0)) > 0.0:
+		st["slow_t"] = float(st["slow_t"]) - delta
+		st["acc"] = float(st["acc"]) + float(st.get("slow", 1.0))
+		run = float(st["acc"]) >= 1.0
+		if run:
+			st["acc"] = float(st["acc"]) - 1.0
+		if float(st["slow_t"]) <= 0.0:
+			st["slow"] = 1.0
+	s.set_process(run)
+	if float(st.get("burn_t", 0.0)) > 0.0:
+		st["burn_t"] = float(st["burn_t"]) - delta
+		st["burn_tick"] = float(st["burn_tick"]) + delta
+		if float(st["burn_tick"]) >= 0.25:
+			st["burn_tick"] = 0.0
+			s.hit(float(st["burn_dps"]) * 0.25)
+	if float(st.get("wet", 0.0)) > 0.0:
+		st["wet"] = float(st["wet"]) - delta
+	var kb := float(st.get("kb", 0.0))
+	if kb > 0.5:
+		var step := kb * minf(1.0, delta * 12.0)
+		s.position.y -= step
+		st["kb"] = kb - step
+	if float(st.get("stun", 0.0)) <= 0.0 and float(st.get("slow_t", 0.0)) <= 0.0 and float(st.get("burn_t", 0.0)) <= 0.0 \
+			and float(st.get("wet", 0.0)) <= 0.0 and float(st.get("kb", 0.0)) <= 0.5:
+		s.set_process(true)
+		_st.erase(id)
+	if _stfx != null:
+		_stfx.queue_redraw()
+
+
+## Water balloon: the splash hurts and soaks everything around the hit.
+func _splash(center: SquadThing, at: Vector2, dmg: float, r: float, dtype: String, fxd: Dictionary) -> void:
+	field.splat(at, Color(1.0, 0.55, 0.8))
+	for i in 6:
+		field.splat(at + Vector2.from_angle(TAU * float(i) / 6.0) * r * 0.5, Color(0.6, 0.85, 1.0))
+	for th in things.get_children():
+		var o := th as SquadThing
+		if o == null or o == center or not o.alive or not o.shootable:
+			continue
+		if o.position.distance_to(at) < r:
+			if o.hit(dmg * FlightCfg.vs(dtype, o.kind)) and fxd.has("wet"):
+				_add_status(o, {"wet": float(fxd["wet"])})
+
+
+## Tennis ball: after a hit it hops to the nearest foe it has not hit yet.
+func _bounce(b: Dictionary, from: SquadThing, targets: Array) -> bool:
+	var hits: Dictionary = b.get("hits", {})
+	var best: Node2D = null
+	var bd := 420.0
+	for o in targets:
+		if not is_instance_valid(o) or o == from or not o.alive or hits.has(o.get_instance_id()):
+			continue
+		var d := (o as Node2D).position.distance_to(from.position)
+		if d < bd:
+			bd = d
+			best = o
+	if best == null:
+		return false
+	var v: Vector2 = b["v"]
+	b["v"] = (best.position - from.position).normalized() * v.length()
+	b["bounce"] = int(b["bounce"]) - 1
+	b["life"] = 1.2
+	return true
+
+
+## Little marks on enemies with an effect on them.
+func _draw_status() -> void:
+	var tt := _play_t
+	for id in _st.keys():
+		var st: Dictionary = _st[id]
+		var nv: Variant = st.get("node")
+		if not is_instance_valid(nv):
+			_st.erase(id)
+			continue
+		var p := (nv as Node2D).position
+		if float(st.get("wet", 0.0)) > 0.0:
+			for i in 3:
+				var ph := fmod(tt * 1.6 + float(i) * 0.33, 1.0)
+				var dp := p + Vector2((float(i) - 1.0) * 18.0, 10.0 + ph * 34.0)
+				_stfx.draw_circle(dp, 5.0, Color(0.15, 0.3, 0.6, 0.8 * (1.0 - ph)))
+				_stfx.draw_circle(dp, 3.5, Color(0.55, 0.85, 1.0, 1.0 - ph))
+		if float(st.get("slow_t", 0.0)) > 0.0:
+			for i in 2:
+				var gx := (float(i) - 0.5) * 30.0
+				var len := 12.0 + 6.0 * sin(tt * 3.0 + float(i))
+				_stfx.draw_line(p + Vector2(gx, 14.0), p + Vector2(gx, 14.0 + len), Color(1.0, 0.85, 0.45, 0.95), 6.0)
+				_stfx.draw_circle(p + Vector2(gx, 14.0 + len), 5.0, Color(1.0, 0.85, 0.45))
+		if float(st.get("burn_t", 0.0)) > 0.0:
+			for i in 3:
+				var fl := 0.7 + 0.3 * sin(tt * 18.0 + float(i) * 2.0)
+				var fp := p + Vector2((float(i) - 1.0) * 16.0, -16.0)
+				_stfx.draw_colored_polygon(PackedVector2Array([fp + Vector2(-7, 0), fp + Vector2(7, 0), fp + Vector2(0, -22.0 * fl)]), Color(1.0, 0.45, 0.15, 0.9))
+				_stfx.draw_colored_polygon(PackedVector2Array([fp + Vector2(-3.5, 0), fp + Vector2(3.5, 0), fp + Vector2(0, -12.0 * fl)]), Color(1.0, 0.9, 0.4))
+		if float(st.get("stun", 0.0)) > 0.0:
+			for i in 3:
+				var a := tt * 5.0 + TAU * float(i) / 3.0
+				var sp := p + Vector2(cos(a) * 26.0, -40.0 + sin(a) * 8.0)
+				_stfx.draw_circle(sp, 5.5, Color(0.106, 0.149, 0.286))
+				_stfx.draw_circle(sp, 4.0, Color(1.0, 0.92, 0.4))
+

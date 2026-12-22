@@ -43,6 +43,12 @@ func _ready() -> void:
 		await _foes()
 	if what == "coo":
 		await _coo()
+	if what == "guns":
+		await _guns()
+	if what == "finish":
+		await _finish()
+	if what == "loot":
+		await _loot()
 	if what == "live":
 		await _live()
 	if what == "menubird":
@@ -578,3 +584,87 @@ func _live() -> void:
 	await _wait(30)
 	await _snap(sv2, "live_shop")
 	sv2.queue_free()
+
+
+func _loot() -> void:
+	GameState.level = 3
+	var sv := _vp()
+	var g: Node = load("res://scenes/flight.tscn").instantiate()
+	g.bot = true
+	sv.add_child(g)
+	await _wait(15)
+	g.start()
+	await _wait(120)
+	var kinds := ["weapon:nails", "weapon:saws", "weapon:rockets", "power", "drone", "bomb", "weapon:foam", "weapon:zapper"]
+	for i in kinds.size():
+		g.pickups.add(Vector2(110 + (i % 4) * 166, 380 + (i / 4) * 170), kinds[i])
+	for it in g.pickups.items:
+		it["vy"] = -9999.0
+	g.set_process(false)
+	g.pickups.set_process(false)
+	for f in 20:
+		g.pickups.tick(0.0, 0.0, Vector2(-999, -999), 0.0, 9999.0)
+		await get_tree().process_frame
+	await _snap(sv, "loot_a")
+	await _wait(40)
+	g.pickups.tick(0.6, 0.0, Vector2(-999, -999), 0.0, 9999.0)
+	await _snap(sv, "loot_b")
+	sv.queue_free()
+
+
+func _finish() -> void:
+	GameState.parts = {"wings": 9, "engine": 6, "body": 5, "gun": 13}
+	GameState.level = 2
+	var sim := preload("res://tests/flight_sim.gd").new()
+	var sv := _vp()
+	var g: Node = load("res://scenes/flight.tscn").instantiate()
+	g.bot = true
+	sv.add_child(g)
+	await _wait(15)
+	g.start()
+	var took := {}
+	for f in 60 * 200:
+		sim._bot(g)
+		await get_tree().process_frame
+		if not took.has("pit") and g._pit != null and g._pit.position.y > 260.0:
+			took["pit"] = true
+			await _snap(sv, "fin_pit")
+		if not took.has("gate") and g._gate != null and g._gate.position.y > 520.0:
+			took["gate"] = true
+			await _snap(sv, "fin_gate")
+		if not took.has("pass") and g._gate != null and g._gate.used:
+			took["pass"] = true
+			await _wait(10)
+			await _snap(sv, "fin_pass")
+		if g.results != null:
+			break
+	print("FINISH TOOK ", took.keys(), " state=", g.state, " dist=", g.dist, "/", g.plan_len, " res=", g._res)
+	sv.queue_free()
+
+
+func _guns() -> void:
+	GameState.parts = {"wings": 9, "engine": 6, "body": 5, "gun": 13}
+	var sim := preload("res://tests/flight_sim.gd").new()
+	for w in ["hose", "glue", "pump", "pepper", "balloon", "tennis", "yoyo", "darts", "extinguisher"]:
+		GameState.level = 21
+		var sv := _vp()
+		var g: Node = load("res://scenes/flight.tscn").instantiate()
+		g.bot = true
+		sv.add_child(g)
+		await _wait(15)
+		g.start()
+		g.weapon = w
+		g.power = 3
+		var best := 0
+		for f in 60 * 14:
+			sim._bot(g)
+			g.weapon = w
+			await get_tree().process_frame
+			if f > 60 * 5 and g._st.size() > best and f % 20 == 0:
+				best = g._st.size()
+				await _snap(sv, "gun_" + w)
+		if best == 0:
+			await _snap(sv, "gun_" + w)
+		print("GUN ", w, " status_max=", best, " state=", g.state)
+		sv.queue_free()
+

@@ -1,0 +1,6 @@
+L  8 WIN  scarecrow nails   p2 t  227s  boss 82.6s  lost 9 caught 8  bolts  28/105  medals 5  paid   164 | W3 E3 B3 G4  coins 171
+L  9 WIN        rockets p4 t  246s  boss  0.0s  lost 10 caught 9  bolts  34/115  medals 5  paid    89 | W4 E4 B3 G4  coins 110
+L 10 WIN        nails   p3 t  253s  boss  0.0s  lost 12 caught 10  bolts  79/126  medals 5  paid   155 | W4 E4 B4 G4  coins 190
+L 11 WIN        zapper  p3 t  255s  boss  0.0s  lost 9 caught 8  bolts  70/138  medals 5  paid   160 | W5 E4 B4 G5  coins 170
+L 12 WIN  hotair nails   p2 t  240s  boss 83.1s  lost 9 caught 7  bolts  41/123  medals 1  paid   244 | W5 E5 B4 G5  coins 324
+attempts 5  total play 20.3 min

@@ -11,8 +11,6 @@ var _sway := 0.0
 
 
 func setup(p_loot: String, p_hp: float) -> void:
-	Glow.add_layer(self, func(l: CanvasItem) -> void:
-		Glow.halo(l, Vector2(0, 8), 112.0 + 10.0 * sin(t * 4.0), Color(PickupLayer.color_of(loot).lerp(Color(1, 0.85, 0.4), 0.5), 0.6)))
 	loot = p_loot
 	hp = p_hp
 	kind = "supply"

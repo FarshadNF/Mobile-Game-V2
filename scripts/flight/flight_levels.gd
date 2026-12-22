@@ -101,13 +101,14 @@ static func make(lv: int) -> Dictionary:
 	# supply crates: a new weapon to try ~25% in, more loot ~60% in
 	var supplies := [0.22, 0.6] if lv > 1 else [0.3]
 	var weapons: Array = FlightCfg.WEAPON_ORDER.duplicate()
-	# weapons unlock over World 1: springs L1, rockets L3, saws L5, foam L8, zapper L11
-	var avail: Array = ["nails", "springs"]
-	for pair in [["rockets", 3], ["saws", 5], ["foam", 8], ["zapper", 11]]:
-		if lv >= int(pair[1]):
-			avail.append(pair[0])
+	# guns unlock by level (FlightCfg.GUN_UNLOCK); a new gun is offered first for a few levels
+	var avail: Array = []
+	for gw in FlightCfg.WEAPON_ORDER:
+		if lv >= int(FlightCfg.GUN_UNLOCK[gw]):
+			avail.append(gw)
 	var newest: String = avail[-1]
-	var first_loot := "weapon:" + (newest if rng.randf() < 0.5 or lv < 12 else str(avail[1 + rng.randi() % (avail.size() - 1)]))
+	var fresh := lv - int(FlightCfg.GUN_UNLOCK[newest]) < 5
+	var first_loot := "weapon:" + (newest if fresh or (lv < 12 and rng.randf() < 0.5) else str(avail[1 + rng.randi() % (avail.size() - 1)]))
 	var loot_list := [first_loot, ["power", "drone", "bomb", "weapon:" + str(avail[rng.randi() % avail.size()])][rng.randi() % 4]]
 	if unlocked("wrench", lv) and rng.randf() < 0.6:
 		wrench_at = length * rng.randf_range(0.55, 0.8)

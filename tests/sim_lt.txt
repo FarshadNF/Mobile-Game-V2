@@ -1,0 +1,7 @@
+L  1 WIN        nails   p3 t  198s  boss  0.0s  lost 5 caught 4  bolts  80/150  medals 1  paid   103 | W2 E1 B1 G2  coins 133
+L  2 WIN        springs p3 t  202s  boss  0.0s  lost 2 caught 2  bolts  57/140  medals 5  paid    91 | W2 E2 B2 G2  coins 134
+L  3 WIN        nails   p2 t  209s  boss  0.0s  lost 3 caught 3  bolts  78/124  medals 5  paid   128 | W3 E2 B2 G3  coins 152
+L  4 WIN  coo   rockets p5 t  165s  boss 34.3s  lost 1 caught 1  bolts  53/163  medals 5  paid   111 | W3 E3 B3 G3  coins 153
+L  5 WIN        saws    p1 t  223s  boss  0.0s  lost 18 caught 15  bolts  72/120  medals 5  paid   150 | W4 E3 B3 G4  coins 153
+L  6 WIN        nails   p2 t  227s  boss  0.0s  lost 4 caught 4  bolts  70/134  medals 5  paid   162 | W4 E4 B4 G4  coins 165
+L  7 WIN        saws    p3 t  233s  boss  0.0s  lost 7 caught 5  bolts 120/176  medals 5  paid   242 | W4 E4 B4 G5  coins 317

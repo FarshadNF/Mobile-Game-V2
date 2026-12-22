@@ -1,0 +1,2 @@
+L  8 WIN  scarecrow nails   p2 t  185s  boss 40.4s  lost 5 caught 4  bolts  37/103  medals 5  paid   173 | W3 E3 B3 G4  coins 180
+attempts 1  total play 3.1 min
