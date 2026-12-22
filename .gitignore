@@ -27,3 +27,6 @@ tests/sim.txt
 *.apk
 *.aab
 *.idsig
+
+# own keys (never on GitHub)
+data/keys.cfg

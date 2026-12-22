@@ -246,6 +246,8 @@ func set_target(p: Vector2) -> void:
 
 
 func start() -> void:
+	if not bot:
+		Analytics.level_start(level)
 	if state != State.READY:
 		return
 	if (dlg != null and dlg.busy()) or _cs_on:
@@ -1311,7 +1313,9 @@ func _start_boss() -> void:
 	var bk := str(meta["boss"])
 	Audio.play_music("boss_" + bk)
 	boss = SquadBoss.new()
-	boss.setup(bk, FlightLevels.boss_hp(level, str(meta["role"])), 1 + world_i * 2 + idx / 12, view.x, plane, 1)
+	# lieutenants whose attacks keep you dodging more get less health (sim: ~35 s fights)
+	var hp_k: float = {"scarecrow": 0.55, "hotair": 0.55}.get(bk, 1.0)
+	boss.setup(bk, FlightLevels.boss_hp(level, str(meta["role"])) * hp_k, 1 + world_i * 2 + idx / 12, view.x, plane, 1)
 	boss.mega = false
 	boss.scale = Vector2.ONE if str(meta["role"]) != "lt" or bk != "king" else Vector2(0.85, 0.85)
 	boss.allow_phase2 = bool(meta["phase2"])
@@ -1429,6 +1433,8 @@ func _checkpoint() -> void:
 
 func _win() -> void:
 	state = State.WIN
+	if not bot:
+		Analytics.level_win(level, score)
 	field.pies.clear()
 	var medals := 1
 	if bolts_spawned > 0 and float(bolts) >= 0.8 * float(bolts_spawned):
@@ -1438,6 +1444,7 @@ func _win() -> void:
 	var streak := GameState.streak_mult(GameState.win_streak + 1)
 	var base := bolts + FlightCfg.WIN_BONUS + FlightCfg.WIN_BONUS_GROWTH * level
 	var total := int(round(float(base) * streak))
+	total = int(round(float(total) * LiveOps.event_mult()))      # calendar event bonus
 	var role := str(meta.get("role", ""))
 	var bounty := FlightCfg.first_bounty(level, role) if level >= GameState.level else 0
 	total += bounty
@@ -1489,6 +1496,8 @@ static func _bits(m: int) -> int:
 
 func _lose() -> void:
 	state = State.LOSE
+	if not bot:
+		Analytics.level_fail(level, score)
 	field.pies.clear()
 	# the wreck: everything still attached flies off, the tub tumbles
 	for p in plane.PARTS:

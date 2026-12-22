@@ -64,6 +64,7 @@ var ads_adapter: Object = null
 var iap_adapter: Object = null
 
 var _busy := false
+var _placement := ""
 var _runs_since_interstitial := 0
 var _last_interstitial := -9999.0
 var _last_rewarded := -9999.0
@@ -133,6 +134,7 @@ func show_rewarded(placement: String = "revive") -> void:
 		_emit_rewarded.call_deferred(true)
 		return
 	_busy = true
+	_placement = placement
 	if ads_adapter != null:
 		ads_adapter.call("show_rewarded", placement)
 	else:
@@ -155,6 +157,7 @@ func _emit_rewarded(success: bool) -> void:
 	if success:
 		_last_rewarded = _now()
 		_session_rewarded += 1
+		Analytics.ad_watched(_placement)
 	rewarded_finished.emit(success)
 
 
@@ -240,6 +243,16 @@ func has_no_ads() -> bool:
 	return GameState.no_ads
 
 
+## Price label for a product: the store's localized price once the adapter
+## knows it, otherwise a plain "BUY".
+func price_of(product_id: String) -> String:
+	if iap_adapter != null and iap_adapter.has_method("price_of"):
+		var p := str(iap_adapter.call("price_of", product_id))
+		if p != "":
+			return p
+	return Loc.t("buy")
+
+
 func iap_available() -> bool:
 	return iap_adapter != null or mock
 
@@ -265,6 +278,10 @@ func _grant(product_id: String) -> void:
 	var p: Dictionary = PRODUCTS.get(product_id, {})
 	if p.is_empty():
 		return
+	Analytics.purchase(product_id)
+	if product_id == "starter_pack":
+		GameState.starter_bought = true
+		GameState.save_game()
 	if bool(p["no_ads"]) and not GameState.no_ads:
 		GameState.no_ads = true
 		GameState.save_game()

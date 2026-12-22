@@ -7,7 +7,7 @@ extends Node2D
 var ui: Control
 var sky: SquadSky
 var parade: HeroPlane
-var pad: MenuPad
+var pad: Node2D          # MenuYard (painted yard + brothers) or MenuPad (fallback)
 var _going := false
 var coins_lbl: Label
 var missions_badge: Label
@@ -28,16 +28,21 @@ func _ready() -> void:
 	sky.chunk_seed = GameState.level
 	var ins := UIKit.safe_insets()
 	# the pad sits in the free band between the meta card and the PLAY block
-	var free_top := 430.0 + ins.x
+	var free_top := 495.0 + ins.x
 	var free_bot := view.y - ins.y - 56.0 - 300.0
 	parade = HeroPlane.new()
-	parade.position = Vector2(view.x * 0.5, (free_top + free_bot) * 0.5 + 10.0)
-	parade.plane_scale = 1.9
-	pad = MenuPad.new()
+	parade.position = Vector2(view.x * 0.5, (free_top + free_bot) * 0.5 - 5.0)
+	parade.plane_scale = 2.15 if MenuYard.available() else 1.9
+	var use_yard := MenuYard.available()
+	pad = MenuYard.new() if use_yard else MenuPad.new()
 	add_child(pad)
 	add_child(parade)
 	parade.setup(GameState.parts)
-	pad.setup(parade, sky, str(ConfigBalance.THEMES[(w - 1) % ConfigBalance.THEMES.size()].get("kind", "meadow")))
+	if use_yard:
+		(pad as MenuYard).setup(parade)
+		sky.visible = false
+	else:
+		(pad as MenuPad).setup(parade, sky, str(ConfigBalance.THEMES[(w - 1) % ConfigBalance.THEMES.size()].get("kind", "meadow")))
 	var cam := Camera2D.new()
 	cam.position = view * 0.5
 	add_child(cam)
@@ -63,7 +68,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		at = e.position
 	if at.x >= 0.0 and modal == null:
-		pad.poke(at)
+		pad.call("poke", at)
 
 
 func _on_lang(_l: String) -> void:
@@ -86,6 +91,17 @@ func _build_ui() -> void:
 	UIKit.corner(cp[0], "tl", 230, 66, 18, 22)
 	coins_lbl = cp[1]
 	ui.add_child(cp[0])
+	# the bolt counter is also the way into the shop (a "+" on its end)
+	var shop_hit := Button.new()
+	shop_hit.flat = true
+	shop_hit.focus_mode = Control.FOCUS_NONE
+	UIKit.corner(shop_hit, "tl", 230, 66, 18, 22)
+	shop_hit.pressed.connect(_go_shop)
+	ui.add_child(shop_hit)
+	var plus := UIKit.label("+", 40, UIKit.GREEN)
+	UIKit.corner(plus, "tl", 34, 66, 226, 18)
+	plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(plus)
 
 	var gear := UIKit.icon_button("", "gear", UIKit.PANEL_HI, 84, 30)
 	UIKit.corner(gear, "tr", 84, 84, 18, 14)
@@ -208,6 +224,17 @@ func _build_ui() -> void:
 	else:
 		mh.add_child(UIIcon.make("chest", 54))
 
+	# side buttons: beside the yard, never over the plane --------------------
+	spin_btn = _side(Loc.t("spin"), "spin" if Art.has("icon_spin") else "star", UIKit.ORANGE, "l", 0)
+	spin_btn.pressed.connect(_open_spin)
+	chest_btn = _side(Loc.t("online_chest"), "chest", UIKit.SKY, "l", 1)
+	chest_btn.pressed.connect(_open_chest)
+	var shop_btn := _side(Loc.t("shop"), "shop" if Art.has("icon_shop") else "vip", UIKit.PURPLE, "r", 0)
+	shop_btn.pressed.connect(_go_shop)
+	if LiveOps.event_title() != "":
+		var ev_btn := _side(LiveOps.event_title(), "event" if Art.has("icon_event") else "gift", UIKit.PINK, "r", 1)
+		ev_btn.pressed.connect(_open_event)
+
 	toast_lbl = UIKit.title("", 40, UIKit.GOLD)
 	UIKit.span_top(toast_lbl, 560, 60)
 	toast_lbl.modulate.a = 0.0
@@ -247,6 +274,154 @@ func _tile(text: String, icon: String, col: Color) -> Button:
 
 
 var _gift_tw: Tween
+var spin_btn: Button
+var chest_btn: Button
+var _side_lbls := {}
+
+
+## Small wooden tile on the left or right edge of the yard, with a caption
+## under it (the online chest's caption is its countdown).
+func _side(text: String, icon: String, col: Color, side: String, slot: int) -> Button:
+	var b := _tile(text, icon, col)
+	b.custom_minimum_size = Vector2(96, 96)
+	var y := 520.0 + float(slot) * 150.0
+	UIKit.corner(b, "t" + side, 96, 96, 14, y)
+	ui.add_child(b)
+	var cap := UIKit.small(text, 18, Color.WHITE)
+	cap.add_theme_color_override("font_outline_color", Color(0.106, 0.149, 0.286))
+	cap.add_theme_constant_override("outline_size", 8)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.corner(cap, "t" + side, 124, 28, 0, y + 98.0)
+	ui.add_child(cap)
+	_side_lbls[b] = cap
+	return b
+
+
+func _go_shop() -> void:
+	Audio.play("ui_click")
+	get_tree().change_scene_to_file("res://scenes/shop.tscn")
+
+
+func _tick_side() -> void:
+	if chest_btn == null:
+		return
+	var cap: Label = _side_lbls[chest_btn]
+	if LiveOps.chest_ready():
+		cap.text = Loc.t("ready")
+		cap.add_theme_color_override("font_color", UIKit.GOLD)
+	else:
+		var s := LiveOps.chest_seconds_left()
+		cap.text = Loc.digits("%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60])
+		cap.add_theme_color_override("font_color", Color.WHITE)
+	var spin_cap: Label = _side_lbls[spin_btn]
+	spin_cap.text = Loc.t("spin_free_now") if LiveOps.free_spins_left() > 0 else Loc.t("spin")
+
+
+func _process(_d: float) -> void:
+	_tick_side()
+
+
+func _open_spin() -> void:
+	var vb := _open_modal(Loc.t("spin"), "star")
+	var wheel := SpinWheel.new()
+	wheel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(wheel)
+	var odds := GridContainer.new()
+	odds.columns = 4
+	odds.add_theme_constant_override("h_separation", 18)
+	odds.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(odds)
+	for i in LiveOps.spin_segments().size():
+		var sg: Dictionary = LiveOps.spin_segments()[i]
+		var t := ("★" if str(sg["kind"]) == "stars" else "") + Loc.num(int(sg["amount"])) + "  " + Loc.digits(str(int(round(LiveOps.spin_odds(i) * 100.0)))) + "٪"
+		odds.add_child(UIKit.small(t, 18, Color(1, 1, 1, 0.8)))
+	var free := LiveOps.free_spins_left() > 0
+	var btn: Button
+	if free:
+		btn = UIKit.gold_button(Loc.t("spin_free"), 92, 32)
+	else:
+		btn = UIKit.gold_button(Loc.f("spin_ad", [LiveOps.ad_spins_left()]), 92, 30)
+		btn.disabled = LiveOps.ad_spins_left() <= 0 or not Monetization.can_show_rewarded()
+		if not btn.disabled:
+			UIKit.ad_badge(btn)
+	btn.pressed.connect(func() -> void:
+		if wheel.spinning():
+			return
+		btn.disabled = true
+		if not free and not await Monetization.rewarded("spin"):
+			btn.disabled = false
+			return
+		var idx := LiveOps.roll_spin(not free)
+		wheel.spin_to(idx)
+		await wheel.landed
+		var msg := LiveOps.grant_segment(idx)
+		Audio.play("ui_reward", 1.0, -2.0)
+		Juice.haptic(40)
+		_refresh()
+		_toast(msg)
+		if is_instance_valid(wheel):
+			await get_tree().create_timer(1.0).timeout
+			_open_spin())
+	vb.add_child(btn)
+	var note := UIKit.small(Loc.t("spin_note"), 18)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(note)
+	var close := UIKit.button(Loc.t("close"), 84, 30)
+	close.pressed.connect(_close_modal)
+	vb.add_child(close)
+
+
+func _open_chest() -> void:
+	var vb := _open_modal(Loc.t("online_chest"), "chest")
+	var amt := LiveOps.chest_amount()
+	var l := UIKit.label(Loc.f("chest_sub", [amt]), 28)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(l)
+	if LiveOps.chest_ready():
+		var b := UIKit.icon_button(Loc.t("claim") + "  " + Loc.num(amt), "coin", UIKit.GREEN, 100, 36)
+		b.pressed.connect(func() -> void:
+			var n := LiveOps.claim_chest()
+			Audio.play("ui_reward", 1.0, -2.0)
+			_close_modal()
+			_refresh()
+			_toast(Loc.f("daily_got", [n])))
+		vb.add_child(b)
+	else:
+		var s := LiveOps.chest_seconds_left()
+		var w := UIKit.label(Loc.f("chest_wait", [Loc.digits("%d:%02d" % [s / 3600, (s / 60) % 60])]), 26, UIKit.GOLD)
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(w)
+		if LiveOps.can_skip_chest_with_ad():
+			var ab := UIKit.gold_button(Loc.t("chest_skip"), 92, 30)
+			ab.disabled = not Monetization.can_show_rewarded()
+			if not ab.disabled:
+				UIKit.ad_badge(ab)
+			ab.pressed.connect(func() -> void:
+				ab.disabled = true
+				if await Monetization.rewarded("chest_skip"):
+					var n := LiveOps.claim_chest(true)
+					Audio.play("ui_reward", 1.0, -2.0)
+					_close_modal()
+					_refresh()
+					_toast(Loc.f("daily_got", [n])))
+			vb.add_child(ab)
+	var close := UIKit.button(Loc.t("close"), 84, 30)
+	close.pressed.connect(_close_modal)
+	vb.add_child(close)
+
+
+func _open_event() -> void:
+	var vb := _open_modal(LiveOps.event_title(), "gift")
+	var l := UIKit.label(Loc.f("event_sub", [Loc.digits(str(LiveOps.event_mult()))]), 28)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(l)
+	var close := UIKit.button(Loc.t("close"), 84, 30)
+	close.pressed.connect(_close_modal)
+	vb.add_child(close)
 
 ## The gift tile shakes now and then while today's gift is waiting.
 func _set_gift_wiggle(on: bool) -> void:
@@ -288,7 +463,7 @@ func _play() -> void:
 	GameState.play_level = -1
 	var tw := create_tween()
 	tw.tween_property(ui, "modulate:a", 0.0, 0.3)
-	pad.take_off(_launch)
+	pad.call("take_off", _launch)
 
 
 func _launch() -> void:

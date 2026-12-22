@@ -45,6 +45,7 @@ var seen: Dictionary = {}        # enemy kinds already introduced
 # -------------------------------------------------------------- purchases ---
 ## Survives "reset progress": it was paid for.
 var no_ads: bool = false
+var starter_bought: bool = false
 
 # --------------------------------------------------------------- missions ---
 var missions: Array = []
@@ -301,7 +302,7 @@ func mission_text(m: Dictionary) -> String:
 
 
 func _today() -> String:
-	return Time.get_date_string_from_system()
+	return TimeSync.today()          # server clock when known (no clock cheating)
 
 
 func _refresh_daily() -> void:
@@ -390,7 +391,7 @@ func daily_reward_amount() -> int:
 func claim_daily() -> int:
 	if not daily_available():
 		return 0
-	var yesterday := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+	var yesterday := Time.get_date_string_from_unix_time(int(TimeSync.now()) - 86400)
 	if daily_claim_day != yesterday:
 		daily_streak = 0
 	var reward := daily_reward_amount()
@@ -412,7 +413,7 @@ func to_dict() -> Dictionary:
 		"total_pigeons": total_pigeons, "total_bosses": total_bosses, "total_cows": total_cows,
 		"total_gates": total_gates, "best_squad": best_squad, "best_mult": best_mult,
 		"missions": missions, "mission_day": mission_day, "daily_claim_day": daily_claim_day,
-		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads,
+		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads, "starter_bought": starter_bought,
 		"win_streak": win_streak, "best_streak": best_streak, "stars_total": stars_total,
 		"star_chest": star_chest, "seen": seen, "parts": parts, "medals": medals, "best_scores": best_scores,
 	}
@@ -442,6 +443,7 @@ func load_game() -> void:
 	var ver := int(d.get("version", 1))
 	coins = maxi(0, int(d.get("coins", 0)))
 	no_ads = bool(d.get("no_ads", false))
+	starter_bought = bool(d.get("starter_bought", false))
 	lang = str(d.get("lang", ""))
 	var saved_s: Variant = d.get("settings", {})
 	if typeof(saved_s) == TYPE_DICTIONARY:

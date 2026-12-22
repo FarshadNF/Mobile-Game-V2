@@ -28,10 +28,13 @@ config/icon="res://assets/icon/icon_512.png"
 Loc="*res://scripts/autoload/loc.gd"
 ConfigBalance="*res://scripts/autoload/config_balance.gd"
 Art="*res://scripts/autoload/art.gd"
+TimeSync="*res://scripts/autoload/time_sync.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 Audio="*res://scripts/autoload/audio.gd"
 Juice="*res://scripts/autoload/juice.gd"
 Monetization="*res://scripts/autoload/monetization.gd"
+LiveOps="*res://scripts/autoload/live_ops.gd"
+Analytics="*res://scripts/autoload/analytics.gd"
 
 [display]
 

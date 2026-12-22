@@ -248,5 +248,5 @@ static func _module(kind: String, lv: int, u: float, saw: float, prog: float, rn
 ## Boss HP: seconds of PERFECT damage output (a real fight lasts ~2x: dodging, moving).
 static func boss_hp(lv: int, role: String) -> float:
 	var dps := FlightCfg.gun_mult(int(floor(FlightCfg.expected_gun(lv)))) / FlightCfg.FIRE_INTERVAL
-	var secs := {"lt": 30.0, "world": 50.0}.get(role, 28.0) as float
+	var secs := {"lt": 26.0, "world": 50.0}.get(role, 28.0) as float
 	return dps * secs * (1.0 + 0.01 * float(lv - 1))

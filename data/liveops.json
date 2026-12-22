@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "spin": {
+    "free_per_day": 1,
+    "ad_per_day": 2,
+    "segments": [
+      {"kind": "bolts", "amount": 100,  "weight": 26},
+      {"kind": "bolts", "amount": 200,  "weight": 22},
+      {"kind": "stars", "amount": 1,    "weight": 10},
+      {"kind": "bolts", "amount": 300,  "weight": 16},
+      {"kind": "bolts", "amount": 500,  "weight": 12},
+      {"kind": "stars", "amount": 2,    "weight": 5},
+      {"kind": "bolts", "amount": 1000, "weight": 7},
+      {"kind": "bolts", "amount": 3000, "weight": 2}
+    ]
+  },
+  "online_chest": {"every_hours": 4, "base": 120, "per_level": 6, "ad_skip_per_day": 1},
+  "shop_free_bolts": {"ad_per_day": 3, "base": 150, "per_level": 8},
+  "events": [
+    {"id": "yalda",     "region": "fa",  "start": "12-19", "end": "12-23", "bolts_mult": 1.5, "en": "Longest Night", "fa": "شب یلدا"},
+    {"id": "winter",    "region": "all", "start": "12-20", "end": "01-05", "bolts_mult": 1.3, "en": "Winter Holidays", "fa": "تعطیلات زمستان"},
+    {"id": "nowruz",    "region": "fa",  "start": "03-15", "end": "04-03", "bolts_mult": 2.0, "en": "Nowruz", "fa": "نوروز"},
+    {"id": "spring",    "region": "en",  "start": "03-20", "end": "04-10", "bolts_mult": 1.5, "en": "Spring Festival", "fa": "جشن بهار"},
+    {"id": "summer",    "region": "all", "start": "07-01", "end": "08-31", "bolts_mult": 1.3, "en": "Summer Rally", "fa": "رالی تابستان"},
+    {"id": "school",    "region": "fa",  "start": "09-20", "end": "09-30", "bolts_mult": 1.3, "en": "Back to School", "fa": "بازگشایی مدرسه‌ها"},
+    {"id": "pumpkin",   "region": "en",  "start": "10-25", "end": "11-01", "bolts_mult": 1.5, "en": "Pumpkin Week", "fa": "هفته‌ی کدو"}
+  ]
+}

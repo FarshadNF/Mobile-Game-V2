@@ -58,6 +58,9 @@ func add_shot(p: Vector2, v: Vector2, kind: String, cost: int) -> void:
 		"water": r = 17.0
 		"hail": r = 11.0
 		"seed": r = 7.0
+		"crowball": r = 17.0
+		"hay": r = 20.0
+		"eggbomb": r = 14.0
 	shots.append({"p": p, "v": v, "kind": kind, "cost": cost, "r": r})
 
 
@@ -167,6 +170,15 @@ func _draw() -> void:
 			"hail":
 				draw_circle(sp, r + 2.0, INK)
 				draw_circle(sp, r, Color(0.85, 0.95, 1.0))
+			"crowball", "hay", "eggbomb":
+				# lieutenants' thrown junk: painted sprite (shot_<kind>), spinning
+				var spin: float = _t * 6.0 if str(sh["kind"]) != "eggbomb" else (sh["v"] as Vector2).angle() - PI * 0.5
+				if Art.has("shot_" + str(sh["kind"])):
+					Art.draw_xf(self, "shot_" + str(sh["kind"]), Transform2D(spin, sp), r * 2.6)
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				else:
+					draw_circle(sp, r + 2.0, INK)
+					draw_circle(sp, r, Color(0.9, 0.75, 0.35))
 			_:
 				# hot seed: dark rim + orange body + white-hot core, readable on any ground
 				draw_set_transform(sp, sh["v"].angle() + PI * 0.5, Vector2.ONE)

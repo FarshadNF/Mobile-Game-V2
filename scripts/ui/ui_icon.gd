@@ -17,6 +17,7 @@ const ART_ICONS := {
 	"trophy": "icon_trophy", "missions": "icon_missions", "chest": "icon_chest_closed",
 	"chest_open": "icon_chest_open", "vip": "icon_vip", "map": "icon_map",
 	"medal_finish": "icon_medal_finish", "medal_bolts": "icon_medal_bolts", "medal_intact": "icon_medal_intact",
+	"spin": "icon_spin", "shop": "icon_shop", "event": "icon_event",
 }
 
 

@@ -41,6 +41,7 @@ var fx_top: FxLayer         # above the plane (flames licking out of the stubs)
 var _emit_t := 0.0
 var _roll := 0.0            # smoothed bank, -1..1
 var prop_rate := 26.0       # propeller angular speed (rad/s); garage idles slower
+var empty_cockpit := false  # menu: parked with nobody aboard (hero_body_empty_tN)
 
 
 static func rig() -> Dictionary:
@@ -379,6 +380,8 @@ func _heads(xf: Transform2D) -> void:
 static func draw_part(ci: CanvasItem, part: String, tr: int, xf: Transform2D, mount: Vector2, time: float,
 		tint: Color = Color.WHITE, spin: float = 8.0) -> void:
 	var key := "hero_%s_t%d" % [part, tr]
+	if part == "body" and ci is HeroPlane and (ci as HeroPlane).empty_cockpit and Art.has("hero_body_empty_t%d" % tr):
+		key = "hero_body_empty_t%d" % tr
 	var mirror := false
 	if not Art.has(key) and part.begins_with("wing"):
 		key = "hero_wing_t%d" % tr

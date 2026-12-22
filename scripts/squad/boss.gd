@@ -57,6 +57,8 @@ const SWOOP_SECS := 1.7
 static func ready(k: String) -> bool:
 	match k:
 		"coo": return Art.has("lt_coo_body")
+		"scarecrow": return Art.has("lt_scare_body")
+		"hotair": return Art.has("lt_hot_balloon")
 		"king", "mama", "mother", "storm": return true
 	return false
 
@@ -78,6 +80,10 @@ func setup(p_kind: String, p_hp: float, p_level: int, p_view_w: float, p_target:
 	z_index = 12
 	if kind == "coo":
 		target_y = 310.0
+	elif kind == "scarecrow":
+		target_y = 450.0
+	elif kind == "hotair":
+		target_y = 400.0
 	if mega:
 		scale = Vector2(1.15, 1.15)
 
@@ -103,6 +109,10 @@ func hit_test(p: Vector2) -> bool:
 		return lp.length() < 150.0       # bounce off the shield
 	if kind == "mama" and Art.has("mom_machine"):
 		return absf(lp.x) < 140.0 and lp.y > -150.0 and lp.y < 230.0
+	match kind:
+		"scarecrow": return absf(lp.x) < 130.0 and lp.y > -160.0 and lp.y < 175.0
+		"hotair": return absf(lp.x) < 115.0 and lp.y > -270.0 and lp.y < 190.0
+		"coo": return absf(lp.x) < 130.0 and absf(lp.y) < 140.0
 	return absf(lp.x) < 140.0 and absf(lp.y) < 100.0
 
 
@@ -136,6 +146,12 @@ func hit(dmg: float) -> bool:
 
 func _enter_phase2() -> void:
 	phase = 2
+	if kind == "scarecrow":
+		_hat_t = 0.0          # the hat flies off
+		Audio.play("sfx_plate_break", 0.8, -2.0)
+	elif kind == "hotair":
+		Audio.play("sfx_balloon_pop", 0.6, 0.0)
+		Audio.play("boing", 0.6, -4.0)
 	interval *= 0.75
 	phase_changed.emit(2)
 	if kind == "mother":
@@ -174,22 +190,29 @@ func _process(delta: float) -> void:
 		return
 	position.y = lerpf(-220.0, target_y, ease(_enter, 0.4))
 	var sway := 0.30 if kind == "mama" or kind == "storm" else 0.22
-	position.x = view_w * 0.5 + sin(t * (0.9 if phase == 1 else 1.3)) * (view_w * sway)
+	var fq := 0.9 if phase == 1 else 1.3
+	if kind == "hotair" and phase == 2:
+		sway = 0.33          # leaking: zig-zags fast
+		fq = 2.3
+	position.x = view_w * 0.5 + sin(t * fq) * (view_w * sway)
+	if kind == "scarecrow":
+		rotation = lerp_angle(rotation, _droop + 0.06 * sin(t * 1.7), clampf(delta * 3.0, 0.0, 1.0))
 	if _enter < 1.0:
 		return
-	if (kind == "king" or kind == "coo") and _tele >= 0.0:
+	if kind in ["king", "coo", "scarecrow", "hotair"] and _tele >= 0.0:
 		_tele += delta / TELE_SECS
 		if _tele >= 1.0:
 			_tele = -1.0
-			if kind == "coo":
-				_coo_do(_tele_kind)
-			else:
-				_king_do(_tele_kind)
+			match kind:
+				"coo": _coo_do(_tele_kind)
+				"scarecrow": _scare_do(_tele_kind)
+				"hotair": _hot_do(_tele_kind)
+				_: _king_do(_tele_kind)
 		return
 	_atk_t -= delta
 	if _atk_t <= 0.0:
 		# enrage: an under-powered plane can't stall a boss forever
-		_atk_t = interval * (0.55 if t > 75.0 else 1.0)
+		_atk_t = interval * (0.55 if t > (55.0 if kind in ["coo", "scarecrow", "hotair"] else 75.0) else 1.0)
 		_attack()
 	if phase == 2 and kind == "king":
 		_summon_t -= delta
@@ -309,6 +332,13 @@ func _attack() -> void:
 		"coo":
 			_tele_kind = _coo_next()
 			_tele = 0.0
+		"scarecrow":
+			_tele_kind = "crows" if phase == 1 or _cycle % 2 == 0 else "hay"
+			_cycle += 1
+			_tele = 0.0
+		"hotair":
+			_tele_kind = "eggs"
+			_tele = 0.0
 		"mama":
 			_throw = 1.0
 			Audio.play("sfx_mom_throw", randf_range(0.95, 1.05), -6.0)
@@ -350,6 +380,8 @@ func _draw() -> void:
 		"mother": _draw_mother()
 		"storm": _draw_storm()
 		"coo": _draw_coo()
+		"scarecrow": _draw_scarecrow()
+		"hotair": _draw_hotair()
 	if mega and alive:
 		text("MEGA", Vector2(0, -130), 34, Color(1.0, 0.85, 0.3))
 
@@ -642,3 +674,141 @@ func _draw_coo() -> void:
 				var m := Vector2(120, 10)
 				draw_arc(m, 30.0 + 90.0 * k, 0.0, TAU, 40, Color(1.0, 0.85, 0.3, 0.8 * k), 6.0)
 				text("COO!", m + Vector2(0, -70), int(30.0 + 20.0 * k), Color(1, 0.4, 0.3, k))
+
+
+# ----------------------------------------------- Scarecrow Baron (W1 L8) ---
+# Four kites hold him up; every quarter of his health one string snaps, the
+# kite spins away and he droops toward that side. Throws balled-up crows;
+# angry (no hat): a ring of hay bales with one gap.
+const SCARE_K := 0.72
+const SCARE_HEAD := Vector2(155, 76)       # head centre on lt_scare_body (px)
+const SCARE_BAR := [Vector2(10, 123), Vector2(307, 123)]
+const SCARE_KITES := [Vector2(-150, -280), Vector2(-55, -335), Vector2(55, -335), Vector2(150, -280)]
+var _droop := 0.0
+var _hat_t := -1.0
+var _kites_lost: Array = []               # {i, t}
+
+
+func _kites_alive() -> int:
+	return clampi(int(ceil(hp / max_hp * 4.0)), 1, 4)
+
+
+func _scare_tick_kites() -> void:
+	var want := 4 - _kites_alive()
+	while _kites_lost.size() < want:
+		var order := [0, 3, 1, 2]
+		var i: int = order[_kites_lost.size()]
+		_kites_lost.append({"i": i, "t": 0.0})
+		_droop += -0.12 if i < 2 else 0.12
+		Audio.play("sfx_balloon_pop", 1.3, -4.0)
+
+
+func _scare_do(k: String) -> void:
+	var hand := global_position + Vector2(-110, -40) * scale.x
+	match k:
+		"crows":
+			var dir := ((target.position if target else hand + Vector2.DOWN) - hand).normalized()
+			for i in (2 if phase == 1 else 3):
+				shoot.emit(hand, dir.rotated((float(i) - 0.5) * 0.28) * 290.0, "crowball", 1)
+			Audio.play("sfx_crow_caw", 0.9, -4.0)
+		"hay":
+			var n := 10
+			var to_p := ((target.position if target else global_position + Vector2.DOWN) - global_position).angle()
+			var gap := to_p + randf_range(-0.6, 0.6)
+			for i in n:
+				var a := TAU * float(i) / float(n) + _cycle * 0.3
+				if absf(wrapf(a - gap, -PI, PI)) < 0.45:
+					continue
+				shoot.emit(global_position, Vector2.from_angle(a) * 210.0, "hay", 1)
+			Audio.play("thwack", 0.6, -2.0)
+			Juice.shake(0.2)
+
+
+func _draw_scarecrow() -> void:
+	_scare_tick_kites()
+	var body := Art.tex("lt_scare_body")
+	var tl := -body.get_size() * 0.5
+	var hf := hit_flash * 0.5
+	var tint := Color(1 + hf, 1 + hf, 1 + hf)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(SCARE_K, SCARE_K))
+	var kite := Art.tex("lt_scare_kite")
+	var lost := {}
+	for l in _kites_lost:
+		lost[int(l["i"])] = l
+		l["t"] = float(l["t"]) + get_process_delta_time()
+	for i in 4:
+		var kp: Vector2 = SCARE_KITES[i] + Vector2(sin(t * 2.0 + float(i)) * 8.0, cos(t * 1.6 + float(i)) * 6.0)
+		var bar: Vector2 = tl + SCARE_BAR[0 if i < 2 else 1]
+		if lost.has(i):
+			var lt: float = float(lost[i]["t"])
+			if lt > 1.6:
+				continue
+			kp += Vector2((-1.0 if i < 2 else 1.0) * 260.0 * lt, -420.0 * lt)
+			draw_set_transform(kp * SCARE_K, lt * 8.0, Vector2(SCARE_K * 0.55, SCARE_K * 0.55))
+			draw_texture(kite, -kite.get_size() * 0.5, Color(1, 1, 1, 1.0 - lt / 1.6))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(SCARE_K, SCARE_K))
+			continue
+		draw_line(bar, kp + Vector2(0, 70), INK, 3.0)
+		draw_set_transform(kp * SCARE_K, sin(t * 2.0 + float(i)) * 0.12, Vector2(SCARE_K * 0.55, SCARE_K * 0.55))
+		draw_texture(kite, -kite.get_size() * 0.5, tint)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(SCARE_K, SCARE_K))
+	draw_texture(body, tl, tint)
+	var head := tl + SCARE_HEAD
+	if phase == 2:
+		var fc := Art.tex("lt_scare_face")
+		draw_texture(fc, head - fc.get_size() * 0.5 + Vector2(0, 4), tint)
+	var hat := Art.tex("lt_scare_hat")
+	if _hat_t < 0.0:
+		draw_texture(hat, head + Vector2(0, -88) - hat.get_size() * 0.5, tint)
+	elif _hat_t < 1.5:
+		_hat_t += get_process_delta_time()
+		draw_set_transform((head + Vector2(140.0 * _hat_t, -88.0 - 380.0 * _hat_t)) * SCARE_K, _hat_t * 7.0, Vector2(SCARE_K, SCARE_K))
+		draw_texture(hat, -hat.get_size() * 0.5, Color(1, 1, 1, 1.0 - _hat_t / 1.5))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _tele >= 0.0:
+		var k := _tele
+		if _tele_kind == "crows":
+			draw_circle(Vector2(-110, -40), 10.0 + 22.0 * k, Color(1.0, 0.35, 0.2, 0.2 + 0.4 * k))
+		else:
+			draw_arc(Vector2.ZERO, 40.0 + 120.0 * k, 0.0, TAU, 40, Color(1.0, 0.85, 0.3, 0.8 * k), 6.0)
+
+
+# ---------------------------------------------- Captain Hot-Air (W1 L12) ---
+# Drops fans of egg bombs (a shadow ring shows where first). At half health the
+# patched balloon tears, squeaks and zig-zags fast; the eggs come thicker.
+const HOT_K := 0.86
+
+
+func _hot_do(_k: String) -> void:
+	var bk := global_position + Vector2(0, 150) * scale.x
+	var n := 5 if phase == 1 else 7
+	var spread := 1.1 if phase == 1 else 1.45
+	for i in n:
+		var a := PI * 0.5 + (float(i) / float(n - 1) - 0.5) * spread
+		shoot.emit(bk, Vector2.from_angle(a) * (240.0 if phase == 1 else 280.0), "eggbomb", 1)
+	Audio.play("sfx_mom_throw", 1.3, -6.0)
+
+
+func _draw_hotair() -> void:
+	var hf := hit_flash * 0.5
+	var tint := Color(1 + hf, 1 + hf, 1 + hf)
+	var bal := Art.tex("lt_hot_leak" if phase == 2 else "lt_hot_balloon")
+	var bas := Art.tex("lt_hot_basket")
+	var swing := sin(t * (1.6 if phase == 1 else 4.0)) * (0.05 if phase == 1 else 0.12)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(HOT_K, HOT_K))
+	var btop := Vector2(0, -150)
+	draw_texture(bal, btop - bal.get_size() * 0.5 + Vector2(19 if phase == 2 else 0, 0), tint)
+	draw_set_transform(Vector2(0, -10) * HOT_K, swing, Vector2(HOT_K, HOT_K))
+	draw_texture(bas, Vector2(-bas.get_size().x * 0.5, 0), tint)
+	if phase == 2:
+		var hd := Art.tex("lt_hot_head")
+		draw_texture(hd, Vector2(-bas.get_size().x * 0.5, 0) + Vector2(125, 50) - hd.get_size() * 0.5, tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _tele >= 0.0 and target != null:
+		# where the eggs will go: a row of shadow rings on the way down
+		var n := 5 if phase == 1 else 7
+		var spread := 1.1 if phase == 1 else 1.45
+		for i in n:
+			var a := PI * 0.5 + (float(i) / float(n - 1) - 0.5) * spread
+			var p := Vector2(0, 150) + Vector2.from_angle(a) * (120.0 + 140.0 * _tele)
+			draw_arc(p, 16.0, 0.0, TAU, 18, Color(0.1, 0.1, 0.15, 0.25 + 0.4 * _tele), 4.0)

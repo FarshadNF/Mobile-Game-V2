@@ -29,6 +29,7 @@ From `prompts/gpt/23-brand-icon-splash-loading.md`:
 10. `loading_bg.png`
 11. `loading_gear.png`
 
+
 ## BATCH B (session: 2D game artist): game UI, planes and weapons: 18 images
 From `prompts/gpt/15-ui-art-pack.md` (its `splash.png` is cancelled: skip it):
 1. `upgrade_tags.png`

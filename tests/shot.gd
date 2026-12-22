@@ -43,6 +43,14 @@ func _ready() -> void:
 		await _foes()
 	if what == "coo":
 		await _coo()
+	if what == "live":
+		await _live()
+	if what == "menubird":
+		await _menubird()
+	if what == "lt8":
+		await _coo(8, "scare")
+	if what == "lt12":
+		await _coo(12, "hot")
 	if what == "worlds":
 		await _worlds()
 	if what == "garage":
@@ -507,10 +515,10 @@ func _foes() -> void:
 
 
 ## Lieutenant Sergeant Coo (World 1, level 4): phase 1, then phase 2.
-func _coo() -> void:
+func _coo(lv: int = 4, tag: String = "coo") -> void:
 	GameState.parts = {"wings": 3, "engine": 3, "body": 3, "gun": 3}
 	GameState.seen["intro"] = true
-	GameState.level = 4
+	GameState.level = lv
 	var sv := _vp()
 	var g: Node = load("res://scenes/flight.tscn").instantiate()
 	g.bot = true
@@ -524,9 +532,49 @@ func _coo() -> void:
 		g.plane.invuln = 2.0
 		await get_tree().process_frame
 		if f in [150, 230]:
-			await _snap(sv, "coo_p1_%d" % f)
+			await _snap(sv, "%s_p1_%d" % [tag, f])
 		if f == 260 and g.boss != null and is_instance_valid(g.boss):
 			g.boss.hit(g.boss.hp - g.boss.max_hp * 0.45)
 		if f in [330, 420, 500]:
-			await _snap(sv, "coo_p2_%d" % f)
+			await _snap(sv, "%s_p2_%d" % [tag, f])
 	sv.queue_free()
+
+
+## Main menu with a pigeon perched on the wing and the engine running.
+func _menubird() -> void:
+	GameState.seen["intro"] = true
+	var sv := _vp()
+	var m: Node = load("res://scenes/menu.tscn").instantiate()
+	sv.add_child(m)
+	await _wait(20)
+	m.pad._land_bird()
+	await _wait(150)
+	await _snap(sv, "menu_bird")
+	m.pad.poke(m.parade.position)
+	await _wait(12)
+	await _snap(sv, "menu_engine")
+	sv.queue_free()
+
+
+## Menu side buttons, the spin wheel mid-spin, the online chest and the shop.
+func _live() -> void:
+	GameState.seen["intro"] = true
+	var sv := _vp()
+	var m: Node = load("res://scenes/menu.tscn").instantiate()
+	sv.add_child(m)
+	await _wait(30)
+	await _snap(sv, "live_menu")
+	m._open_spin()
+	await _wait(20)
+	await _snap(sv, "live_spin")
+	m._close_modal()
+	m._open_chest()
+	await _wait(20)
+	await _snap(sv, "live_chest")
+	sv.queue_free()
+	await _wait(5)
+	var sv2 := _vp()
+	sv2.add_child(load("res://scenes/shop.tscn").instantiate())
+	await _wait(30)
+	await _snap(sv2, "live_shop")
+	sv2.queue_free()
