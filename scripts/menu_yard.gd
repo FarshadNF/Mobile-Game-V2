@@ -73,6 +73,19 @@ static func available() -> bool:
 	return (Art.has("bg_home_airstrip") or Art.has("bg_yard_meadow")) and (not SHOW_CREW or (Art.has("nut_body") and Art.has("bolt_body")))
 
 
+## Where the painted parking spot really lands on screen for a plane wanted
+## at `want` (the painting covers the screen, so it can only shift so far).
+static func spot_y(view: Vector2, want: float) -> float:
+	var air := Art.has("bg_home_airstrip")
+	var tx := Art.tex("bg_home_airstrip" if air else "bg_yard_meadow")
+	if tx == null:
+		return want
+	var spot := SPOT_AIRSTRIP if air else SPOT
+	var sc := maxf(view.y / tx.get_size().y, view.x / tx.get_size().x)
+	var top := clampf(want - spot.y * sc + 10.0, view.y - tx.get_size().y * sc, 0.0)
+	return top + spot.y * sc - 10.0
+
+
 func setup(p_plane: HeroPlane) -> void:
 	plane = p_plane
 	_base_sc = plane.plane_scale
@@ -176,7 +189,7 @@ func _say(key: String, at: Vector2) -> void:
 		_bubble.queue_free()
 	var b := Node2D.new()
 	b.position = at + Vector2(30, -190)
-	b.z_index = 6
+	b.z_index = 23
 	add_child(b)
 	_bubble = b
 	var bg := Sprite2D.new()
@@ -211,7 +224,7 @@ func _land_bird() -> void:
 	_bird = b
 	b.texture = Art.tex("enemy_pigeon")
 	b.scale = Vector2.ONE * (64.0 / b.texture.get_size().y)
-	b.z_index = 4
+	b.z_index = 22               # above the plane (HeroPlane is z 20; the yard is -1)
 	var side := -1.0 if randf() < 0.5 else 1.0
 	var perch := Vector2(side * 112.0, -6.0)
 	b.rotation = PI                # the art faces down; perched it faces up, like the plane

@@ -159,6 +159,26 @@ const WET_SHOCK := 1.6
 const GUN_LV_MAX := 10
 
 
+## Cost of taking gun `w` from its level to the next: bolts always, gears
+## (the earned-only currency) from level 5 on. Returns [bolts, gears].
+static func gun_cost(w: String) -> Array:
+	var lv := gun_level(w)
+	var base := 120.0 + 25.0 * float(WEAPON_ORDER.find(w))
+	var bolts := int(round(base * pow(1.55, float(lv - 1)) / 10.0)) * 10
+	var gears: int = [0, 0, 0, 4, 8, 14, 22, 34, 50, 0][clampi(lv - 1, 0, 9)]
+	return [bolts, gears]
+
+
+## Gears for beating a lieutenant / world boss the first time.
+static func first_gears(lv: int, role: String) -> int:
+	var w := world_of(lv)
+	if role == "world":
+		return 15 + 5 * w
+	if role == "lt":
+		return 4 + 2 * w
+	return 0
+
+
 static func gun_level(w: String) -> int:
 	return clampi(int(GameState.gun_levels.get(w, 1)), 1, GUN_LV_MAX)
 

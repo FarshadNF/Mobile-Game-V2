@@ -43,6 +43,19 @@ func _ready() -> void:
 		await _foes()
 	if what == "coo":
 		await _coo()
+	if what == "arsenal":
+		GameState.best_level = 30
+		GameState.level = 30
+		GameState.coins = 5000
+		GameState.gears = 20
+		GameState.gun_levels = {"nails": 4, "hose": 2}
+		GameState.main_gun = "hose"
+		await _scene("arsenal", "arsenal")
+		await _scene("workshop", "workshop_ars")
+	if what == "attacks":
+		await _attacks()
+	if what == "map2":
+		await _map2()
 	if what == "guns":
 		await _guns()
 	if what == "finish":
@@ -629,12 +642,12 @@ func _finish() -> void:
 		if not took.has("pit") and g._pit != null and g._pit.position.y > 260.0:
 			took["pit"] = true
 			await _snap(sv, "fin_pit")
-		if not took.has("gate") and g._gate != null and g._gate.position.y > 520.0:
+		if not took.has("gate") and g._gate != null and g._fin_leave:
 			took["gate"] = true
 			await _snap(sv, "fin_gate")
-		if not took.has("pass") and g._gate != null and g._gate.used:
+		if not took.has("pass") and g._gate != null and g._gate.crossed:
 			took["pass"] = true
-			await _wait(10)
+			await _wait(8)
 			await _snap(sv, "fin_pass")
 		if g.results != null:
 			break
@@ -667,4 +680,49 @@ func _guns() -> void:
 			await _snap(sv, "gun_" + w)
 		print("GUN ", w, " status_max=", best, " state=", g.state)
 		sv.queue_free()
+
+
+func _map2() -> void:
+	for lv in range(1, 40):
+		GameState.medals[str(lv)] = [7, 3, 1, 5][lv % 4]
+	for pair in [[7, 6, "map_l7"], [30, -1, "map_l30"], [24, 23, "map_l24"]]:
+		GameState.level = int(pair[0])
+		GameState.best_level = int(pair[0])
+		var c := ConfigFile.new()
+		c.set_value("map", "shown", int(pair[1]))
+		c.save("user://map.cfg")
+		var sv := _vp()
+		var node: Node = load("res://scenes/rally_map.tscn").instantiate()
+		sv.add_child(node)
+		await _wait(30)
+		await _snap(sv, str(pair[2]) + "_a")
+		await _wait(130)
+		await _snap(sv, str(pair[2]) + "_b")
+		sv.queue_free()
+
+
+func _attacks() -> void:
+	GameState.parts = {"wings": 9, "engine": 6, "body": 5, "gun": 13}
+	GameState.level = 3
+	var sv := _vp()
+	var g: Node = load("res://scenes/flight.tscn").instantiate()
+	g.bot = true
+	sv.add_child(g)
+	await _wait(15)
+	g.start()
+	await _wait(60)
+	var f: Node = g.field
+	var x := 70.0
+	for k in ["seed", "cherry", "feather", "ribbon", "nut", "spike", "sock", "boomerang"]:
+		f.add_shot(Vector2(x, 330), Vector2(0, 1), k, 1)
+		x += 82.0
+	f.add_shot(Vector2(200, 150), Vector2(150, 380), "egg", 1)
+	f.add_shot(Vector2(520, 150), Vector2(-60, 420), "waterbomb", 1)
+	f.add_sight(Vector2(360, 200), Vector2(0.3, 1), 0.8)
+	for sh in f.shots:
+		if str(sh.get("mode", "")) == "lob":
+			sh["age"] = float(sh["T"]) * 0.45
+	await _wait(3)
+	await _snap(sv, "attacks")
+	sv.queue_free()
 

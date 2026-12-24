@@ -24,9 +24,11 @@ func _ready() -> void:
 func _draw_glow(l: CanvasItem) -> void:
 	var pulse := 0.85 + 0.15 * sin(_t * 14.0)
 	for sh in shots:
+		if str(sh.get("mode", "")) == "lob":
+			continue                      # lobs show their target ring instead
 		var r: float = float(sh["r"])
 		var c := Color(0.4, 0.7, 1.0, 0.7) if str(sh["kind"]) == "water" else (Color(0.7, 0.85, 1.0, 0.6) if str(sh["kind"]) == "hail" else Color(1.0, 0.32, 0.18, 0.85))
-		Glow.halo(l, sh["p"], r * 3.4 * pulse, c)
+		Glow.halo(l, sh["p"], r * 2.5 * pulse, c)
 	for pie in pies:
 		if pie.has("k") and str(pie["k"]) == "spare":
 			continue
@@ -61,7 +63,17 @@ func add_shot(p: Vector2, v: Vector2, kind: String, cost: int) -> void:
 		"crowball": r = 17.0
 		"hay": r = 20.0
 		"eggbomb": r = 14.0
-	shots.append({"p": p, "v": v, "kind": kind, "cost": cost, "r": r})
+	var sh := {"p": p, "v": v, "kind": kind, "cost": cost, "r": r}
+	EnemyShots.setup(sh)
+	shots.append(sh)
+
+
+## A red sight line: a sniper shot is coming along it (drawn, harmless).
+var sights: Array = []    # {a, dir, life, max}
+
+
+func add_sight(a: Vector2, dir: Vector2, secs: float) -> void:
+	sights.append({"a": a, "dir": dir.normalized(), "life": secs, "max": secs})
 
 
 var zaps: Array = []    # {a, b, life}
@@ -84,6 +96,12 @@ func scroll(dy: float) -> void:
 
 func tick(delta: float) -> void:
 	_t += delta
+	var sk: Array = []
+	for sg in sights:
+		sg["life"] = float(sg["life"]) - delta
+		if float(sg["life"]) > 0.0:
+			sk.append(sg)
+	sights = sk
 	for pp in pops:
 		pp["life"] = float(pp["life"]) - delta * 1.1
 		pp["p"] = (pp["p"] as Vector2) + Vector2(0, float(pp["vy"]) * delta)
@@ -158,9 +176,19 @@ func _draw() -> void:
 				draw_rect(Rect2(lx - lw * 0.5, 0, lw, 3000), Color(1, 1, 0.7, 0.25 * a))
 				draw_polyline(pts, Color(1.0, 0.95, 0.4, a), 12.0)
 				draw_polyline(pts, Color(1, 1, 1, a), 5.0)
+	for sg in sights:
+		var k := clampf(float(sg["life"]) / float(sg["max"]), 0.0, 1.0)
+		var a: Vector2 = sg["a"]
+		var dv: Vector2 = sg["dir"]
+		var on := fmod(_t * 10.0, 1.0) < 0.6 or k < 0.35
+		for i in 22:
+			var p0 := a + dv * (float(i) * 44.0)
+			draw_line(p0, p0 + dv * 26.0, Color(1.0, 0.2, 0.15, (0.85 if on else 0.45) * (1.0 - k * 0.4)), 5.0)
 	for sh in shots:
 		var sp: Vector2 = sh["p"]
 		var r: float = sh["r"]
+		if _draw_eshot(sh, sp, r):
+			continue
 		match str(sh["kind"]):
 			"water":
 				draw_circle(sp, r + 2.5, INK)
@@ -279,3 +307,99 @@ func _draw() -> void:
 		var at: Vector2 = (pp["p"] as Vector2) + Vector2(-w * 0.5, 0)
 		draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(size * 0.3), Color(INK, a2))
 		draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(pp["col"], a2))
+
+
+## The enemies' arsenal (EnemyShots.KINDS): painted "eshot_<kind>" when it
+## exists, else a drawn shape. All warm colours with a dark rim, so they never
+## look like the player's shots. Returns false for kinds drawn elsewhere.
+func _draw_eshot(sh: Dictionary, sp: Vector2, r: float) -> bool:
+	var k := str(sh["kind"])
+	if not EnemyShots.KINDS.has(k) or k == "seed":
+		return false
+	var v: Vector2 = sh["v"]
+	var ang := v.angle() + PI * 0.5
+	if str(sh.get("mode", "")) == "lob":
+		# target ring on the ground, a shadow under the arc, the shot up in the air
+		var p1: Vector2 = sh["p1"]
+		var u := clampf(float(sh["age"]) / float(sh["T"]), 0.0, 1.0)
+		var rr := float(sh["blast"])
+		var pulse := 0.5 + 0.5 * sin(_t * 12.0)
+		if Art.has("ewarn_target"):
+			Art.draw_centered(self, "ewarn_target", p1, rr * 2.1, 0.0, Color(1, 1, 1, 0.55 + 0.4 * u))
+		else:
+			draw_arc(p1, rr, 0.0, TAU, 40, Color(1.0, 0.25, 0.2, 0.5 + 0.4 * u), 5.0, true)
+			draw_arc(p1, rr * (0.35 + 0.5 * pulse * u), 0.0, TAU, 28, Color(1, 1, 1, 0.6), 3.0, true)
+			draw_line(p1 - Vector2(14, 0), p1 + Vector2(14, 0), Color(1.0, 0.25, 0.2, 0.8), 3.0)
+			draw_line(p1 - Vector2(0, 14), p1 + Vector2(0, 14), Color(1.0, 0.25, 0.2, 0.8), 3.0)
+		var hgt := float(sh.get("h", 0.0))
+		draw_set_transform(sp, 0.0, Vector2(1.0, 0.5))
+		draw_circle(Vector2.ZERO, r * (1.0 - 0.3 * hgt), Color(0, 0, 0, 0.25))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		sp = sp + Vector2(0, -90.0 * hgt)
+		r *= 1.0 + 0.7 * hgt
+		ang = _t * 5.0
+	if Art.has("eshot_" + k):
+		Art.draw_xf(self, "eshot_" + k, Transform2D(ang if k != "spike" else _t * 4.0, sp), r * 2.6)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return true
+	match k:
+		"cherry", "spike":
+			draw_circle(sp, r + 2.5, INK)
+			draw_circle(sp, r, Color(0.86, 0.12, 0.18) if k == "cherry" else Color(1.0, 0.55, 0.15))
+			if k == "spike":
+				for i in 6:
+					var a := _t * 4.0 + TAU * float(i) / 6.0
+					draw_line(sp + Vector2.from_angle(a) * r, sp + Vector2.from_angle(a) * (r + 6.0), INK, 4.0)
+			draw_circle(sp + Vector2(-r * 0.35, -r * 0.35), r * 0.3, Color(1, 1, 1, 0.8))
+		"feather":
+			draw_set_transform(sp, ang, Vector2.ONE)
+			var pts := PackedVector2Array([Vector2(0, -r * 2.0), Vector2(r * 0.8, -r * 0.2), Vector2(0, r * 1.6), Vector2(-r * 0.8, -r * 0.2)])
+			draw_colored_polygon(pts, Color(0.85, 0.2, 0.2))
+			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), INK, 2.5, true)
+			draw_line(Vector2(0, -r * 1.8), Vector2(0, r * 1.5), Color(1, 0.85, 0.75), 2.0)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"ribbon":
+			draw_set_transform(sp, _t * 3.0, Vector2.ONE)
+			for sx: float in [-1.0, 1.0]:
+				var tri := PackedVector2Array([Vector2.ZERO, Vector2(sx * r * 1.4, -r * 0.9), Vector2(sx * r * 1.4, r * 0.9)])
+				draw_colored_polygon(tri, Color(1.0, 0.45, 0.65))
+				draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), INK, 2.5, true)
+			draw_circle(Vector2.ZERO, r * 0.4, INK)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"nut":
+			var hexp := PackedVector2Array()
+			for i in 6:
+				hexp.append(sp + Vector2.from_angle(TAU * float(i) / 6.0 + _t * 6.0) * (r + 2.0))
+			draw_colored_polygon(hexp, INK)
+			for i in 6:
+				hexp[i] = sp + (hexp[i] - sp) * 0.78
+			draw_colored_polygon(hexp, Color(1.0, 0.55, 0.15))
+			draw_circle(sp, r * 0.35, Color(1.0, 0.92, 0.5))
+		"sock":
+			draw_set_transform(sp, ang + sin(_t * 10.0) * 0.3, Vector2.ONE)
+			draw_rect(Rect2(-r * 0.6, -r * 1.3, r * 1.2, r * 2.1), INK)
+			for i in 4:
+				draw_rect(Rect2(-r * 0.45, -r * 1.15 + float(i) * r * 0.5, r * 0.9, r * 0.25), Color(0.95, 0.35, 0.3) if i % 2 == 0 else Color(1, 0.95, 0.85))
+			draw_circle(Vector2(r * 0.3, r * 0.9), r * 0.55, INK)
+			draw_circle(Vector2(r * 0.3, r * 0.9), r * 0.4, Color(1, 0.95, 0.85))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"boomerang":
+			draw_set_transform(sp, _t * 14.0, Vector2.ONE)
+			draw_line(Vector2(-r * 1.3, r * 0.6), Vector2(0, -r * 0.4), INK, 10.0)
+			draw_line(Vector2(0, -r * 0.4), Vector2(r * 1.3, r * 0.6), INK, 10.0)
+			draw_line(Vector2(-r * 1.2, r * 0.55), Vector2(0, -r * 0.35), Color(0.85, 0.3, 0.2), 6.0)
+			draw_line(Vector2(0, -r * 0.35), Vector2(r * 1.2, r * 0.55), Color(0.85, 0.3, 0.2), 6.0)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"egg":
+			draw_set_transform(sp, ang, Vector2(0.85, 1.0))
+			draw_circle(Vector2.ZERO, r + 2.5, INK)
+			draw_circle(Vector2.ZERO, r, Color(1, 0.97, 0.9))
+			draw_line(Vector2(-r * 0.4, -r * 0.1), Vector2(r * 0.1, r * 0.25), Color(0.85, 0.2, 0.2), 2.5)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"waterbomb":
+			draw_circle(sp, r + 2.5, INK)
+			draw_circle(sp, r, Color(0.92, 0.25, 0.25))
+			draw_circle(sp + Vector2(-r * 0.35, -r * 0.35), r * 0.3, Color(1, 1, 1, 0.75))
+			draw_line(sp + Vector2(0, r), sp + Vector2(0, r + 7.0), INK, 3.0)
+	return true
+

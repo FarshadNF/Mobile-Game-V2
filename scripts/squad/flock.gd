@@ -33,17 +33,47 @@ func _ready() -> void:
 	base_x = position.x
 
 
+## Birds fly in symmetric V formations (head down, toward the player): a
+## leader in front when the count is odd, then pairs further back on both
+## arms; more than 5 pairs start a second V behind the first.
 func _layout() -> void:
 	_slots.clear()
+	_arm.clear()
 	var n := mini(count, 30)
-	for i in n:
-		var r := 24.0 * sqrt(float(i))
-		var a := float(i) * 2.39996
-		_slots.append(Vector2(cos(a) * r, sin(a) * r * 0.8))
+	var vee := 0
+	while n > 0:
+		var y0 := -float(vee) * 130.0
+		if n % 2 == 1:
+			_slots.append(Vector2(0, y0))
+			_arm.append(0)
+			n -= 1
+		var a := 1
+		while n >= 2 and a <= 5:
+			var x := float(a) * 46.0 - (23.0 if _slots.size() % 2 == 0 and a == 1 and n % 2 == 0 and vee > 0 else 0.0)
+			_slots.append(Vector2(-x, y0 - float(a) * 30.0))
+			_slots.append(Vector2(x, y0 - float(a) * 30.0))
+			_arm.append(a)
+			_arm.append(a)
+			n -= 2
+			a += 1
+		vee += 1
+	# centre the formation on the node
+	var mid := 0.0
+	for sl in _slots:
+		mid += (sl as Vector2).y
+	mid /= maxf(1.0, float(_slots.size()))
+	_rad = 0.0
+	for i in _slots.size():
+		_slots[i] = (_slots[i] as Vector2) - Vector2(0, mid)
+		_rad = maxf(_rad, (_slots[i] as Vector2).length())
+
+
+var _arm: Array = []           # how far back on its V each bird is (for the wave of wing beats)
+var _rad := 40.0
 
 
 func radius() -> float:
-	return 36.0 + 24.0 * sqrt(float(mini(count, 30)))
+	return _rad + 36.0
 
 
 func extent() -> Vector2:
@@ -79,6 +109,9 @@ func remove(n: int) -> void:
 		_layout()
 
 
+var _volleys := 0
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	_pop = maxf(0.0, _pop - delta * 6.0)
@@ -87,21 +120,37 @@ func _process(delta: float) -> void:
 		_gun_t -= delta
 		if _gun_t <= 0.0:
 			_gun_t = gun_interval * randf_range(0.8, 1.2)
-			var from := global_position + (_slots[randi() % maxi(_slots.size(), 1)] as Vector2 if not _slots.is_empty() else Vector2.ZERO)
-			var dir := (target.global_position + Vector2(randf_range(-40, 40), 0) - from).normalized()
-			shoot.emit(from, dir * 520.0, "seed", 1)
+			_volleys += 1
+			if _slots.size() >= 6 and _volleys % 3 == 0:
+				# CURTAIN: the whole flock drops seeds at once, slowly, with one
+				# clear gap (always on the side away from the flock's edge)
+				var gap_x: float = (_slots[randi() % _slots.size()] as Vector2).x
+				for sl in _slots:
+					var sp := sl as Vector2
+					if absf(sp.x - gap_x) < 44.0:
+						continue
+					shoot.emit(global_position + sp, Vector2(0, 300), "seed", 1)
+				_gun_t += gun_interval * 0.8
+			else:
+				var from := global_position + (_slots[randi() % maxi(_slots.size(), 1)] as Vector2 if not _slots.is_empty() else Vector2.ZERO)
+				var dir := (target.global_position + Vector2(randf_range(-40, 40), 0) - from).normalized()
+				shoot.emit(from, dir * 520.0, "seed", 1)
 	if sway_amp > 0.0 and not clashing:
 		position.x = base_x + sin(t * 1.6) * sway_amp
 
 
 func _draw() -> void:
 	var flap := sin(t * 16.0)
+	# the whole V bobs as one, so the shape stays clean and symmetric
+	var bob := Vector2(0, sin(t * 2.4) * 4.0)
 	for i in _slots.size():
-		var p: Vector2 = _slots[i] + Vector2(sin(t * 3.0 + i) * 3.0, cos(t * 2.6 + i) * 3.0)
+		var p: Vector2 = (_slots[i] as Vector2) + bob
 		Glow.shadow(self, p + Vector2(14, 34), 66.0, 26.0, 0.34)
 		var pkey := SquadThing.bird_key(gun_interval > 0.0)
 		if Art.has(pkey + "_f1"):
-			Art.draw_centered(self, "%s_f%d" % [pkey, 1 + (int(t * 9.0) + i) % 3], p, 84.0, 0.0,
+			# wing beats ripple from the leader back along both arms, mirrored
+			var arm: int = _arm[i] if i < _arm.size() else 0
+			Art.draw_centered(self, "%s_f%d" % [pkey, SquadThing.flap_frame(t * 10.0 - float(arm) * 0.7)], p, 84.0, 0.0,
 				Color(1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash))
 			continue
 		if Art.has(pkey):

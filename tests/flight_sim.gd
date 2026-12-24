@@ -97,8 +97,11 @@ func _play_one() -> Dictionary:
 			_line("  f%d state %d dist %.0f/%.0f plan %d/%d ts %.2f fps %d" % [frames, g.state, g.dist, g.plan_len, g.plan_i, g.plan.size(), Engine.time_scale, Engine.get_frames_per_second()])
 		if g.state == g.State.WIN or g.state == g.State.LOSE:
 			break
-	for i in 90:
+	# a win now ends with the finish-line fly-out before the results exist
+	for i in 900:
 		await get_tree().process_frame
+		if i > 90 and (g.state == g.State.LOSE or g._res.has("total")):
+			break
 	var win: bool = g.state == g.State.WIN
 	g.bank(1)
 	var r := {"level": lv, "win": win, "boss": str(g.meta["boss"]), "time": frames * 2.0 / 60.0,

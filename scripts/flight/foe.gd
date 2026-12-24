@@ -189,8 +189,13 @@ func _tick_chick(delta: float) -> void:
 		queue_free()
 
 
+var _recoil := 0.0
+
+
 func _tick_turret(delta: float) -> void:
-	if target != null:
+	_recoil = maxf(0.0, _recoil - delta * 6.0)
+	_tick_burst(delta)
+	if target != null and _burst_n <= 0:        # the aim locks during the sight line + burst
 		var d := target.position - position
 		_aim = lerp_angle(_aim, atan2(d.y, d.x), clampf(delta * 4.0, 0.0, 1.0))
 	if position.y > 90.0 and target != null and position.y < target.position.y - 170.0:
@@ -215,12 +220,45 @@ func _guns(delta: float, rate: float) -> void:
 	var dir := (target.position - position).normalized()
 	match kind:
 		"splitter":
-			for a: float in [-0.3, 0.0, 0.3]:
-				shoot.emit(position + dir * 40.0, dir.rotated(a) * 300.0, "seed", 1)
+			# lobs an egg where the plane is heading: a target ring shows the spot
+			var lead := Vector2(target.vel.x * 0.5, 0) if target is HeroPlane else Vector2.ZERO
+			shoot.emit(position + dir * 30.0, target.position + lead - position, "egg", 1)
 		"turret":
-			shoot.emit(position + dir * 46.0, dir * 380.0, "seed", 1)
+			# sight line first (the aim locks), then three nuts that speed up
+			_burst_dir = dir
+			_burst_n = 3
+			_burst_t = 0.7
+			shoot.emit(position + dir * 46.0, dir, "sight", 70)
+		"shield":
+			# the lid flips: a ring of spike balls; shut, it only pings a seed
+			if lid > 0.0:
+				var off := randf() * TAU
+				for i in 8:
+					shoot.emit(position, Vector2.from_angle(off + TAU * float(i) / 8.0) * 230.0, "spike", 1)
+			else:
+				shoot.emit(position + dir * 30.0, dir * 360.0, "seed", 1)
+		"thief":
+			shoot.emit(position + dir * 30.0, dir * 210.0, "sock", 1)
 		_:
 			shoot.emit(position + dir * 30.0, dir * 400.0, "seed", 1)
+
+
+var _burst_dir := Vector2.DOWN
+var _burst_n := 0
+var _burst_t := 0.0
+
+
+## The turret's burst after its sight line (called every frame).
+func _tick_burst(delta: float) -> void:
+	if _burst_n <= 0:
+		return
+	_burst_t -= delta
+	if _burst_t > 0.0:
+		return
+	_burst_t = 0.09
+	_burst_n -= 1
+	shoot.emit(position + _burst_dir * 46.0, _burst_dir * 260.0, "nut", 1)
+	_recoil = 1.0
 
 
 func hit_test(p: Vector2) -> bool:
@@ -303,7 +341,7 @@ func _draw() -> void:
 func _bird_key() -> String:
 	var k := SquadThing.bird_key(false)
 	if Art.has(k + "_f1"):
-		k = "%s_f%d" % [k, 1 + int(_flap * 0.55) % 3]
+		k = "%s_f%d" % [k, SquadThing.flap_frame(_flap * 0.55)]
 	return k if Art.has(k) else ""
 
 
@@ -393,7 +431,7 @@ func _draw_turret() -> void:
 	var gk := _skin("foe_turret_gun")
 	var dir := Vector2.from_angle(_aim)
 	if gk != "":
-		Art.draw_xf(self, gk, Transform2D(_aim + PI * 0.5, Vector2.ZERO), 26.0, Color(1, 1, 1))
+		Art.draw_xf(self, gk, Transform2D(_aim + PI * 0.5, -dir * _recoil * 12.0), 26.0, Color(1, 1, 1))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		var n := dir.orthogonal()

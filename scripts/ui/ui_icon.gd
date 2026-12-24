@@ -18,6 +18,7 @@ const ART_ICONS := {
 	"chest_open": "icon_chest_open", "vip": "icon_vip", "map": "icon_map",
 	"medal_finish": "icon_medal_finish", "medal_bolts": "icon_medal_bolts", "medal_intact": "icon_medal_intact",
 	"spin": "icon_spin", "shop": "icon_shop", "event": "icon_event",
+	"pickup_gun": "pickup_weapon_darts", "gear_coin": "icon_gear_coin", "home": "icon_home", "blueprint": "icon_blueprint", "offer": "icon_offer",
 }
 
 
@@ -59,8 +60,17 @@ func _draw() -> void:
 			draw_rect(Rect2(-r * 0.10, -r * 0.36, r * 0.2, r * 0.72), Color(0.86, 0.56, 0.06))
 			draw_circle(Vector2(-r * 0.32, -r * 0.34), r * 0.12, Color(1, 1, 1, 0.8))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		"plane":
+		"plane", "home":
 			_plane(c, r, Color(1, 1, 1))
+		"gear_coin":
+			for i in 8:
+				var a := TAU * float(i) / 8.0 + 0.2
+				draw_line(c + Vector2(cos(a), sin(a)) * r * 0.5, c + Vector2(cos(a), sin(a)) * r * 0.94, INK, r * 0.42)
+				draw_line(c + Vector2(cos(a), sin(a)) * r * 0.5, c + Vector2(cos(a), sin(a)) * r * 0.86, Color(0.45, 0.65, 0.85), r * 0.26)
+			draw_circle(c, r * 0.68, INK)
+			draw_circle(c, r * 0.58, Color(0.45, 0.65, 0.85))
+			draw_circle(c + Vector2(-r * 0.2, -r * 0.22), r * 0.16, Color(1, 1, 1, 0.6))
+			draw_circle(c, r * 0.22, INK)
 		"gear":
 			for i in 8:
 				var a := TAU * float(i) / 8.0

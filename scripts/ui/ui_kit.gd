@@ -543,6 +543,18 @@ static func safe_insets() -> Vector2:
 		clampf(float(scr.y - sa.end.y) * k, 0.0, 80.0))
 
 
+## Left / right unsafe margins (curved edges, side cut-outs) in base pixels.
+static func safe_sides() -> Vector2:
+	if not OS.has_feature("mobile"):
+		return Vector2.ZERO
+	var scr := DisplayServer.screen_get_size()
+	if scr.x <= 0:
+		return Vector2.ZERO
+	var sa := DisplayServer.get_display_safe_area()
+	var k := 720.0 / float(scr.x)
+	return Vector2(clampf(float(sa.position.x) * k, 0.0, 60.0), clampf(float(scr.x - sa.end.x) * k, 0.0, 60.0))
+
+
 static func corner(c: Control, which: String, w: float, h: float, mx: float = 18.0, my: float = 18.0) -> Control:
 	_arm(c, func() -> void:
 		var right := which.ends_with("r")
@@ -551,10 +563,25 @@ static func corner(c: Control, which: String, w: float, h: float, mx: float = 18
 		c.anchor_right = c.anchor_left
 		c.anchor_top = 1.0 if bottom else 0.0
 		c.anchor_bottom = c.anchor_top
-		c.offset_left = (-mx - w) if right else mx
-		c.offset_right = -mx if right else (mx + w)
+		var sx := safe_sides().y if right else safe_sides().x
+		c.offset_left = (-mx - w - sx) if right else mx + sx
+		c.offset_right = (-mx - sx) if right else (mx + w + sx)
 		var sy := safe_insets().y if bottom else safe_insets().x
 		c.offset_top = (-my - h - sy) if bottom else my + sy
 		c.offset_bottom = (-my - sy) if bottom else (my + h + sy)
+		# if the content ever needs more room, grow INTO the screen, never off it
+		c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if right else Control.GROW_DIRECTION_END
+		c.grow_vertical = Control.GROW_DIRECTION_BEGIN if bottom else Control.GROW_DIRECTION_END
 		_commit(c))
 	return c
+
+
+## Shrink a one-line label's font until its text fits `max_w` (down to min_size).
+static func fit_text(l: Label, max_w: float, size: int, min_size: int = 12) -> void:
+	var f := font()
+	var fs := size
+	while fs > min_size and f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
+		fs -= 1
+	l.add_theme_font_size_override("font_size", fs)
+	l.clip_text = true
+

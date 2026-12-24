@@ -28,12 +28,17 @@ func _ready() -> void:
 	sky.chunk_seed = GameState.level
 	var ins := UIKit.safe_insets()
 	# the pad sits in the free band between the meta card and the PLAY block
-	var free_top := 495.0 + ins.x
-	var free_bot := view.y - ins.y - 56.0 - 300.0
+	var free_top := 250.0 + ins.x
+	var free_bot := view.y - ins.y - (NAV_H + 16.0 + 124.0 + 12.0 + 84.0) - 10.0
 	parade = HeroPlane.new()
-	parade.position = Vector2(view.x * 0.5, (free_top + free_bot) * 0.5 - 5.0)
-	parade.plane_scale = 2.15 if MenuYard.available() else 1.9
 	var use_yard := MenuYard.available()
+	var py := (free_top + free_bot) * 0.5 - 5.0
+	if use_yard:
+		py = MenuYard.spot_y(view, py)     # the plane sits IN the painted parking frame
+	parade.position = Vector2(view.x * 0.5, py)
+	# 2.15 fills the parking frame; shorter screens shrink it so it clears the level card
+	var room := minf(py - free_top, free_bot - py)
+	parade.plane_scale = clampf(room / 190.0 * 2.15, 1.5, 2.15) if use_yard else 1.9
 	pad = MenuYard.new() if use_yard else MenuPad.new()
 	add_child(pad)
 	add_child(parade)
@@ -86,68 +91,66 @@ func _build_ui() -> void:
 	layer.add_child(ui)
 	UIKit.fill_parent(ui)
 
-	# top bar ---------------------------------------------------------------
-	var cp: Array = UIKit.coin_pill(34)
-	UIKit.corner(cp[0], "tl", 230, 66, 18, 22)
-	coins_lbl = cp[1]
-	ui.add_child(cp[0])
-	# the bolt counter is also the way into the shop (a "+" on its end)
-	var shop_hit := Button.new()
-	shop_hit.flat = true
-	shop_hit.focus_mode = Control.FOCUS_NONE
-	UIKit.corner(shop_hit, "tl", 230, 66, 18, 22)
-	shop_hit.pressed.connect(_go_shop)
-	ui.add_child(shop_hit)
-	var plus := UIKit.label("+", 40, UIKit.GREEN)
-	UIKit.corner(plus, "tl", 34, 66, 226, 18)
-	plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.add_child(plus)
+	var view := get_viewport_rect().size
+	var ins := UIKit.safe_insets()
+	var ink := Color(0.106, 0.149, 0.286)
 
-	var gear := UIKit.icon_button("", "gear", UIKit.PANEL_HI, 84, 30)
-	UIKit.corner(gear, "tr", 84, 84, 18, 14)
+	# top bar: the three currencies and settings ------------------------------
+	var top_shade := ColorRect.new()
+	top_shade.color = Color(0.06, 0.08, 0.16, 0.42)
+	top_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.span_top(top_shade, 0, 0, 0)
+	top_shade.offset_top = 0
+	top_shade.offset_bottom = 104 + ins.x
+	ui.add_child(top_shade)
+	var cp := _currency("coin", 200, 18, true)
+	coins_lbl = cp
+	gears_lbl = _currency("gear_coin", 150, 230, false)
+	stars_lbl = _currency("star", 150, 392, false)
+	var gear := UIKit.icon_button("", "gear", UIKit.PANEL_HI, 76, 30)
+	UIKit.corner(gear, "tr", 76, 76, 18, 14)
 	gear.pressed.connect(_open_settings)
 	ui.add_child(gear)
 
-	# logo ------------------------------------------------------------------
-	var logo := UIKit.title(Loc.t("game_title"), 84, UIKit.GOLD)
-	UIKit.span_top(logo, 104, 120)
-	logo.add_theme_constant_override("outline_size", 30)
-	logo.pivot_offset = Vector2(360, 60)
-	logo.rotation = -0.05
-	ui.add_child(logo)
-	var tw := create_tween().set_loops()
-	tw.tween_property(logo, "scale", Vector2(1.04, 1.04), 1.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(logo, "scale", Vector2.ONE, 1.2).set_trans(Tween.TRANS_SINE)
-
-	var sub_pill := UIKit.pill(Color(UIKit.PINK, 0.95))
-	UIKit.span_center(sub_pill, 236, 50, 470)
-	ui.add_child(sub_pill)
-	var sub := UIKit.label(Loc.t("game_sub"), 26)
+	# logo + slogan ----------------------------------------------------------
+	var logo_y := 116.0
+	if Art.has("logo_en") and Loc.lang != "fa":
+		var lt := TextureRect.new()
+		lt.texture = Art.tex("logo_en")
+		lt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		lt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		lt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UIKit.span_top(lt, logo_y - 6.0, 118, 150)
+		ui.add_child(lt)
+	else:
+		var logo := UIKit.title(Loc.t("game_title"), 70, UIKit.GOLD)
+		UIKit.span_top(logo, logo_y, 86)
+		logo.add_theme_constant_override("outline_size", 26)
+		ui.add_child(logo)
+	var sub := UIKit.label(Loc.t("game_sub"), 24, Color.WHITE)
+	sub.add_theme_color_override("font_outline_color", ink)
+	sub.add_theme_constant_override("outline_size", 9)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_pill.add_child(sub)
+	UIKit.span_top(sub, logo_y + 86.0, 34)
+	ui.add_child(sub)
 
-	# bottom block -------------------------------------------------------------
-	var band := VBoxContainer.new()
-	band.add_theme_constant_override("separation", 18)
-	band.alignment = BoxContainer.ALIGNMENT_END
-	UIKit.span_bottom(band, 40, 300, 56)
-	ui.add_child(band)
-
-	var play := UIKit.primary_button("", 146, 56)
-	var pv := VBoxContainer.new()
-	pv.alignment = BoxContainer.ALIGNMENT_CENTER
-	pv.add_theme_constant_override("separation", -2)
-	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	play.add_child(pv)
-	UIKit.fill_parent(pv)
-	var pl := UIKit.title(Loc.t("play"), 50)
-	pv.add_child(pl)
-	var plv := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)) + "  ·  " + Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 24, Color(1, 1, 0.8))
-	plv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pv.add_child(plv)
+	# bottom: tab bar, PLAY, level card ----------------------------------------
+	_build_nav(ins, ink)
+	var block := UIKit.vbox(12)
+	block.alignment = BoxContainer.ALIGNMENT_END
+	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.span_bottom(block, NAV_H + 16.0, 84 + 12 + 124, 80)
+	ui.add_child(block)
+	_build_level_card(block)
+	var play := UIKit.primary_button("", 124, 56)
+	play.custom_minimum_size.y = 124
+	var pl := UIKit.title(Loc.t("play"), 54)
+	pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	play.add_child(pl)
+	UIKit.fill_parent(pl)
+	pl.offset_bottom = -8
 	play.pressed.connect(_play)
-	band.add_child(play)
-	# what is waiting in the next level: a boss, or something new to meet
+	block.add_child(play)
 	var nxt := FlightLevels.make(GameState.level)
 	var tag := ""
 	if str(nxt.get("boss", "")) != "":
@@ -159,80 +162,28 @@ func _build_ui() -> void:
 		var cl := UIKit.label(tag, 24)
 		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.add_child(cl)
-		UIKit.corner(chip, "tr", 120, 46, -8, -18)
+		UIKit.corner(chip, "tr", 120, 46, 10, -20)
 		chip.rotation = 0.08
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		play.add_child(chip)
 	var pulse := create_tween().set_loops()
 	pulse.tween_callback(func() -> void: play.pivot_offset = play.size * 0.5)
-	pulse.tween_property(play, "scale", Vector2(1.04, 1.04), 0.7).set_trans(Tween.TRANS_SINE)
-	pulse.tween_property(play, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(play, "scale", Vector2(1.03, 1.03), 0.8).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(play, "scale", Vector2.ONE, 0.8).set_trans(Tween.TRANS_SINE)
 
-	var row := UIKit.hbox(24)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	band.add_child(row)
-	var mapb := _tile(Loc.t("map"), "map", UIKit.SKY)
-	mapb.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/rally_map.tscn"))
-	row.add_child(mapb)
-	var hangar := _tile(Loc.t("workshop"), "hangar", UIKit.PURPLE)
-	hangar.pressed.connect(_go_hangar)
-	row.add_child(hangar)
-	var missions := _tile(Loc.t("missions"), "trophy", UIKit.ORANGE)
-	missions.pressed.connect(_open_missions)
-	row.add_child(missions)
-	missions_badge = UIKit.label("", 26)
-	var badge_bg := UIKit.pill(UIKit.CORAL)
-	badge_bg.add_child(missions_badge)
-	UIKit.corner(badge_bg, "tr", 48, 44, -10, -12)
-	missions.add_child(badge_bg)
-	missions_badge.set_meta("bg", badge_bg)
-	gift_btn = _tile(Loc.t("daily"), "gift", UIKit.PINK)
-	gift_btn.pressed.connect(_open_daily)
-	row.add_child(gift_btn)
-
-	# star chest + streak (meta goals that make every win count) --------------
-	var meta := UIKit.card(26, Color(UIKit.PANEL, 0.88))
-	UIKit.span_center(meta, 312, 104, 560)
-	ui.add_child(meta)
-	var mh := UIKit.hbox(12)
-	meta.add_child(mh)
-	mh.add_child(UIIcon.make("star", 58))
-	var mv := UIKit.vbox(4)
-	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mh.add_child(mv)
-	var top := UIKit.hbox(8)
-	mv.add_child(top)
-	top.add_child(UIKit.label(Loc.t("star_chest"), 24))
-	var sc_lbl := UIKit.label("%s/%s" % [Loc.num(mini(GameState.star_chest, ConfigBalance.STAR_CHEST_SIZE)),
-		Loc.num(ConfigBalance.STAR_CHEST_SIZE)], 22, UIKit.GOLD)
-	top.add_child(sc_lbl)
-	var sb: Array = UIKit.bar(300, 22, UIKit.GOLD)
-	mv.add_child(sb[0])
-	UIKit.set_bar_ratio(sb[1], maxf(0.05, float(GameState.star_chest) / float(ConfigBalance.STAR_CHEST_SIZE)))
-	if GameState.win_streak >= 2:
-		var stl := UIKit.small(Loc.f("streak", [GameState.win_streak,
-			int(round((GameState.streak_mult(GameState.win_streak + 1) - 1.0) * 100.0))]), 18, UIKit.ORANGE)
-		mv.add_child(stl)
-	if GameState.star_chest_ready():
-		var ob := UIKit.icon_button(Loc.t("open"), "gift", UIKit.PINK, 80, 26)
-		ob.custom_minimum_size = Vector2(150, 80)
-		ob.pressed.connect(func() -> void:
-			var r := GameState.open_star_chest()
-			Audio.play("ui_reward", 1.0, -2.0)
-			_toast(Loc.f("daily_got", [r]))
-			get_tree().create_timer(1.2).timeout.connect(func() -> void: get_tree().reload_current_scene()))
-		mh.add_child(ob)
-	else:
-		mh.add_child(UIIcon.make("chest", 54))
-
-	# side buttons: beside the yard, never over the plane --------------------
-	spin_btn = _side(Loc.t("spin"), "spin" if Art.has("icon_spin") else "star", UIKit.ORANGE, "l", 0)
+	# side rails: rewards on the left, offers on the right, never over the plane
+	# the rails stand beside the plane, centred on it
+	var rail_top := clampf(parade.position.y - RAIL_STEP * 1.5 + 10.0, RAIL_TOP + ins.x, view.y)
+	spin_btn = _side(Loc.t("spin"), "spin" if Art.has("icon_spin") else "star", UIKit.ORANGE, "l", 0, rail_top)
 	spin_btn.pressed.connect(_open_spin)
-	chest_btn = _side(Loc.t("online_chest"), "chest", UIKit.SKY, "l", 1)
+	chest_btn = _side(Loc.t("online_chest"), "chest", UIKit.SKY, "l", 1, rail_top)
 	chest_btn.pressed.connect(_open_chest)
-	var shop_btn := _side(Loc.t("shop"), "shop" if Art.has("icon_shop") else "vip", UIKit.PURPLE, "r", 0)
-	shop_btn.pressed.connect(_go_shop)
+	gift_btn = _side(Loc.t("daily"), "gift", UIKit.PINK, "l", 2, rail_top)
+	gift_btn.pressed.connect(_open_daily)
+	var vip := _side(Loc.t("shop_vip_short"), "vip", UIKit.PURPLE, "r", 0, rail_top)
+	vip.pressed.connect(_go_shop)
 	if LiveOps.event_title() != "":
-		var ev_btn := _side(LiveOps.event_title(), "event" if Art.has("icon_event") else "gift", UIKit.PINK, "r", 1)
+		var ev_btn := _side(LiveOps.event_title(), "event" if Art.has("icon_event") else "gift", UIKit.PINK, "r", 1, rail_top)
 		ev_btn.pressed.connect(_open_event)
 
 	toast_lbl = UIKit.title("", 40, UIKit.GOLD)
@@ -240,10 +191,6 @@ func _build_ui() -> void:
 	toast_lbl.modulate.a = 0.0
 	ui.add_child(toast_lbl)
 
-	var ver := UIKit.small(Loc.f("version", [ProjectSettings.get_setting("application/config/version", "1.0")]), 18, Color(1, 1, 1, 0.6))
-	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIKit.span_bottom(ver, 12, 28)
-	ui.add_child(ver)
 
 
 ## Square wooden tile: the game's plank (same wood, same rim) but a rivet-free
@@ -274,6 +221,11 @@ func _tile(text: String, icon: String, col: Color) -> Button:
 
 
 var _gift_tw: Tween
+var gears_lbl: Label
+var stars_lbl: Label
+const NAV_H := 116.0
+const RAIL_TOP := 268.0
+const RAIL_STEP := 136.0
 var spin_btn: Button
 var chest_btn: Button
 var _side_lbls := {}
@@ -281,21 +233,161 @@ var _side_lbls := {}
 
 ## Small wooden tile on the left or right edge of the yard, with a caption
 ## under it (the online chest's caption is its countdown).
-func _side(text: String, icon: String, col: Color, side: String, slot: int) -> Button:
+func _side(text: String, icon: String, col: Color, side: String, slot: int, top: float) -> Button:
 	var b := _tile(text, icon, col)
-	b.custom_minimum_size = Vector2(96, 96)
-	var y := 520.0 + float(slot) * 150.0
-	UIKit.corner(b, "t" + side, 96, 96, 14, y)
+	b.custom_minimum_size = Vector2(92, 92)
+	var y := top + float(slot) * RAIL_STEP
+	UIKit.corner(b, "t" + side, 92, 92, 20, y)
 	ui.add_child(b)
 	var cap := UIKit.small(text, 18, Color.WHITE)
 	cap.add_theme_color_override("font_outline_color", Color(0.106, 0.149, 0.286))
 	cap.add_theme_constant_override("outline_size", 8)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.corner(cap, "t" + side, 124, 28, 0, y + 98.0)
+	UIKit.corner(cap, "t" + side, 120, 28, 6, y + 94.0)
+	UIKit.fit_text(cap, 110.0, 18)
 	ui.add_child(cap)
 	_side_lbls[b] = cap
 	return b
+
+
+## One currency counter in the top bar (the bolt one opens the shop).
+func _currency(icon: String, w: float, x: float, shop: bool) -> Label:
+	var p := UIKit.pill()
+	var hb := UIKit.hbox(6)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(hb)
+	hb.add_child(UIIcon.make(icon, 40))
+	var l := UIKit.label("0", 28, UIKit.GOLD)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hb.add_child(l)
+	if shop:
+		var plus := UIKit.label("+", 34, UIKit.GREEN)
+		plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hb.add_child(plus)
+	UIKit.corner(p, "tl", w, 60, x, 22)
+	ui.add_child(p)
+	if shop:
+		var hit := Button.new()
+		hit.flat = true
+		hit.focus_mode = Control.FOCUS_NONE
+		UIKit.corner(hit, "tl", w, 60, x, 22)
+		hit.pressed.connect(_go_shop)
+		ui.add_child(hit)
+	return l
+
+
+## Bottom tab bar: Garage, Map, Home (here), Missions, Shop.
+func _build_nav(ins: Vector2, ink: Color) -> void:
+	var bar := Panel.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	var sb := UIKit.box(Color(0.36, 0.24, 0.15), 0, ink, 0)
+	sb.border_width_top = 6
+	sb.border_color = Color(0.86, 0.66, 0.3)
+	bar.add_theme_stylebox_override("panel", sb)
+	UIKit.span_bottom(bar, 0, NAV_H + ins.y, 0)
+	ui.add_child(bar)
+	var tabs := [["workshop", "hangar", _go_hangar], ["map", "map", _go_map], ["home", "home", Callable()],
+		["missions", "missions", _open_missions], ["shop", "shop", _go_shop]]
+	var w := get_viewport_rect().size.x / float(tabs.size())
+	for i in tabs.size():
+		var t: Array = tabs[i]
+		var here := str(t[0]) == "home"
+		var b := Button.new()
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.anchor_left = float(i) / float(tabs.size())
+		b.anchor_right = float(i + 1) / float(tabs.size())
+		b.offset_top = -18.0 if here else 8.0
+		b.offset_bottom = NAV_H - 4.0
+		bar.add_child(b)
+		if here:
+			var plate := Panel.new()
+			plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			plate.add_theme_stylebox_override("panel", UIKit.box(Color(0.25, 0.5, 0.8), 22, ink, 4))
+			b.add_child(plate)
+			UIKit.fill_parent(plate)
+			plate.offset_left = 8
+			plate.offset_right = -8
+		var v := UIKit.vbox(0)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(v)
+		UIKit.fill_parent(v)
+		var cc := CenterContainer.new()
+		cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(cc)
+		var ic := UIIcon.make(str(t[1]), 62.0 if here else 54.0)
+		if not here:
+			ic.modulate = Color(0.85, 0.85, 0.85)
+		cc.add_child(ic)
+		var lb := UIKit.label(Loc.t("tab_" + str(t[0])), 18, Color.WHITE if here else Color(0.95, 0.88, 0.75))
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lb.add_theme_color_override("font_outline_color", ink)
+		lb.add_theme_constant_override("outline_size", 7)
+		UIKit.fit_text(lb, w - 10.0, 18)
+		v.add_child(lb)
+		if not here:
+			b.pressed.connect(t[2])
+		if str(t[0]) == "missions":
+			missions_badge = UIKit.label("", 22)
+			var badge_bg := UIKit.pill(UIKit.CORAL)
+			badge_bg.add_child(missions_badge)
+			badge_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			UIKit.corner(badge_bg, "tr", 40, 36, 18, 0)
+			b.add_child(badge_bg)
+			missions_badge.set_meta("bg", badge_bg)
+
+
+func _go_map() -> void:
+	Audio.play("ui_click")
+	get_tree().change_scene_to_file("res://scenes/rally_map.tscn")
+
+
+## The card above PLAY: where you are, and the star chest you are filling.
+func _build_level_card(into: Control) -> void:
+	var card := PanelContainer.new()
+	var csb := UIKit.box(Color(0.98, 0.94, 0.84), 20, Color(0.45, 0.3, 0.18), 5)
+	csb.content_margin_left = 22
+	csb.content_margin_right = 18
+	csb.content_margin_top = 6
+	csb.content_margin_bottom = 6
+	card.add_theme_stylebox_override("panel", csb)
+	card.custom_minimum_size.y = 84
+	into.add_child(card)
+	var hb := UIKit.hbox(12)
+	card.add_child(hb)
+	var left := UIKit.vbox(0)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(left)
+	var ink := Color(0.106, 0.149, 0.286)
+	var wl := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)), 22, Color(0.45, 0.3, 0.18), 0)
+	left.add_child(wl)
+	var ll := UIKit.label(Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 30, ink, 0)
+	left.add_child(ll)
+	var right := UIKit.vbox(4)
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(right)
+	var top := UIKit.hbox(6)
+	right.add_child(top)
+	top.add_child(UIIcon.make("star", 26))
+	top.add_child(UIKit.label("%s/%s" % [Loc.num(mini(GameState.star_chest, ConfigBalance.STAR_CHEST_SIZE)),
+		Loc.num(ConfigBalance.STAR_CHEST_SIZE)], 20, ink, 0))
+	var sb: Array = UIKit.bar(200, 20, UIKit.GOLD)
+	right.add_child(sb[0])
+	UIKit.set_bar_ratio(sb[1], maxf(0.05, float(GameState.star_chest) / float(ConfigBalance.STAR_CHEST_SIZE)))
+	if GameState.star_chest_ready():
+		var ob := UIKit.icon_button(Loc.t("open"), "gift", UIKit.PINK, 64, 22)
+		ob.custom_minimum_size = Vector2(124, 64)
+		ob.pressed.connect(func() -> void:
+			var r := GameState.open_star_chest()
+			Audio.play("ui_reward", 1.0, -2.0)
+			_toast(Loc.f("daily_got", [r]))
+			get_tree().create_timer(1.2).timeout.connect(func() -> void: get_tree().reload_current_scene()))
+		hb.add_child(ob)
+	else:
+		hb.add_child(UIIcon.make("chest", 56))
 
 
 func _go_shop() -> void:
@@ -314,8 +406,12 @@ func _tick_side() -> void:
 		var s := LiveOps.chest_seconds_left()
 		cap.text = Loc.digits("%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60])
 		cap.add_theme_color_override("font_color", Color.WHITE)
+	UIKit.fit_text(cap, 112.0, 18)
 	var spin_cap: Label = _side_lbls[spin_btn]
-	spin_cap.text = Loc.t("spin_free_now") if LiveOps.free_spins_left() > 0 else Loc.t("spin")
+	var st := Loc.t("spin_free_now") if LiveOps.free_spins_left() > 0 else Loc.t("spin")
+	if spin_cap.text != st:
+		spin_cap.text = st
+		UIKit.fit_text(spin_cap, 112.0, 18)
 
 
 func _process(_d: float) -> void:
@@ -439,6 +535,8 @@ func _set_gift_wiggle(on: bool) -> void:
 
 func _refresh() -> void:
 	coins_lbl.text = Loc.num(GameState.coins)
+	gears_lbl.text = Loc.num(GameState.gears)
+	stars_lbl.text = Loc.num(GameState.stars_total)
 	var n := GameState.claimable_count()
 	var bg: Control = missions_badge.get_meta("bg")
 	bg.visible = n > 0

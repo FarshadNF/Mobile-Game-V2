@@ -103,3 +103,9 @@ func round_rect(r: Rect2, fill: Color, radius: float, border: Color = INK, bw: f
 	sb.set_border_width_all(int(bw))
 	sb.anti_aliasing = true
 	draw_style_box(sb, r)
+
+
+## Wing-beat frame 1-2-3-2-1… (ping-pong, never a jump from 3 back to 1).
+static func flap_frame(phase: float) -> int:
+	return [1, 2, 3, 2][int(phase) % 4]
+

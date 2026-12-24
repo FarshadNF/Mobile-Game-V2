@@ -152,8 +152,9 @@ func _centre(age: float) -> Vector2:
 	return Vector2(cx, hold_y + press + sin(age * 1.1) * 18.0)
 
 
+## The squad keeps its shape: every member bobs with the SAME phase.
 func _slot_pos(age: float) -> Vector2:
-	return _centre(age) + slot + Vector2(sin(age * 3.0 + slot.x) * 4.0, cos(age * 2.6 + slot.y) * 4.0)
+	return _centre(age) + slot + Vector2(sin(age * 1.7) * 5.0, cos(age * 2.2) * 4.0)
 
 
 func _squad(delta: float) -> void:
@@ -225,16 +226,18 @@ func _guns(delta: float) -> void:
 	match pattern:
 		"spread3":
 			for a: float in [-0.22, 0.0, 0.22]:
-				shoot.emit(muzzle, dir.rotated(a) * 330.0, "seed", 1)
+				shoot.emit(muzzle, dir.rotated(a) * 330.0, "feather", 1)
 		"ring":
 			for i in 8:
-				shoot.emit(position, Vector2.DOWN.rotated(TAU * float(i) / 8.0 + _age) * 240.0, "seed", 1)
+				shoot.emit(position, Vector2.DOWN.rotated(TAU * float(i) / 8.0 + _age) * 240.0, "spike", 1)
 		_:
-			shoot.emit(muzzle, dir * 420.0, "seed", 1)
 			if burst2:
-				# a quick second shot slightly leading the plane
+				# gunner pigeon: a pair of fast cherry pits, the second leading the plane
+				shoot.emit(muzzle, dir * 460.0, "cherry", 1)
 				var lead := (target.position + Vector2(target.vel.x * 0.18 if target is HeroPlane else 0.0, 0) - position).normalized()
-				shoot.emit(muzzle + lead * 14.0, lead * 420.0, "seed", 1)
+				shoot.emit(muzzle + lead * 14.0, lead * 460.0, "cherry", 1)
+			else:
+				shoot.emit(muzzle, dir * 420.0, "seed", 1)
 
 
 func hit_test(p: Vector2) -> bool:
@@ -257,17 +260,29 @@ func extent() -> Vector2:
 	return Vector2(24, 22) if visible else Vector2(-999, -999)
 
 
+var _face := 0.0                 # smoothed heading (birds turn, they do not snap)
+
+
+## Heading: along the flight path, smoothed; in formation toward the plane
+## (a little); leaving, straight up.
+func _update_face(delta: float) -> void:
+	var v := position - _prev
+	var want := _face
+	if v.length() > 0.4:
+		want = atan2(v.y, v.x) - PI * 0.5
+	if path == "squad" and (_st == "hold" or _st == "back") and target != null:
+		var d := target.position - position
+		want = clampf(atan2(d.y, d.x) - PI * 0.5, -0.4, 0.4)
+	elif path == "squad" and _st == "leave":
+		want = PI
+	_face = lerp_angle(_face, want, clampf(delta * 7.0, 0.0, 1.0))
+
+
 func _draw() -> void:
 	if not visible:
 		return
-	var v := position - _prev
-	var ang := atan2(v.y, v.x) - PI * 0.5 if v.length() > 0.1 else 0.0
-	if path == "squad" and (_st == "hold" or _st == "back") and target != null:
-		# in formation they face the plane, turning only a little
-		var d := target.position - position
-		ang = clampf(atan2(d.y, d.x) - PI * 0.5, -0.5, 0.5)
-	elif path == "squad" and _st == "leave":
-		ang = PI
+	_update_face(get_process_delta_time())
+	var ang := _face
 	if _charge > 0.0:
 		var mz := position + (target.position - position).normalized() * 26.0 if target != null else position
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -281,7 +296,7 @@ func _draw() -> void:
 	var pk := SquadThing.bird_key(gunner)
 	var squash := 0.86 + 0.14 * sin(_flap)
 	if Art.has(pk + "_f1"):
-		pk = "%s_f%d" % [pk, 1 + int(_flap * 0.55) % 3]
+		pk = "%s_f%d" % [pk, SquadThing.flap_frame(_flap * 0.55)]
 		squash = 1.0
 	if Art.has(pk):
 		draw_set_transform(Vector2.ZERO, ang, Vector2.ONE)

@@ -260,6 +260,9 @@ func start() -> void:
 	if (dlg != null and dlg.busy()) or _cs_on:
 		return
 	state = State.PLAY
+	# every level starts with the gun the player equipped in the arsenal
+	if not bot and GameState.gun_unlocked(GameState.main_gun):
+		weapon = GameState.main_gun
 	var tw := create_tween()
 	tw.tween_property(hint, "modulate:a", 0.0, 0.4)
 	if level == 1 and not bot:
@@ -864,16 +867,30 @@ func _tick_shots(delta: float) -> void:
 	for sh in field.shots:
 		if sh.get("dead", false):
 			continue
-		var p: Vector2 = (sh["p"] as Vector2) + (sh["v"] as Vector2) * delta
-		sh["p"] = p
+		var flying := EnemyShots.step(sh, delta, pp, scroll_speed * delta if state == State.PLAY else 0.0)
+		var p: Vector2 = sh["p"]
+		if not flying:
+			# a lobbed shot lands: it only hurts inside its target ring
+			field.splat(p, Color(0.95, 0.4, 0.35))
+			field.splat(p + Vector2(18, 6), Color(0.6, 0.85, 1.0) if str(sh["kind"]) == "waterbomb" else Color(1, 0.95, 0.75))
+			Audio.play_gap("splat", 0.08, randf_range(0.9, 1.1), -6.0)
+			if p.distance_to(pp) < float(sh["blast"]) + plane.radius() * 0.5:
+				if _hit("water" if str(sh["kind"]) == "waterbomb" else "seed"):
+					if state == State.LOSE:
+						return
+			continue
+		if not EnemyShots.airborne_hit(sh):
+			keep.append(sh)
+			continue
 		if p.distance_to(pp) < plane.radius() + float(sh["r"]) * 0.7:
 			var k := str(sh["kind"])
 			field.splat(p, Color(0.5, 0.8, 1.0) if k == "water" else Color(0.9, 0.9, 1.0))
-			if _hit({"seed": "seed", "water": "water", "hail": "bolt"}.get(k, "boss")):
+			if _hit({"seed": "seed", "water": "water", "hail": "bolt"}.get(k, "seed" if EnemyShots.KINDS.has(k) else "boss")):
 				if state == State.LOSE:
 					return
 				continue
-		if p.y < view.y + 40.0 and p.x > -40.0 and p.x < view.x + 40.0:
+		var margin := 400.0 if str(sh.get("mode", "")) == "boomerang" else 40.0
+		if p.y < view.y + 40.0 and p.y > -margin and p.x > -margin and p.x < view.x + margin:
 			keep.append(sh)
 	field.shots = keep
 
@@ -891,16 +908,16 @@ func _tick_lanes() -> void:
 				return
 
 
-func _collect(delta: float) -> void:
+func _collect(delta: float, vacuum := false) -> void:
 	var pp := plane.position
-	var mag := plane.magnet()
+	var mag := 99999.0 if vacuum else plane.magnet()
 	var keep: Array = []
 	var got := 0
 	for c in field.coins:
 		var p: Vector2 = c["p"]
 		var d := p.distance_to(pp)
 		if d < mag:
-			p = p.move_toward(pp, 1000.0 * delta)
+			p = p.move_toward(pp, (1600.0 if vacuum else 1000.0) * delta)
 			c["p"] = p
 			d = p.distance_to(pp)
 		if d < 34.0:
@@ -1290,6 +1307,10 @@ func _on_shooed(n: int, at: Vector2) -> void:
 
 
 func _on_enemy_shoot(from: Vector2, vel: Vector2, kind: String, cost: int) -> void:
+	if kind == "sight":
+		field.add_sight(from, vel, float(cost) / 100.0)     # cost carries the warning time (centiseconds)
+		Audio.play_gap("sfx_enemy_charge", 0.2, 1.4, -10.0)
+		return
 	field.add_shot(from, vel, kind, cost)
 	Audio.play_gap("sfx_enemy_shot", 0.09, randf_range(0.9, 1.15), -12.0)
 
@@ -1487,36 +1508,67 @@ func _clear_threats(near_only: bool) -> void:
 
 # =================================================================== result ==
 
-## Normal levels end at a finish gate: it rolls in from the top, the plane
-## lines up and flies through it, confetti, then the results.
+## Normal levels end at a FINISH LINE painted into the world's ground
+## (finish_w<N>, task 36; a drawn chequered line until it arrives). The
+## ground sprints up until the line sits in the upper half, then the picture
+## STOPS; the plane keeps flying, crosses the line and leaves through the top
+## of the screen; confetti; then the results.
+var _fin_stop := 0.0             # screen y where the line comes to rest
+var _fin_leave := false
+var _fin_vy := 0.0
+
+
 func _finish_run() -> void:
 	state = State.WIN
 	_gate = FinishGate.new()
 	_gate.world = world_i
-	_gate.position = Vector2(view.x * 0.5, -190.0)
+	var painted := sky.plant_finish("finish_w%d" % world_i)
+	_gate.painted = not is_nan(painted)
+	_gate.position = Vector2(view.x * 0.5, painted if _gate.painted else -120.0)
 	world.add_child(_gate)
 	world.move_child(_gate, 0)
+	_fin_stop = view.y * 0.42
+	_fin_leave = false
+	_fin_vy = 0.0
 	Audio.play("whistle", 1.2, -6.0)
 
 
 func _tick_finish(delta: float) -> void:
-	_gate.position.y += scroll_speed * 1.6 * delta
-	sky.scroll(scroll_speed * 0.75 * delta)
+	var gap := _fin_stop - _gate.position.y
+	if gap > 0.5:
+		# sprint: fast while far, easing into a full stop on the mark
+		var v := clampf(gap * 2.2, 60.0, scroll_speed * 3.0)
+		var dy := minf(v * delta, gap)
+		_gate.position.y += dy
+		sky.scroll(dy)
+		for th in things.get_children():
+			(th as Node2D).position.y += dy
 	plane.position.x = lerpf(plane.position.x, view.x * 0.5, clampf(delta * 3.0, 0.0, 1.0))
-	plane.position.y = lerpf(plane.position.y, view.y * 0.7, clampf(delta * 2.0, 0.0, 1.0))
-	target = plane.position
-	if _gate.position.y < plane.position.y - 30.0:
+	_collect(delta, true)            # every bolt left on screen flies home
+	if not _fin_leave:
+		plane.position.y = lerpf(plane.position.y, view.y * 0.74, clampf(delta * 2.0, 0.0, 1.0))
+		target = plane.position
+		if gap <= 0.5:
+			_fin_leave = true
+			Audio.play("sfx_baron_flyby", 1.3, -6.0)
 		return
-	_gate.used = true
-	_banner(Loc.t("finish"), UIKit.GOLD)
-	Audio.play("ui_win_sting", 1.2, -8.0)
-	Juice.haptic(40)
-	var cols := [Color(0.93, 0.24, 0.2), UIKit.GOLD, Color(0.3, 0.7, 0.95), UIKit.GREEN]
-	for i in 8:
-		Juice.burst(Vector2(view.x * (0.1 + 0.8 * float(i) / 7.0), plane.position.y - 120.0), cols[i % 4], 16, 380.0)
-	await get_tree().create_timer(1.3).timeout
-	if is_inside_tree() and state == State.WIN:
-		_win()
+	# the picture stands still; the plane flies on and out of the frame
+	_fin_vy = minf(_fin_vy + 1500.0 * delta, 1300.0)
+	plane.position.y -= _fin_vy * delta
+	target = plane.position
+	if plane.position.y < _gate.position.y and not _gate.crossed:
+		_gate.crossed = true
+		_banner(Loc.t("finish"), UIKit.GOLD)
+		Audio.play("ui_win_sting", 1.2, -8.0)
+		Juice.haptic(40)
+		var cols := [Color(0.93, 0.24, 0.2), UIKit.GOLD, Color(0.3, 0.7, 0.95), UIKit.GREEN]
+		for i in 8:
+			Juice.burst(Vector2(view.x * (0.08 + 0.84 * float(i) / 7.0), _gate.position.y + 30.0), cols[i % 4], 16, 380.0)
+	if plane.position.y < -260.0:
+		_gate.used = true
+		await get_tree().create_timer(0.7).timeout
+		if is_inside_tree() and state == State.WIN:
+			_win()
 
 
 ## Halfway through the level a pit-stop balloon drifts in. Touch it: one
@@ -1578,11 +1630,14 @@ func _win() -> void:
 	var role := str(meta.get("role", ""))
 	var bounty := FlightCfg.first_bounty(level, role) if level >= GameState.level else 0
 	total += bounty
+	var gears_won := FlightCfg.first_gears(level, role) if level >= GameState.level else 0
+	if gears_won > 0 and not bot:
+		GameState.add_gears(gears_won)
 	var best := int(GameState.best_scores.get(str(level), 0))
 	_res = {"win": true, "total": total, "medals": medals, "stars": _bits(medals), "bounty": bounty,
 		"ad_mult": FlightCfg.BOSS_AD_MULT if role != "" else FlightCfg.DOUBLE_MULT,
 		"score": score, "best": best, "record": score > best, "combo": best_combo,
-		"streak": GameState.win_streak + 1, "streak_mult": streak}
+		"streak": GameState.win_streak + 1, "streak_mult": streak, "gears": gears_won}
 	Audio.play("ui_win_sting", 1.0, 0.0)
 	var post := "post_%d" % level
 	if level >= FlightCfg.WORLDS * FlightCfg.LEVELS_PER_WORLD and not DialogueBox.seen("ending"):

@@ -154,6 +154,14 @@ func _build() -> void:
 	coins_lbl = cp[1]
 	ui.add_child(cp[0])
 
+	# the arsenal: gun levels, damage types, which gun to start with
+	var ars := UIKit.icon_button(Loc.t("arsenal"), "pickup_gun", UIKit.ORANGE, 70, 24)
+	UIKit.corner(ars, "br", 230, 64, 18, 20.0 + PLAY_H + 12.0 + CARD_H + 12.0 + TABS_H + 12.0)
+	ars.pressed.connect(func() -> void:
+		Audio.play("ui_click")
+		get_tree().change_scene_to_file("res://scenes/arsenal.tscn"))
+	ui.add_child(ars)
+
 	var hint := UIKit.small(Loc.t("tap_part"), 20, Color(1, 1, 1, 0.75))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UIKit.span_top(hint, 96, 30)

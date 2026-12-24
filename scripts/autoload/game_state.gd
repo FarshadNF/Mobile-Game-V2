@@ -39,6 +39,7 @@ var best_mult: int = 0
 var win_streak: int = 0
 var best_streak: int = 0
 var stars_total: int = 0
+var gears: int = 0           # second currency: earned only (lieutenants, bosses, missions, chests)
 var star_chest: int = 0          # progress toward the next star chest
 var seen: Dictionary = {}        # enemy kinds already introduced
 
@@ -47,6 +48,7 @@ var seen: Dictionary = {}        # enemy kinds already introduced
 var no_ads: bool = false
 var starter_bought: bool = false
 var gun_levels: Dictionary = {}     # gun name -> level 1..10
+var main_gun := "nails"             # the gun every level starts with
 
 # --------------------------------------------------------------- missions ---
 var missions: Array = []
@@ -229,6 +231,11 @@ func streak_mult(streak: int) -> float:
 	return 1.0 + minf(ConfigBalance.STREAK_MAX, ConfigBalance.STREAK_STEP * float(maxi(streak - 1, 0)))
 
 
+func add_gears(n: int) -> void:
+	gears = maxi(0, gears + n)
+	save_game()
+
+
 func add_stars(n: int) -> void:
 	stars_total += n
 	star_chest += n
@@ -249,6 +256,7 @@ func open_star_chest() -> int:
 	star_chest -= ConfigBalance.STAR_CHEST_SIZE
 	var r := star_chest_reward()
 	add_coins(r)
+	gears += 3                    # every star chest also holds a few gears
 	save_game()
 	return r
 
@@ -414,8 +422,8 @@ func to_dict() -> Dictionary:
 		"total_pigeons": total_pigeons, "total_bosses": total_bosses, "total_cows": total_cows,
 		"total_gates": total_gates, "best_squad": best_squad, "best_mult": best_mult,
 		"missions": missions, "mission_day": mission_day, "daily_claim_day": daily_claim_day,
-		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads, "starter_bought": starter_bought, "gun_levels": gun_levels,
-		"win_streak": win_streak, "best_streak": best_streak, "stars_total": stars_total,
+		"daily_streak": daily_streak, "settings": settings, "lang": lang, "no_ads": no_ads, "starter_bought": starter_bought, "gun_levels": gun_levels, "main_gun": main_gun,
+		"win_streak": win_streak, "best_streak": best_streak, "stars_total": stars_total, "gears": gears,
 		"star_chest": star_chest, "seen": seen, "parts": parts, "medals": medals, "best_scores": best_scores,
 	}
 
@@ -446,6 +454,7 @@ func load_game() -> void:
 	no_ads = bool(d.get("no_ads", false))
 	starter_bought = bool(d.get("starter_bought", false))
 	gun_levels = d.get("gun_levels", {}) if d.get("gun_levels", {}) is Dictionary else {}
+	main_gun = str(d.get("main_gun", "nails"))
 	lang = str(d.get("lang", ""))
 	var saved_s: Variant = d.get("settings", {})
 	if typeof(saved_s) == TYPE_DICTIONARY:
@@ -459,7 +468,7 @@ func load_game() -> void:
 	best_level = maxi(level, int(d.get("best_level", level)))
 	for k in ["total_runs", "total_levels", "total_coins", "total_pigeons", "total_bosses",
 			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak",
-			"win_streak", "best_streak", "stars_total", "star_chest"]:
+			"win_streak", "best_streak", "stars_total", "star_chest", "gears"]:
 		set(k, maxi(0, int(d.get(k, 0))))
 	var sn: Variant = d.get("seen", {})
 	if typeof(sn) == TYPE_DICTIONARY:
@@ -498,11 +507,13 @@ func reset_progress() -> void:
 	best_level = 1
 	upgrades = {"squad": 0, "power": 0, "income": 0}
 	parts = {"wings": 1, "engine": 1, "body": 1, "gun": 1}
+	gun_levels = {}
+	main_gun = "nails"
 	medals = {}
 	best_scores = {}
 	for k in ["total_runs", "total_levels", "total_coins", "total_pigeons", "total_bosses",
 			"total_cows", "total_gates", "best_squad", "best_mult", "daily_streak",
-			"win_streak", "best_streak", "stars_total", "star_chest"]:
+			"win_streak", "best_streak", "stars_total", "star_chest", "gears"]:
 		set(k, 0)
 	seen = {}
 	missions = []
@@ -512,3 +523,22 @@ func reset_progress() -> void:
 	tier_changed.emit(tier)
 	save_game()
 	_refresh_daily()
+
+
+## Raise a gun one level if the player can pay. Returns true on success.
+func upgrade_gun(w: String) -> bool:
+	if FlightCfg.gun_level(w) >= FlightCfg.GUN_LV_MAX:
+		return false
+	var c := FlightCfg.gun_cost(w)
+	if coins < int(c[0]) or gears < int(c[1]):
+		return false
+	coins -= int(c[0])
+	gears -= int(c[1])
+	gun_levels[w] = FlightCfg.gun_level(w) + 1
+	save_game()
+	return true
+
+
+func gun_unlocked(w: String) -> bool:
+	return best_level >= int(FlightCfg.GUN_UNLOCK.get(w, 999))
+

@@ -156,6 +156,11 @@ func _process(delta: float) -> void:
 		"storm": _tick_storm(delta)
 		"kite":
 			position.x = view.x * 0.5 + sin(t * 1.3) * (view.x * 0.5 - span * 0.5 - 30.0)
+			_fire_t -= delta
+			if _fire_t <= 0.0 and cost > 0 and position.y > 60.0:
+				_fire_t = 2.4
+				for sx: float in [-1.0, 1.0]:
+					shoot.emit(global_position + Vector2(sx * span * 0.3, 30), Vector2(0, 250), "ribbon", cost)
 
 
 func _tick_crow(delta: float) -> void:
@@ -176,6 +181,11 @@ func _tick_crow(delta: float) -> void:
 				_state = 2
 				_st = 0.0
 				Audio.play_gap("sfx_pigeon_dive", 0.3, 1.2, -8.0)
+				# as it tips into the dive it flicks three feathers ahead
+				if target != null and cost > 0:
+					var fd := (target.position - global_position).normalized()
+					for a: float in [-0.28, 0.0, 0.28]:
+						shoot.emit(global_position + fd * 30.0, fd.rotated(a) * 340.0, "feather", cost)
 		2:   # dive
 			position.y += 1100.0 * delta
 			if position.y > view.y + 80.0:
@@ -188,8 +198,13 @@ func _tick_bomber(delta: float) -> void:
 	position.y = 170.0 + sin(t * 1.5) * 10.0
 	_fire_t -= delta
 	if _fire_t <= 0.0 and position.x > 40.0 and position.x < view.x - 40.0:
-		_fire_t = 0.85
-		shoot.emit(global_position + Vector2(0, 40), Vector2(0, 430), "water", cost)
+		_fire_t = 1.25
+		# water bombs lobbed where the plane is heading: a target ring shows the spot
+		var aim := global_position + Vector2(0, 360)
+		if target != null:
+			var lead := Vector2(target.vel.x * 0.55, 0) if target is HeroPlane else Vector2.ZERO
+			aim = target.position + lead
+		shoot.emit(global_position + Vector2(0, 40), aim - (global_position + Vector2(0, 40)), "waterbomb", cost)
 	if (_dir > 0.0 and position.x > view.x + 120.0) or (_dir < 0.0 and position.x < -120.0):
 		alive = false
 		queue_free()
@@ -258,7 +273,7 @@ func _draw_crow() -> void:
 			dash0 += 36.0
 	if Art.has("enemy_crow_f1"):
 		# real wing beats; wings tucked in for the dive
-		var fr := 3 if _state == 2 else 1 + int(t * (14.0 if _state == 1 else 8.0)) % 2
+		var fr := 3 if _state == 2 else 1 + int(t * (14.0 if _state == 1 else 8.0)) % 2      # frame 3 is the tucked dive pose
 		if art("enemy_crow_f%d" % fr, 76.0 if _state == 2 else 96.0):
 			return
 	if art("enemy_crow", 70.0 if _state == 2 else 84.0, Vector2.ZERO, 0.0, 0.9 + 0.1 * sin(t * 12.0)):

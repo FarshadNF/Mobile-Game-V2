@@ -103,6 +103,10 @@ func build(p_game: Node, p_res: Dictionary, quip: String, can_revive: bool) -> v
 	crow.add_child(coins_lbl)
 	_target = int(res["total"])
 
+	if int(res.get("gears", 0)) > 0:
+		var gl := UIKit.label(Loc.t("gears_line") % Loc.num(int(res["gears"])), 30, Color(0.55, 0.78, 1.0))
+		gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(gl)
 	if int(res.get("bounty", 0)) > 0:
 		var bl := UIKit.label(Loc.t("bounty_line") % Loc.num(int(res["bounty"])), 30, UIKit.GOLD)
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

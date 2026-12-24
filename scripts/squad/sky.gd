@@ -92,6 +92,27 @@ var home_start := true
 var chunk_seed := 0          # the level number, so each level has its own order
 
 
+var finish_j := -1            # chunk index replaced by the world's finish tile
+var finish_key := ""
+
+
+## Put the finish tile (finish_w<N>) into the first chunk that is still off
+## screen. Returns the screen y of its painted finish line (40% from the
+## tile's top), or NAN when this level does not use painted chunks.
+func plant_finish(key: String) -> float:
+	var kind: String = theme.get("kind", "meadow")
+	if not Art.has(key) or _count_art("map_%s_" % kind, 16) == 0:
+		return NAN
+	var t0 := Art.tex("map_%s_01" % kind)
+	var ch := view.x * t0.get_size().y / t0.get_size().x
+	var pitch := ch - SEAM
+	var j := int(floor((offset + view.y) / pitch)) + 1
+	finish_j = j
+	finish_key = key
+	var bottom := view.y + offset - float(j) * pitch
+	return bottom - ch + 0.4 * ch
+
+
 func _chunk_at(j: int, n: int) -> Array:
 	while _chunk_seq.size() <= j:
 		var i := _chunk_seq.size()
@@ -122,6 +143,9 @@ func _draw_chunks(kind: String, n: int) -> void:
 	for j in range(j0, j1 + 1):                 # lower pieces first, upper fade over them
 		var c := _chunk_at(j, n)
 		var tex := Art.tex("map_%s_%02d" % [kind, int(c[0]) + 1])
+		if j == finish_j:
+			tex = Art.tex(finish_key)
+			c = [0, false]
 		var bottom := view.y + offset - float(j) * pitch
 		var top := bottom - ch
 		var flip := bool(c[1])

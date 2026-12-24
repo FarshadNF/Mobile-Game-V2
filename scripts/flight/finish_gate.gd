@@ -14,6 +14,8 @@ var mode := "finish"        # "finish" | "pit"
 var world := 1
 var t := 0.0
 var used := false
+var painted := false          # the finish line is painted into the ground tile
+var crossed := false
 
 
 func _process(delta: float) -> void:
@@ -28,46 +30,35 @@ func _draw() -> void:
 		_draw_gate()
 
 
+## The finish line on the ground. When the world's finish tile is painted
+## (finish_w<N>) only the flags and confetti are drawn here; otherwise a
+## chequered strip across the whole width with a pole and flag at each end.
 func _draw_gate() -> void:
-	var key := "finish_gate_w%d" % world
-	if Art.has(key):
-		Art.draw_centered(self, key, Vector2.ZERO, 720.0)
-		return
-	var half := 330.0
-	# poles (shadow first)
+	var half := 360.0
+	if not painted:
+		draw_rect(Rect2(-half, -30.0 + 8.0, half * 2.0, 60.0), Color(0, 0, 0, 0.18))
+		var n := 24
+		for i in n:
+			for j in 2:
+				var c := Color(0.98, 0.95, 0.88) if (i + j) % 2 == 0 else Color(0.16, 0.17, 0.22)
+				draw_rect(Rect2(-half + half * 2.0 * float(i) / float(n), -30.0 + 30.0 * float(j), half * 2.0 / float(n) + 0.5, 30.0), c)
+		draw_line(Vector2(-half, -32.0), Vector2(half, -32.0), INK, 4.0)
+		draw_line(Vector2(-half, 32.0), Vector2(half, 32.0), INK, 4.0)
+	# a pole with a waving chequered flag at each end
 	for sx: float in [-1.0, 1.0]:
-		var x := sx * half
-		draw_rect(Rect2(x - 10.0 + 14.0, -120.0 + 22.0, 20.0, 230.0), Color(0, 0, 0, 0.22))
-		draw_rect(Rect2(x - 12.0, -122.0, 24.0, 234.0), INK)
-		for i in 9:
-			draw_rect(Rect2(x - 9.0, -119.0 + i * 25.0, 18.0, 12.5), Color(0.93, 0.24, 0.2))
-			draw_rect(Rect2(x - 9.0, -106.5 + i * 25.0, 18.0, 12.5), Color(0.98, 0.95, 0.88))
-		draw_circle(Vector2(x, -128.0), 16.0, INK)
-		draw_circle(Vector2(x, -128.0), 12.0, Color(1.0, 0.8, 0.25))
-	# bunting rope, sagging and swaying
-	var sway := sin(t * 2.0) * 6.0
-	var rope := PackedVector2Array()
-	for i in 25:
-		var u := float(i) / 24.0
-		rope.append(Vector2(lerpf(-half, half, u), 40.0 + sin(u * PI) * (34.0 + sway)))
-	draw_polyline(rope, INK, 3.0, true)
-	var cols := [Color(0.93, 0.24, 0.2), Color(1.0, 0.8, 0.25), Color(0.3, 0.7, 0.95), Color(0.45, 0.8, 0.35)]
-	for i in range(1, 24, 2):
-		var a := rope[i]
-		var b := rope[i + 1]
-		var tip := (a + b) * 0.5 + Vector2(0, 26.0)
-		draw_colored_polygon(PackedVector2Array([a, b, tip]), cols[(i / 2) % 4])
-		draw_polyline(PackedVector2Array([a, tip, b]), INK, 2.0, true)
-	# chequered banner
-	var bw := half * 2.0 - 40.0
-	var top := -118.0
-	draw_rect(Rect2(-bw * 0.5 + 10.0, top + 12.0, bw, 64.0), Color(0, 0, 0, 0.2))
-	draw_rect(Rect2(-bw * 0.5 - 4.0, top - 4.0, bw + 8.0, 64.0), INK)
-	var n := 20
-	for i in n:
-		for j in 2:
-			var c := Color(0.98, 0.95, 0.88) if (i + j) % 2 == 0 else Color(0.16, 0.17, 0.22)
-			draw_rect(Rect2(-bw * 0.5 + bw * float(i) / float(n), top + 28.0 * float(j), bw / float(n) + 0.5, 28.0), c)
+		var base := Vector2(sx * (half - 34.0), 10.0)
+		draw_circle(base + Vector2(8, 10), 16.0, Color(0, 0, 0, 0.22))
+		draw_line(base, base + Vector2(0, -120.0), INK, 9.0)
+		draw_line(base, base + Vector2(0, -120.0), Color(0.93, 0.24, 0.2), 5.0)
+		var wave := sin(t * 6.0 + sx) * 8.0
+		var fl := base + Vector2(0, -118.0)
+		var dirx := -sx
+		for i in 4:
+			for j in 3:
+				var c2 := Color(0.98, 0.95, 0.88) if (i + j) % 2 == 0 else Color(0.16, 0.17, 0.22)
+				var p0 := fl + Vector2(dirx * float(i) * 13.0, float(j) * 12.0 + sin(t * 6.0 + float(i)) * 3.0 + wave * float(i) / 4.0)
+				draw_rect(Rect2(p0 - Vector2(6.5 if dirx < 0 else 0.0, 0), Vector2(13, 12)), c2)
+		draw_circle(base + Vector2(0, -124.0), 7.0, Color(1.0, 0.8, 0.25))
 
 
 func _draw_pit() -> void:
