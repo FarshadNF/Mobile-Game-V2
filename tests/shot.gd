@@ -43,6 +43,8 @@ func _ready() -> void:
 		await _foes()
 	if what == "coo":
 		await _coo()
+	if what == "review":
+		await _review()
 	if what == "arsenal":
 		GameState.best_level = 30
 		GameState.level = 30
@@ -725,3 +727,59 @@ func _attacks() -> void:
 	await _wait(3)
 	await _snap(sv, "attacks")
 	sv.queue_free()
+
+
+## Every screen, for the tidiness review.
+func _review() -> void:
+	GameState.best_level = 30
+	GameState.gears = 12
+	var sv := _vp()
+	var m: Node = load("res://scenes/menu.tscn").instantiate()
+	sv.add_child(m)
+	await _wait(40)
+	await _snap(sv, "r_menu")
+	for f in ["_open_settings", "_open_missions", "_open_daily", "_open_event"]:
+		m.call(f)
+		await _wait(25)
+		await _snap(sv, "r" + f)
+		m.call("_close_modal")
+		await _wait(10)
+	sv.queue_free()
+	for sc in ["workshop", "arsenal", "shop", "rally_map"]:
+		var v := _vp()
+		var n: Node = load("res://scenes/%s.tscn" % sc).instantiate()
+		v.add_child(n)
+		await _wait(40)
+		await _snap(v, "r_" + sc)
+		v.queue_free()
+	GameState.level = 3
+	var fv := _vp()
+	var g: Node = load("res://scenes/flight.tscn").instantiate()
+	fv.add_child(g)
+	await _wait(30)
+	await _snap(fv, "r_ready")
+	g.bot = true
+	g.start()
+	await _wait(240)
+	await _snap(fv, "r_play")
+	g._toggle_pause()
+	await _wait(20)
+	await _snap(fv, "r_pause")
+	g._toggle_pause()
+	await _wait(10)
+	g._win()
+	await _wait(90)
+	await _snap(fv, "r_win")
+	fv.queue_free()
+	var lv := _vp()
+	var g2: Node = load("res://scenes/flight.tscn").instantiate()
+	lv.add_child(g2)
+	await _wait(30)
+	g2.bot = true
+	g2.start()
+	await _wait(60)
+	g2._lose()
+	await _wait(90)
+	await _snap(lv, "r_lose")
+	lv.queue_free()
+

@@ -29,7 +29,7 @@ func _ready() -> void:
 	var ins := UIKit.safe_insets()
 	# the pad sits in the free band between the meta card and the PLAY block
 	var free_top := (380.0 if Art.has("logo_emblem") else 250.0) + ins.x
-	var free_bot := view.y - ins.y - (NAV_H + 16.0 + 124.0 + 12.0 + 96.0) - 10.0
+	var free_bot := view.y - ins.y - (NAV_H + 16.0 + 124.0 + 12.0 + 100.0) - 10.0
 	parade = HeroPlane.new()
 	var use_yard := MenuYard.available()
 	var py := (free_top + free_bot) * 0.5 - 5.0
@@ -96,13 +96,6 @@ func _build_ui() -> void:
 	var ink := Color(0.106, 0.149, 0.286)
 
 	# top bar: the three currencies and settings ------------------------------
-	var top_shade := ColorRect.new()
-	top_shade.color = Color(0.06, 0.08, 0.16, 0.42)
-	top_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.span_top(top_shade, 0, 0, 0)
-	top_shade.offset_top = 0
-	top_shade.offset_bottom = 104 + ins.x
-	ui.add_child(top_shade)
 	var cp := _currency("coin", PILL_W, 14, true)
 	coins_lbl = cp
 	gears_lbl = _currency("gear_coin", PILL_W, 14 + PILL_W + 8, false)
@@ -159,7 +152,7 @@ func _build_ui() -> void:
 	var block := UIKit.vbox(12)
 	block.alignment = BoxContainer.ALIGNMENT_END
 	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.span_bottom(block, NAV_H + 16.0, 96 + 12 + 124, 80)
+	UIKit.span_bottom(block, NAV_H + 16.0, 100 + 12 + 124, 80)
 	ui.add_child(block)
 	_build_level_card(block)
 	var play := UIKit.primary_button("", 124, 56)
@@ -402,7 +395,7 @@ func _go_map() -> void:
 ## The card above PLAY: where you are, and the star chest you are filling.
 func _build_level_card(into: Control) -> void:
 	var card := PanelContainer.new()
-	var csb := UIKit.kit_box("card_level", 50.0, 30.0, Vector4(40, 14, 20, 10))
+	var csb := UIKit.kit_box("card_level", 50.0, 30.0, Vector4(44, 26, 20, 12))
 	if csb == null:
 		csb = UIKit.box(Color(0.98, 0.94, 0.84), 20, Color(0.45, 0.3, 0.18), 5)
 		csb.content_margin_left = 22
@@ -413,7 +406,7 @@ func _build_level_card(into: Control) -> void:
 		(csb as StyleBoxTexture).texture_margin_right = 110.0
 		card.layout_direction = Control.LAYOUT_DIRECTION_LTR    # chest socket is on the right of the art
 	card.add_theme_stylebox_override("panel", csb)
-	card.custom_minimum_size.y = 96
+	card.custom_minimum_size.y = 100
 	into.add_child(card)
 	var hb := UIKit.hbox(12)
 	card.add_child(hb)

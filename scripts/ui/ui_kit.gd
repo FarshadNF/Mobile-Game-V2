@@ -125,9 +125,13 @@ static func candy(col: Color, pressed: bool = false, radius: int = 28, lip: int 
 	# the Sky Junkers kit (GPT pack 29): riveted painted-metal plates by colour
 	var kk := kit_colour(col)
 	if kk != "" and Art.has("kit_btn_" + kk):
-		var ks := Art.stylebox("kit_btn_%s%s" % [kk, "_d" if pressed else ""], Color.WHITE if col.v < 0.95 else Color(1.06, 1.06, 1.06), 34.0, false, 30.0)
+		# plates pre-scaled to 84 px high (kit_btn_*_s) so the 9-slice corners stay small and true
+		var bk := "kit_btn_%s%s_s" % [kk, "_d" if pressed else ""]
+		var ks := Art.stylebox(bk if Art.has(bk) else bk.trim_suffix("_s"), Color.WHITE if col.v < 0.95 else Color(1.06, 1.06, 1.06), 20.0, false, 20.0)
+		if ks != null and kk == "purple":
+			ks.texture_margin_left = 76.0      # keep the round TV socket whole (never stretched)
 		if ks != null:
-			ks.content_margin_left = 26.0
+			ks.content_margin_left = 78.0 if kk == "purple" else 26.0     # the purple ad plate has a TV socket at its left end
 			ks.content_margin_right = 26.0
 			ks.content_margin_top = 12.0 if pressed else 8.0
 			ks.content_margin_bottom = 10.0 if pressed else 14.0
@@ -332,6 +336,24 @@ static func round_icon_button(icon_kind: String, size: int = 84) -> Button:
 
 ## Little "optional ad" badge drawn on a button's corner.
 static func ad_badge(b: Control) -> void:
+	# every "watch a video" button wears the same purple ad plate (kit)
+	if b is Button and Art.has("kit_btn_purple"):
+		for st: String in ["normal", "hover", "pressed"]:
+			(b as Button).add_theme_stylebox_override(st, candy(PURPLE, st == "pressed"))
+		# the TV icon sits in the plate's round socket at its left end
+		var tv := TextureRect.new()
+		tv.texture = Art.tex("icon_ad")
+		tv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tv.anchor_top = 0.5
+		tv.anchor_bottom = 0.5
+		tv.offset_left = 30
+		tv.offset_right = 64
+		tv.offset_top = -19
+		tv.offset_bottom = 15
+		b.add_child(tv)
+		return
 	var badge := UIIcon.make("ad", 34.0)
 	badge.anchor_left = 1.0
 	badge.anchor_right = 1.0
@@ -375,15 +397,22 @@ static func pill(fill: Color = Color(0, 0, 0, 0.35)) -> PanelContainer:
 
 
 ## Coin counter pill: [coin icon] 12.5K
-static func coin_pill(size: int = 34) -> Array:
+static func coin_pill(size: int = 34, icon: String = "coin") -> Array:
 	var p := pill()
+	var painted := kit_box("kit_pill", 0.0, 0.0, Vector4(2, 2, 16, 2))
+	if painted != null:
+		# the kit's capsule (drawn whole): the icon sits in its left socket
+		p.add_theme_stylebox_override("panel", painted)
+		p.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
+	hb.add_theme_constant_override("separation", 6)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(hb)
-	hb.add_child(UIIcon.make("coin", float(size) * 1.15))
+	hb.add_child(UIIcon.make(icon, float(size) * (1.6 if painted != null else 1.15)))
 	var l := label(Loc.num(0), size, GOLD)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(l)
 	return [p, l]
 

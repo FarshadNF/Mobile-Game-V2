@@ -103,7 +103,8 @@ func _build() -> void:
 	_dim_to = 0.5
 
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UIKit.panel_box(26))
+	var slim := UIKit.kit_box("kit_inset_s", 34.0, -1.0, Vector4(26, 22, 26, 22))
+	_panel.add_theme_stylebox_override("panel", slim if slim != null else UIKit.panel_box(26))
 	_panel.position = Vector2(20, view.y - 330)
 	_panel.size = Vector2(view.x - 40, 250)
 	_panel.custom_minimum_size = _panel.size

@@ -88,13 +88,6 @@ func _build_ui() -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ui)
 	UIKit.fill_parent(ui)
-	var shade := ColorRect.new()
-	shade.color = Color(0.06, 0.08, 0.16, 0.55)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.span_top(shade, 0, 118, 0)
-	shade.offset_bottom = 118 + UIKit.safe_insets().x
-	shade.offset_top = 0
-	ui.add_child(shade)
 	var back := UIKit.icon_button("", "back", UIKit.PANEL_HI, 84, 30)
 	UIKit.corner(back, "tl", 84, 84, 18, 16)
 	back.pressed.connect(_back)

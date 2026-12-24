@@ -31,8 +31,8 @@ func _ready() -> void:
 	UIKit.corner(back, "tl", 80, 80, 18, 16)
 	back.pressed.connect(_back)
 	add_child(back)
-	coins_lbl = _pill("coin", 200, 116)
-	gears_lbl = _pill("gear_coin", 150, 330)
+	coins_lbl = _pill("coin", 190, 116)
+	gears_lbl = _pill("gear_coin", 190, 316)
 	var head := UIKit.title(Loc.t("arsenal"), 58, UIKit.GOLD)
 	UIKit.span_top(head, 104, 72)
 	add_child(head)
@@ -59,17 +59,10 @@ func _ready() -> void:
 
 
 func _pill(icon: String, w: float, x: float) -> Label:
-	var p := UIKit.pill()
-	var hb := UIKit.hbox(6)
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(hb)
-	hb.add_child(UIIcon.make(icon, 40))
-	var l := UIKit.label("0", 28, UIKit.GOLD)
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hb.add_child(l)
-	UIKit.corner(p, "tl", w, 60, x, 26)
-	add_child(p)
-	return l
+	var cp: Array = UIKit.coin_pill(28, icon)
+	UIKit.corner(cp[0], "tl", w, 56, x, 28)
+	add_child(cp[0])
+	return cp[1]
 
 
 func _build() -> void:
@@ -129,7 +122,8 @@ func _card(w: String) -> Control:
 	var lrow := UIKit.hbox(10)
 	mid.add_child(lrow)
 	lrow.add_child(UIKit.label(Loc.f("gun_lv", [lv]), 20, ink, 0))
-	lrow.add_child(UIKit.label(Loc.f("gun_dmg", [int(round((FlightCfg.gun_lv_dmg(w) - 1.0) * 100.0))]), 20, Color(0.2, 0.5, 0.2), 0))
+	if lv > 1:
+		lrow.add_child(UIKit.label(Loc.f("gun_dmg", [int(round((FlightCfg.gun_lv_dmg(w) - 1.0) * 100.0))]), 20, Color(0.2, 0.5, 0.2), 0))
 	var pips := HBoxContainer.new()
 	pips.add_theme_constant_override("separation", 3)
 	mid.add_child(pips)

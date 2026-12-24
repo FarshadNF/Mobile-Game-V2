@@ -132,7 +132,7 @@ func build(p_game: Node, p_res: Dictionary, quip: String, can_revive: bool) -> v
 
 	var row2 := UIKit.hbox(14)
 	vb.add_child(row2)
-	var hb := UIKit.icon_button(Loc.t("workshop"), "hangar", UIKit.PURPLE, 88, 28)
+	var hb := UIKit.icon_button(Loc.t("workshop"), "hangar", UIKit.PANEL_HI, 88, 28)   # purple is kept for ads only
 	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.pressed.connect(func() -> void: game.leave("res://scenes/workshop.tscn"))
 	row2.add_child(hb)

@@ -14,7 +14,7 @@ const BG_SC := 0.85
 ## Bottom block (anchored to the screen bottom): play button, card, tabs.
 const PLAY_H := 100.0
 const CARD_H := 250.0
-const TABS_H := 92.0
+const TABS_H := 104.0
 ## Level badges sit OUTSIDE the plane with a short leader line (screen units
 ## from the part's centre), so they never cover another part.
 const BADGE_OFF := {"wings": Vector2(-78, -40), "engine": Vector2(86, -46),
@@ -133,13 +133,6 @@ func _build() -> void:
 	layer.add_child(ui)
 	UIKit.fill_parent(ui)
 
-	# readable header strip over the busy tool wall
-	var strip := ColorRect.new()
-	strip.color = Color(0.06, 0.05, 0.1, 0.62)
-	strip.position = Vector2.ZERO
-	strip.size = Vector2(view.x, 134 + UIKit.safe_insets().x)
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.add_child(strip)
 	var back := UIKit.icon_button("", "back", UIKit.PANEL_HI, 84, 30)
 	UIKit.corner(back, "tl", 84, 84, 18, 14)
 	back.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/menu.tscn"))
@@ -154,18 +147,6 @@ func _build() -> void:
 	coins_lbl = cp[1]
 	ui.add_child(cp[0])
 
-	# the arsenal: gun levels, damage types, which gun to start with
-	var ars := UIKit.icon_button(Loc.t("arsenal"), "pickup_gun", UIKit.ORANGE, 70, 24)
-	UIKit.corner(ars, "br", 230, 64, 18, 20.0 + PLAY_H + 12.0 + CARD_H + 12.0 + TABS_H + 12.0)
-	ars.pressed.connect(func() -> void:
-		Audio.play("ui_click")
-		get_tree().change_scene_to_file("res://scenes/arsenal.tscn"))
-	ui.add_child(ars)
-
-	var hint := UIKit.small(Loc.t("tap_part"), 20, Color(1, 1, 1, 0.75))
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIKit.span_top(hint, 96, 30)
-	ui.add_child(hint)
 
 	# hotspots on the plane
 	for sock: String in FlightCfg.SOCKETS:
@@ -179,24 +160,54 @@ func _build() -> void:
 
 	# tabs: one icon per part
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 12)
+	tabs.add_theme_constant_override("separation", 10)
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	UIKit.span_bottom(tabs, 20.0 + PLAY_H + 12.0 + CARD_H + 12.0, TABS_H, 18)
 	ui.add_child(tabs)
 	for sock: String in FlightCfg.SOCKETS:
 		var tb := Button.new()
-		tb.custom_minimum_size = Vector2(160, 92)
+		tb.custom_minimum_size = Vector2(104, 104)
 		tb.focus_mode = Control.FOCUS_NONE
 		tb.pressed.connect(_select.bind(sock))
 		var ic := PartIcon.new()
 		ic.part = HOT[sock] if sock != "wings" else "wing_l"
 		ic.tier = GameState.part_tier(sock)
-		ic.icon_scale = 0.9 if sock != "body" else 1.3
+		ic.icon_scale = {"wings": 1.0, "engine": 1.15, "body": 1.45, "gun": 1.8}.get(sock, 1.0)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
 		tb.add_child(ic)
 		tabs.add_child(tb)
 		_tabs[sock] = tb
+	# the 5th tab: the arsenal (gun levels, damage types, the gun you start with)
+	var at := Button.new()
+	at.custom_minimum_size = Vector2(104, 104)
+	at.focus_mode = Control.FOCUS_NONE
+	for st: String in ["normal", "hover", "pressed"]:
+		at.add_theme_stylebox_override(st, _tab_box(false))
+	var av := UIKit.vbox(0)
+	av.alignment = BoxContainer.ALIGNMENT_CENTER
+	av.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	at.add_child(av)
+	UIKit.fill_parent(av)
+	var acc := CenterContainer.new()
+	acc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	av.add_child(acc)
+	var ai := TextureRect.new()
+	ai.texture = Art.tex("pickup_weapon_darts")
+	ai.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ai.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ai.custom_minimum_size = Vector2(52, 52)
+	ai.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	acc.add_child(ai)
+	var al := UIKit.label(Loc.t("arsenal"), 16, Color.WHITE)
+	al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIKit.fit_text(al, 92.0, 16)
+	al.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	av.add_child(al)
+	at.pressed.connect(func() -> void:
+		Audio.play("ui_click")
+		get_tree().change_scene_to_file("res://scenes/arsenal.tscn"))
+	tabs.add_child(at)
 
 	var card := UIKit.card(22, UIKit.PANEL, false)
 	ui.add_child(card)
@@ -237,8 +248,7 @@ func _refresh() -> void:
 		h.chosen = sock == selected
 		h.queue_redraw()
 		var tb: Button = _tabs[sock]
-		tb.add_theme_stylebox_override("normal", UIKit.box(Color(1.0, 0.8, 0.3, 0.9) if sock == selected else Color(0.07, 0.06, 0.12, 0.75), 18,
-			Color(1, 0.85, 0.55, 0.6), 3))
+		tb.add_theme_stylebox_override("normal", _tab_box(sock == selected))
 		tb.add_theme_stylebox_override("hover", tb.get_theme_stylebox("normal"))
 		tb.add_theme_stylebox_override("pressed", tb.get_theme_stylebox("normal"))
 	for c in _detail.get_children():
@@ -464,3 +474,13 @@ class PipBar extends Control:
 			if lvl % FlightCfg.LEVELS_PER_TIER == 0:
 				r = r.grow(1.5)
 			draw_rect(r, col)
+
+
+## A part tab: the kit's cream tab when chosen, the darker one otherwise.
+func _tab_box(on: bool) -> StyleBox:
+	# chosen = the light wooden tile; the others = the navy rail frame (same family as the menu)
+	var k := UIKit.kit_box("kit_tile" if on else "rail_frame", 40.0, 40.0, Vector4(8, 8, 8, 8))
+	if k != null:
+		return k
+	return UIKit.box(Color(1.0, 0.8, 0.3, 0.9) if on else Color(0.07, 0.06, 0.12, 0.75), 18, Color(1, 0.85, 0.55, 0.6), 3)
+
