@@ -151,12 +151,12 @@ func _draw() -> void:
 			# wing beats ripple from the leader back along both arms, mirrored
 			var arm: int = _arm[i] if i < _arm.size() else 0
 			Art.draw_centered(self, "%s_f%d" % [pkey, SquadThing.flap_frame(t * 10.0 - float(arm) * 0.7)], p, 84.0, 0.0,
-				Color(1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash))
+				Color(1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash))
 			continue
 		if Art.has(pkey):
 			var f := flap * (1.0 if i % 2 == 0 else -1.0)
 			Art.draw_centered(self, pkey, p, 78.0, 0.0,
-				Color(1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash), 0.86 + 0.14 * f)
+				Color(1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash), 0.86 + 0.14 * f)
 			continue
 		draw_set_transform(p, 0.0, Vector2(1.5, 1.5))
 		_pigeon(Vector2.ZERO, flap * (1.0 if i % 2 == 0 else -1.0))

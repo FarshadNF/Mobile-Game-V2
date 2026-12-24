@@ -59,6 +59,8 @@ static func ready(k: String) -> bool:
 		"coo": return Art.has("lt_coo_body")
 		"scarecrow": return Art.has("lt_scare_body")
 		"hotair": return Art.has("lt_hot_balloon")
+		"lid": return Art.has("lt_lid_body")
+		"gnome": return Art.has("lt_gnome_cart")
 		"king", "mama", "mother", "storm": return true
 	return false
 
@@ -84,6 +86,8 @@ func setup(p_kind: String, p_hp: float, p_level: int, p_view_w: float, p_target:
 		target_y = 450.0
 	elif kind == "hotair":
 		target_y = 400.0
+	elif kind == "lid" or kind == "gnome":
+		target_y = 365.0
 	if mega:
 		scale = Vector2(1.15, 1.15)
 
@@ -113,6 +117,10 @@ func hit_test(p: Vector2) -> bool:
 		"scarecrow": return absf(lp.x) < 130.0 and lp.y > -160.0 and lp.y < 175.0
 		"hotair": return absf(lp.x) < 115.0 and lp.y > -270.0 and lp.y < 190.0
 		"coo": return absf(lp.x) < 130.0 and absf(lp.y) < 140.0
+		"lid":
+			_blocked = _lid_held() and absf(lp.x - _lid_x()) < LID_R and lp.y > -20.0
+			return absf(lp.x) < 130.0 and lp.y > -100.0 and lp.y < (150.0 if _blocked else 100.0)
+		"gnome": return absf(lp.x) < 95.0 and lp.y > -110.0 and lp.y < 150.0
 	return absf(lp.x) < 140.0 and absf(lp.y) < 100.0
 
 
@@ -132,9 +140,16 @@ func hit(dmg: float) -> bool:
 					shield = false
 					Audio.play("boss", 1.3, -2.0)
 		return true
+	if _blocked:
+		# CLANG: the dustbin lid eats most of the shot
+		_blocked = false
+		_lid_shake = 1.0
+		dmg *= 0.15
+		Audio.play_gap("sfx_plate_break", 0.16, 1.5, -12.0)
+	else:
+		hit_flash = 1.0
+		_hurt = 0.4
 	hp -= dmg
-	hit_flash = 1.0
-	_hurt = 0.4
 	if phase == 1 and allow_phase2 and hp <= max_hp * phase_threshold():
 		_enter_phase2()
 	if hp <= 0.0:
@@ -199,7 +214,10 @@ func _process(delta: float) -> void:
 		rotation = lerp_angle(rotation, _droop + 0.06 * sin(t * 1.7), clampf(delta * 3.0, 0.0, 1.0))
 	if _enter < 1.0:
 		return
-	if kind in ["king", "coo", "scarecrow", "hotair"] and _tele >= 0.0:
+	_lid_away = maxf(0.0, _lid_away - delta)
+	_lid_shake = maxf(0.0, _lid_shake - delta * 6.0)
+	_tick_gnome_burst(delta)
+	if kind in ["king", "coo", "scarecrow", "hotair", "lid", "gnome"] and _tele >= 0.0:
 		_tele += delta / TELE_SECS
 		if _tele >= 1.0:
 			_tele = -1.0
@@ -207,12 +225,14 @@ func _process(delta: float) -> void:
 				"coo": _coo_do(_tele_kind)
 				"scarecrow": _scare_do(_tele_kind)
 				"hotair": _hot_do(_tele_kind)
+				"lid": _lid_do(_tele_kind)
+				"gnome": _gnome_do(_tele_kind)
 				_: _king_do(_tele_kind)
 		return
 	_atk_t -= delta
 	if _atk_t <= 0.0:
 		# enrage: an under-powered plane can't stall a boss forever
-		_atk_t = interval * (0.55 if t > (55.0 if kind in ["coo", "scarecrow", "hotair"] else 75.0) else 1.0)
+		_atk_t = interval * (0.55 if t > (55.0 if kind in ["coo", "scarecrow", "hotair", "lid", "gnome"] else 75.0) else 1.0)
 		_attack()
 	if phase == 2 and kind == "king":
 		_summon_t -= delta
@@ -339,6 +359,23 @@ func _attack() -> void:
 		"hotair":
 			_tele_kind = "eggs"
 			_tele = 0.0
+		"lid":
+			if _lid_away > 0.0:
+				return                     # wait for the lid to come back
+			var ls := ["throw", "pans", "throw"] if phase == 1 else ["throw", "ring", "throw", "pans"]
+			_tele_kind = ls[_cycle % ls.size()]
+			_cycle += 1
+			_tele = 0.0
+		"gnome":
+			var gs := ["volley", "rocket", "volley"] if phase == 1 else ["mortar", "volley", "rocket", "mortar"]
+			_tele_kind = gs[_cycle % gs.size()]
+			_cycle += 1
+			_tele = 0.0
+			if _tele_kind == "volley":
+				# the gunners lock their aim: red sight lines first, then the nuts
+				for g in GUNNERS:
+					var from := global_position + (g as Vector2) * scale.x + Vector2(0, 30)
+					shoot.emit(from, _gnome_dir(from), "sight", int(TELE_SECS * 100.0))
 		"mama":
 			_throw = 1.0
 			Audio.play("sfx_mom_throw", randf_range(0.95, 1.05), -6.0)
@@ -382,6 +419,8 @@ func _draw() -> void:
 		"coo": _draw_coo()
 		"scarecrow": _draw_scarecrow()
 		"hotair": _draw_hotair()
+		"lid": _draw_lid()
+		"gnome": _draw_gnome()
 	if mega and alive:
 		text("MEGA", Vector2(0, -130), 34, Color(1.0, 0.85, 0.3))
 
@@ -812,3 +851,133 @@ func _draw_hotair() -> void:
 			var a := PI * 0.5 + (float(i) / float(n - 1) - 0.5) * spread
 			var p := Vector2(0, 150) + Vector2.from_angle(a) * (120.0 + 140.0 * _tele)
 			draw_arc(p, 16.0, 0.0, TAU, 18, Color(0.1, 0.1, 0.15, 0.25 + 0.4 * _tele), 4.0)
+
+
+# ------------------------------------------------- Captain Lid (W1 L16) ---
+# A colander-helmeted pigeon behind a dustbin lid. Shots into the lid go CLANG
+# (15% damage): aim beside it, or punish him while the lid is in the air. He
+# throws it like a boomerang; it comes back. Angry: he panics and throws faster.
+const LID_R := 62.0
+const LID_AWAY := 2.0
+var _blocked := false
+var _lid_away := 0.0
+var _lid_shake := 0.0
+
+
+func _lid_held() -> bool:
+	return _lid_away <= 0.0
+
+
+## The lid slides from side to side in front of him (local x).
+func _lid_x() -> float:
+	return sin(t * (1.1 if phase == 1 else 1.7)) * 78.0
+
+
+func _lid_do(k: String) -> void:
+	match k:
+		"throw":
+			var from := global_position + Vector2(_lid_x(), 60.0) * scale.x
+			var dir := ((target.position if target else from + Vector2.DOWN) - from).normalized()
+			shoot.emit(from, dir * 950.0, "lid", 1)
+			_lid_away = LID_AWAY
+			Audio.play("sfx_slipper_whoosh", 0.7, 0.0)
+		"pans":
+			for sx: float in [-1.0, 1.0]:
+				var pf := global_position + Vector2(95.0 * sx, -20.0) * scale.x
+				for a: float in [-0.25, 0.0, 0.25]:
+					var pd := ((target.position if target else pf + Vector2.DOWN) - pf).normalized()
+					shoot.emit(pf, pd.rotated(a) * 300.0, "spike", 1)
+			Audio.play("sfx_enemy_shot", 0.7, -3.0)
+		"ring":
+			var off := randf() * TAU
+			for i in 16:
+				shoot.emit(global_position, Vector2.from_angle(off + TAU * float(i) / 16.0) * 210.0, "spike", 1)
+			Audio.play("sfx_plate_break", 0.7, -3.0)
+			Juice.shake(0.25)
+
+
+func _draw_lid() -> void:
+	var hf := hit_flash * 0.5
+	var tint := Color(1 + hf, 1 + hf, 1 + hf)
+	var flap := 1.0 + 0.045 * sin(t * 9.0)
+	Art.draw_xf(self, "lt_lid_body", Transform2D(0.0, Vector2(0, -10)), 310.0 * flap, tint, 1.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if phase == 2:
+		Art.draw_xf(self, "lt_lid_panic", Transform2D(sin(t * 16.0) * 0.06, Vector2(4, -66)), 124.0, tint)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _lid_held():
+		var wind := _tele if _tele >= 0.0 and _tele_kind == "throw" else 0.0
+		var lp := Vector2(_lid_x() + sin(t * 60.0) * 4.0 * _lid_shake, 62.0 - 26.0 * wind)
+		draw_circle(lp + Vector2(8, 14), 60.0, Color(0, 0, 0, 0.2))
+		Art.draw_xf(self, "lt_lid_lid", Transform2D(-wind * 2.4, lp), 128.0, Color.WHITE)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if wind > 0.0:
+			draw_arc(lp, 74.0, -PI * 0.5, -PI * 0.5 + TAU * wind, 40, Color(1.0, 0.35, 0.2, 0.9), 6.0, true)
+	elif _tele >= 0.0:
+		pass
+	if _tele >= 0.0 and _tele_kind != "throw":
+		draw_arc(Vector2.ZERO, 60.0 + 100.0 * _tele, 0.0, TAU, 40, Color(1.0, 0.45, 0.2, 0.8 * _tele), 6.0, true)
+
+
+# ------------------------------------------------ Gnome General (W1 L20) ---
+# A trench on a wheelbarrow, seen from above: the General shouts orders, two
+# gunners pop up from the sandbags. Sight-line volleys, gnome-ridden homing
+# rockets; when the barrow breaks (phase 2) also mortar lobs on target rings.
+const GUNNERS := [Vector2(-34, 44), Vector2(34, 44)]
+var _vol_n := 0
+var _vol_t := 0.0
+var _vol_dirs: Array = []
+
+
+func _gnome_dir(from: Vector2) -> Vector2:
+	return ((target.position if target else from + Vector2.DOWN) - from).normalized()
+
+
+func _gnome_do(k: String) -> void:
+	match k:
+		"volley":
+			_vol_n = 3 if phase == 1 else 5
+			_vol_t = 0.0
+		"rocket":
+			for sx: float in ([-1.0, 1.0] if phase == 2 else [1.0 if _cycle % 2 == 0 else -1.0]):
+				var from := global_position + Vector2(70.0 * sx, 20.0) * scale.x
+				shoot.emit(from, Vector2(sx * 0.5, 1.0).normalized() * 250.0, "rocketgnome", 1)
+			Audio.play("sfx_rocket_shot", 0.8, -2.0)
+		"mortar":
+			var aim := target.position if target else global_position + Vector2(0, 600)
+			for off: float in [-150.0, 0.0, 150.0]:
+				var to := Vector2(clampf(aim.x + off, 60.0, view_w - 60.0), aim.y + randf_range(-60.0, 20.0))
+				shoot.emit(global_position, to - global_position, "waterbomb", 1)
+			Audio.play("sfx_mom_throw", 0.9, -4.0)
+
+
+func _tick_gnome_burst(delta: float) -> void:
+	if _vol_n <= 0:
+		return
+	_vol_t -= delta
+	if _vol_t > 0.0:
+		return
+	_vol_t = 0.16
+	_vol_n -= 1
+	for g in GUNNERS:
+		var from := global_position + (g as Vector2) * scale.x + Vector2(0, 30)
+		shoot.emit(from, _gnome_dir(from) * 280.0, "nut", 1)
+	Audio.play("sfx_enemy_shot", 1.2, -6.0)
+
+
+func _draw_gnome() -> void:
+	var hf := hit_flash * 0.5
+	var tint := Color(1 + hf, 1 + hf, 1 + hf)
+	var rattle := sin(t * 22.0) * (0.6 if phase == 1 else 2.2)
+	Art.draw_xf(self, "lt_gnome_wreck" if phase == 2 else "lt_gnome_cart", Transform2D(sin(t * 1.3) * 0.03, Vector2(rattle, 0)), 196.0, tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var shout := 1.0 + 0.08 * maxf(0.0, sin(t * 7.0)) * (1.0 if _tele >= 0.0 else 0.2)
+	Art.draw_xf(self, "lt_gnome_general", Transform2D(sin(t * 3.0) * 0.05, Vector2(rattle, -36)), 84.0 * shout, tint)
+	for i in GUNNERS.size():
+		# they duck behind the sandbags between volleys
+		var up := 1.0 if _tele_kind == "volley" and (_tele >= 0.0 or _vol_n > 0) else 0.55 + 0.2 * sin(t * 2.0 + float(i) * PI)
+		var at := (GUNNERS[i] as Vector2) + Vector2(rattle, 14.0 * up)
+		Art.draw_xf(self, "lt_gnome_gunner", Transform2D(0.0, at), 46.0 * (0.8 + 0.2 * up), tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _tele >= 0.0 and _tele_kind != "volley":
+		draw_arc(Vector2.ZERO, 60.0 + 90.0 * _tele, 0.0, TAU, 40, Color(1.0, 0.45, 0.2, 0.8 * _tele), 6.0, true)

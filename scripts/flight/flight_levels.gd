@@ -37,7 +37,16 @@ const WORLD_BOSS := {1: "mama", 2: "king", 3: "storm", 4: "storm", 5: "king", 6:
 ## Each world's 5 LIEUTENANTS (levels 4, 8, 12, 16, 20): the leader of the
 ## enemy family taught in that chapter. One not built yet (no art) falls back
 ## to the King Pigeon so the level still has a fight.
-const LIEUTENANTS := {1: ["coo", "scarecrow", "hotair", "lid", "gnome"]}
+## Worlds 2-6 bring the five back in a new order (stronger, faster) until their
+## own lieutenants are painted, so no world repeats one fight five times.
+const LIEUTENANTS := {
+	1: ["coo", "scarecrow", "hotair", "lid", "gnome"],
+	2: ["scarecrow", "lid", "coo", "gnome", "hotair"],
+	3: ["hotair", "gnome", "lid", "coo", "scarecrow"],
+	4: ["lid", "coo", "gnome", "hotair", "king"],
+	5: ["gnome", "hotair", "scarecrow", "lid", "coo"],
+	6: ["coo", "lid", "hotair", "scarecrow", "gnome"],
+}
 
 ## Weight of each module when picking at random (only unlocked ones count).
 const WEIGHTS := {
@@ -82,7 +91,8 @@ static func make(lv: int) -> Dictionary:
 	elif role != "":
 		boss = str(WORLD_BOSS.get(w, "king"))
 	# level length: ~55 s on level 1 growing to ~100 s; boss levels are shorter
-	var secs := 80.0 + 50.0 * float(idx - 1) / 23.0 + 6.0 * float(w - 1)
+	# (sim: 82 s at level 1 to ~110 s; longer levels are less fun, not more)
+	var secs := 78.0 + 30.0 * float(idx - 1) / 23.0 + 2.0 * float(w - 1)
 	if boss != "":
 		secs *= 0.6
 	var scroll := scroll_for(lv)

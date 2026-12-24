@@ -28,6 +28,9 @@ const LAYOUT := [
 ]
 const INK := Color(0.106, 0.149, 0.286)
 const CFG := "user://map.cfg"
+## Centre of the round face on each signpost picture (fraction of its height, from the top).
+const FACE_Y := {"stop_normal": 0.355, "stop_done": 0.355, "stop_locked": 0.35, "stop_chest": 0.36,
+	"stop_current": 0.475, "stop_boss": 0.52}
 
 var view := Vector2(720, 1280)
 var sc := 1.0                     # map width 720 -> screen width
@@ -102,6 +105,9 @@ func _build_ui() -> void:
 
 
 func _back() -> void:
+	if _sheet != null:
+		_close_sheet()
+		return
 	Audio.play("ui_click")
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
@@ -261,9 +267,8 @@ func _tap(screen: Vector2) -> void:
 	var mp := screen / sc + Vector2(0, cam)
 	var best := -1
 	var bd := 80.0
-	var w0 := maxi(1, world_of_stop(frontier) - 1)
-	var first := (w0 - 1) * FlightCfg.LEVELS_PER_WORLD + 1
-	var last := mini(FlightCfg.WORLDS * FlightCfg.LEVELS_PER_WORLD, first + FlightCfg.LEVELS_PER_WORLD * 3)
+	var first := 1                       # every finished level can be replayed
+	var last := mini(FlightCfg.WORLDS * FlightCfg.LEVELS_PER_WORLD, frontier + 2)
 	for lv in range(first, last + 1):
 		var d := (stop_pos(lv) + Vector2(0, -46)).distance_to(mp)
 		if d < bd:
@@ -276,8 +281,102 @@ func _tap(screen: Vector2) -> void:
 		Juice.haptic(12)
 		return
 	Audio.play("click", 1.0, 0.0)
-	GameState.play_level = best if best < GameState.level else -1
+	_open_sheet(best)
+
+
+func _start(lv: int, hard: bool) -> void:
+	GameState.play_level = lv if lv < GameState.level else -1
+	GameState.play_hard = hard
 	get_tree().change_scene_to_file("res://scenes/flight.tscn" if GameState.seen.has("intro") else "res://scenes/intro.tscn")
+
+
+# ============================================================ level sheet ==
+
+var _sheet: Control
+var _sheet_hard := false
+
+
+## Tapping a stop opens its sheet: the level, who waits there, the medals
+## won so far, and NORMAL / HARD (hard opens once the level is finished).
+func _open_sheet(lv: int) -> void:
+	_close_sheet()
+	vel = 0.0
+	var done := lv < frontier
+	if not done:
+		_sheet_hard = false
+	_sheet = Control.new()
+	_sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	ui.add_child(_sheet)
+	UIKit.fill_parent(_sheet)
+	var dim := UIKit.dim(0.5)
+	_sheet.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.add_child(cc)
+	UIKit.fill_parent(cc)
+	var card := UIKit.card(30)
+	card.custom_minimum_size = Vector2(560, 0)
+	cc.add_child(card)
+	var vb := UIKit.vbox(16)
+	card.add_child(vb)
+	var w := world_of_stop(lv)
+	var k := (lv - 1) % FlightCfg.LEVELS_PER_WORLD + 1
+	vb.add_child(UIKit.title(Loc.f("level_n", [k]), 48, UIKit.GOLD))
+	var meta := FlightLevels.make(lv)
+	var sub := Loc.t("world_%d" % w)
+	if str(meta.get("boss", "")) != "":
+		sub = Loc.t("boss_" + str(meta["boss"]))
+	var sl := UIKit.label(sub, 26, Color(1, 0.75, 0.6) if str(meta.get("boss", "")) != "" else Color(0.85, 0.9, 1.0))
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(sl)
+	var row := UIKit.hbox(26)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(row)
+	var mask := GameState.medal_mask(lv, _sheet_hard)
+	for i in 3:
+		var key: String = ["medal_finish", "medal_bolts", "medal_intact"][i]
+		var col := UIKit.vbox(2)
+		row.add_child(col)
+		var ic := UIIcon.make(key, 84.0)
+		if (mask & (1 << i)) == 0:
+			ic.modulate = Color(0.25, 0.3, 0.45, 0.9)
+		col.add_child(ic)
+		var ml := UIKit.small(Loc.t(key + ("_hard" if _sheet_hard else "")), 18)
+		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ml.custom_minimum_size.x = 130
+		col.add_child(ml)
+	var modes := UIKit.hbox(14)
+	modes.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(modes)
+	for h: bool in [false, true]:
+		var on := h == _sheet_hard
+		var mb := UIKit.button(Loc.t("hard_mode" if h else "normal_mode"), 72, 26, (UIKit.CORAL if h else UIKit.PANEL_HI))
+		mb.custom_minimum_size = Vector2(220, 72)
+		mb.disabled = h and not done
+		mb.modulate = Color.WHITE if on else Color(0.62, 0.62, 0.7)
+		mb.pressed.connect(func() -> void:
+			_sheet_hard = h
+			_open_sheet(lv))
+		modes.add_child(mb)
+	var note := UIKit.small(Loc.t("hard_note") if _sheet_hard else (Loc.t("hard_locked") if not done else ""), 20, Color(1, 0.88, 0.65))
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(480, 30)
+	vb.add_child(note)
+	var pb := UIKit.primary_button(Loc.t("play"), 100, 40)
+	pb.pressed.connect(func() -> void: _start(lv, _sheet_hard))
+	vb.add_child(pb)
+	var cb := UIKit.button(Loc.t("close"), 70, 26)
+	cb.pressed.connect(func() -> void:
+		Audio.play("ui_back")
+		_close_sheet())
+	vb.add_child(cb)
+
+
+func _close_sheet() -> void:
+	if _sheet != null:
+		_sheet.queue_free()
+		_sheet = null
 
 
 # ==================================================================== draw ==
@@ -292,6 +391,7 @@ func _draw_map() -> void:
 			if y0 > bot or y0 + PAGE.y < top:
 				continue
 			_draw_page(w, p, y0)
+	_draw_page_joins(top, bot)
 	_draw_trail(top, bot)
 	# world borders: a cloud bank and the world's name
 	for w in range(1, FlightCfg.WORLDS + 1):
@@ -320,6 +420,32 @@ func _draw_page(w: int, p: int, y0: float) -> void:
 		map.draw_texture_rect(Art.tex(tk), r, false)
 	else:
 		map.draw_rect(r, GROUND[(w - 1) % GROUND.size()])
+
+
+## Until the painted map pages arrive the level tiles stand in; their plain
+## top/bottom bands meet at every page edge. A connector strip (hedge, river,
+## railway…) with soft edges covers each join.
+func _draw_page_joins(top: float, bot: float) -> void:
+	for w in range(1, FlightCfg.WORLDS + 1):
+		if Art.has("mapw_%d_1" % w):
+			continue
+		var biome: String = BIOMES[(w - 1) % BIOMES.size()]
+		for p in PAGES:
+			var y := page_top(w, p)
+			if p == PAGES - 1 or y < top - 240.0 or y > bot + 240.0:
+				continue
+			var key := "conn_%s_%02d" % [biome, p % 6 + 1]
+			if not Art.has(key):
+				continue
+			var h := PAGE.x * Art.tex(key).get_size().y / Art.tex(key).get_size().x
+			var y0 := y - h * 0.5
+			var f := 0.28
+			for band in [[0.0, f, 0.0, 1.0], [f, 1.0 - f, 1.0, 1.0], [1.0 - f, 1.0, 1.0, 0.0]]:
+				var a: float = band[0]
+				var b: float = band[1]
+				map.draw_polygon(PackedVector2Array([Vector2(0, y0 + a * h), Vector2(PAGE.x, y0 + a * h), Vector2(PAGE.x, y0 + b * h), Vector2(0, y0 + b * h)]),
+					PackedColorArray([Color(1, 1, 1, band[2]), Color(1, 1, 1, band[2]), Color(1, 1, 1, band[3]), Color(1, 1, 1, band[3])]),
+					PackedVector2Array([Vector2(0, a), Vector2(1, a), Vector2(1, b), Vector2(0, b)]), Art.tex(key))
 
 
 func _draw_trail(top: float, bot: float) -> void:
@@ -364,8 +490,11 @@ func _draw_border(w: int, yb: float) -> void:
 		map.draw_rect(r.grow(4.0), INK)
 		map.draw_rect(r, UIKit.CORAL)
 		map.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 10.0), Vector2(r.size.x, 10.0)), Color(0, 0, 0, 0.18))
-	map.draw_string_outline(f, r.position + Vector2(30, 43), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, INK)
-	map.draw_string(f, r.position + Vector2(30, 43), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	# the name sits in the middle of the ribbon's flat band
+	var cy := yb - 24.0 - 4.0 if Art.has(bk) else r.get_center().y
+	var bl := Vector2(360.0 - tw * 0.5, cy + (f.get_ascent(fs) - f.get_descent(fs)) * 0.5)
+	map.draw_string_outline(f, bl, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, INK)
+	map.draw_string(f, bl, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
 ## Everything beyond the next two stops is under fog: a soft edge of
@@ -407,37 +536,73 @@ func _draw_stop(lv: int, sp: Vector2) -> void:
 	map.draw_circle(Vector2.ZERO, w * 0.36, Color(0, 0, 0, 0.22))
 	map.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var face := sp + Vector2(0, -w * 0.62)
+	var top := sp.y - w * 1.1
+	var face_w := w * 0.55
 	if Art.has(key):
 		var tx := Art.tex(key)
 		var h := w * pulse * tx.get_size().y / tx.get_size().x
-		map.draw_texture_rect(tx, Rect2(sp.x - w * pulse * 0.5, sp.y + 8.0 - h, w * pulse, h), false, tint)
+		top = sp.y + 8.0 - h
+		map.draw_texture_rect(tx, Rect2(sp.x - w * pulse * 0.5, top, w * pulse, h), false, tint)
+		# centre of the round sign face, measured on the art (fraction of its height from the top)
 		var base := key.get_slice("_w", 0)
-		face = sp + Vector2(0, 8.0 - h * float({"stop_current": 0.6, "stop_boss": 0.52}.get(base, 0.62)))
+		var fy: float = FACE_Y.get(base, 0.355)
+		if base == "stop_current" and not key.contains("_w"):
+			fy = 0.43
+		face = Vector2(sp.x, top + h * fy)
+		face_w = w * pulse * 0.52
 	else:
 		map.draw_circle(face, w * 0.34, INK)
 		map.draw_circle(face, w * 0.3, Color(0.75, 0.55, 0.32))
 	var f := UIKit.font()
 	var txt := Loc.digits(str(k))
-	var fs := 34 if role == "" else 30
+	var fs := int(round(w * (0.27 if role == "" else 0.24)))
+	while fs > 14 and f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > face_w * 0.8:
+		fs -= 1
 	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var tc := Color(1, 1, 1, 0.55) if locked else Color.WHITE
-	map.draw_string_outline(f, face + Vector2(-tw * 0.5, 12), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, INK)
-	map.draw_string(f, face + Vector2(-tw * 0.5, 12), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
+	if locked:
+		face.y -= w * 0.03                 # the padlock hangs on the face's lower edge
+	# baseline so the digits sit in the exact middle of the face
+	var base_y := face.y + (f.get_ascent(fs) - f.get_descent(fs)) * 0.5
+	var at := Vector2(face.x - tw * 0.5, base_y)
+	if locked:
+		# still readable on the greyed boss signs, but quieter than the open stops
+		map.draw_string_outline(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.12, 0.2, 0.8))
+		map.draw_string(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.92, 0.9, 0.86))
+	else:
+		map.draw_string_outline(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, INK)
+		map.draw_string(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 	if not locked:
 		var mask := GameState.medal_mask(lv)
+		var hmask := GameState.medal_mask(lv, true)
 		for m in 3:
 			var p := sp + Vector2(-22.0 + float(m) * 22.0, 22.0)
 			map.draw_circle(p, 8.0, INK)
 			map.draw_circle(p, 6.0, UIKit.GOLD if (mask & (1 << m)) != 0 else Color(1, 1, 1, 0.25))
+			if (hmask & (1 << m)) != 0:
+				map.draw_circle(p, 6.0, Color(0.95, 0.3, 0.25))
+				map.draw_circle(p, 3.0, UIKit.GOLD)
 	if role != "" and lv >= frontier and lv <= frontier + 2:
+		# recommended gun level, on the kit's gold tag above the sign
 		var rec := FlightCfg.recommended_gun(lv)
 		var ok := GameState.part_level("gun") >= rec
 		var rt := Loc.t("rec_power") % Loc.digits(str(rec))
-		var rw := f.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 20.0
-		var rr := Rect2(face + Vector2(-rw * 0.5, -w * 0.62 - 30.0), Vector2(rw, 32))
-		map.draw_rect(rr.grow(3.0), INK)
-		map.draw_rect(rr, Color(0.35, 0.75, 0.35) if ok else Color(0.95, 0.55, 0.2))
-		map.draw_string(f, rr.position + Vector2(10, 24), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+		var rfs := 20
+		var rtw := f.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs).x
+		var tag_w := rtw + 64.0
+		var tag_h := 40.0
+		var tc := Vector2(sp.x, top - tag_h * 0.5 - 2.0)
+		if Art.has("kit_tag"):
+			var tt := Art.tex("kit_tag")
+			tag_h = tag_w * tt.get_size().y / tt.get_size().x
+			tc = Vector2(sp.x, top - tag_h * 0.5 - 2.0)
+			map.draw_texture_rect(tt, Rect2(tc - Vector2(tag_w, tag_h) * 0.5, Vector2(tag_w, tag_h)), false,
+				Color(0.75, 1.0, 0.75) if ok else Color.WHITE)
+		else:
+			var rr := Rect2(tc - Vector2(tag_w, tag_h) * 0.5, Vector2(tag_w, tag_h))
+			map.draw_rect(rr.grow(3.0), INK)
+			map.draw_rect(rr, Color(0.35, 0.75, 0.35) if ok else Color(0.95, 0.55, 0.2))
+		var rb := tc.y + (f.get_ascent(rfs) - f.get_descent(rfs)) * 0.5
+		map.draw_string(f, Vector2(tc.x - rtw * 0.5, rb), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs, INK)
 
 
 # ============================================================ remembering ==

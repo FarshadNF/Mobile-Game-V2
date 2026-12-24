@@ -32,9 +32,9 @@ func _draw_glow(l: CanvasItem) -> void:
 	for pie in pies:
 		if pie.has("k") and str(pie["k"]) == "spare":
 			continue
-		Glow.halo(l, pie["p"], 26.0, Color(1.0, 0.82, 0.4, 0.65))
+		Glow.halo(l, pie["p"], 20.0, Color(1.0, 0.82, 0.4, 0.38))
 	for c in coins:
-		Glow.halo(l, c["p"], 34.0 * pulse, Color(1.0, 0.8, 0.3, 0.45))
+		Glow.halo(l, c["p"], 26.0 * pulse, Color(1.0, 0.8, 0.3, 0.25))
 
 
 func add_pie(p: Vector2, dmg: float) -> void:
@@ -124,7 +124,8 @@ func _draw() -> void:
 		var p: Vector2 = c["p"]
 		var sq := 0.55 + 0.45 * absf(cos(_t * 4.0 + p.x * 0.05))
 		if bolt_art:
-			Art.draw_centered(self, "pickup_bolt", p, 34.0 + 6.0 * float(int(c["v"]) - 1), sin(_t * 3.0 + p.x) * 0.4)
+			# the same bright brass bolt as the counter at the top
+			Art.draw_centered(self, "icon_bolt_m" if Art.has("icon_bolt_m") else "pickup_bolt", p, 30.0 + 5.0 * float(int(c["v"]) - 1), sin(_t * 3.0 + p.x) * 0.4)
 			continue
 		draw_set_transform(p, 0.0, Vector2(sq, 1.0))
 		draw_circle(Vector2.ZERO, 15, INK)
@@ -325,7 +326,7 @@ func _draw_eshot(sh: Dictionary, sp: Vector2, r: float) -> bool:
 		var rr := float(sh["blast"])
 		var pulse := 0.5 + 0.5 * sin(_t * 12.0)
 		if Art.has("ewarn_target"):
-			Art.draw_centered(self, "ewarn_target", p1, rr * 2.1, 0.0, Color(1, 1, 1, 0.55 + 0.4 * u))
+			Art.draw_centered(self, "ewarn_target", p1, rr * 2.0, 0.0, Color(1, 1, 1, 0.28 + 0.3 * u))
 		else:
 			draw_arc(p1, rr, 0.0, TAU, 40, Color(1.0, 0.25, 0.2, 0.5 + 0.4 * u), 5.0, true)
 			draw_arc(p1, rr * (0.35 + 0.5 * pulse * u), 0.0, TAU, 28, Color(1, 1, 1, 0.6), 3.0, true)

@@ -235,7 +235,7 @@ func _guns(delta: float) -> void:
 				# gunner pigeon: a pair of fast cherry pits, the second leading the plane
 				shoot.emit(muzzle, dir * 460.0, "cherry", 1)
 				var lead := (target.position + Vector2(target.vel.x * 0.18 if target is HeroPlane else 0.0, 0) - position).normalized()
-				shoot.emit(muzzle + lead * 14.0, lead * 460.0, "cherry", 1)
+				shoot.emit(muzzle - lead * 34.0, lead * 460.0, "cherry", 1)
 			else:
 				shoot.emit(muzzle, dir * 420.0, "seed", 1)
 
@@ -289,7 +289,7 @@ func _draw() -> void:
 		draw_circle(to_local(mz), 6.0 + 12.0 * _charge, Color(1.0, 0.35, 0.2, 0.25 + 0.35 * _charge))
 		draw_circle(to_local(mz), 3.0 + 6.0 * _charge, Color(1.0, 0.9, 0.6, 0.5 + 0.5 * _charge))
 	Glow.shadow(self, Vector2(14, 34), 64.0, 26.0, 0.34)
-	var tint := Color(1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash, 1.0 + 1.8 * hit_flash)
+	var tint := Color(1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash, 1.0 + 0.7 * hit_flash)
 	# squad members flap for real (rig frames); the leader and lone gunners keep the slingshot art
 	# anyone who shoots wears the bandana and slingshot; all of them flap (rig frames)
 	var gunner := gun_interval > 0.0

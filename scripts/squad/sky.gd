@@ -637,7 +637,7 @@ func _draw_clouds() -> void:
 			var key := "cloud_%02d" % (1 + int(_h(k, 97) * nc) % nc)
 			var cw := 260.0 * s
 			Art.draw_centered(self, key, Vector2(cx + 70.0, cy + 120.0), cw, 0.0, Color(0, 0, 0, 0.10))   # its shadow on the ground
-			Art.draw_centered(self, key, Vector2(cx, cy), cw, 0.0, Color(1, 1, 1, 0.62 if theme.get("kind") != "city" else 0.35))
+			Art.draw_centered(self, key, Vector2(cx, cy), cw, 0.0, Color(1, 1, 1, 0.42 if theme.get("kind") != "city" else 0.28))
 			continue
 		a *= 0.6
 		for j in 5:

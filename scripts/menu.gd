@@ -29,11 +29,12 @@ func _ready() -> void:
 	var ins := UIKit.safe_insets()
 	# the pad sits in the free band between the meta card and the PLAY block
 	var free_top := (380.0 if Art.has("logo_emblem") else 250.0) + ins.x
-	var free_bot := view.y - ins.y - (NAV_H + 16.0 + 124.0 + 12.0 + 100.0) - 10.0
+	var free_bot := view.y - ins.y - (NAV_H + 14.0 + BLOCK_W * (162.0 + 200.0) / 640.0 + 8.0) - 6.0
 	parade = HeroPlane.new()
 	var use_yard := MenuYard.available()
 	var py := (free_top + free_bot) * 0.5 - 5.0
 	if use_yard:
+		MenuYard.bottom_cover = NAV_H - 8.0     # (the gesture-bar strip below the tab bar stays painted)
 		py = MenuYard.spot_y(view, py)     # the plane sits IN the painted parking frame
 	parade.position = Vector2(view.x * 0.5, py)
 	# 2.15 fills the parking frame; shorter screens shrink it so it clears the level card
@@ -149,27 +150,39 @@ func _build_ui() -> void:
 
 	# bottom: tab bar, PLAY, level card ----------------------------------------
 	_build_nav(ins, ink)
-	var block := UIKit.vbox(12)
+	# level card + PLAY: both painted pieces are drawn WHOLE at their own
+	# proportions (no stretching), every text placed inside the measured areas
+	var bw := BLOCK_W
+	var card_h := bw * 162.0 / 640.0
+	var play_h := bw * 200.0 / 640.0
+	var block := UIKit.vbox(8)
 	block.alignment = BoxContainer.ALIGNMENT_END
 	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.span_bottom(block, NAV_H + 16.0, 100 + 12 + 124, 80)
+	UIKit.span_bottom(block, NAV_H + 14.0, card_h + 8.0 + play_h, (view.x - bw) * 0.5)
 	ui.add_child(block)
-	_build_level_card(block)
-	var play := UIKit.primary_button("", 124, 56)
-	play.custom_minimum_size.y = 124
-	if Art.has("btn_play"):
-		for st: String in ["normal", "hover", "pressed"]:
-			var ps := UIKit.kit_box("btn_play_d" if st == "pressed" else "btn_play", 110.0, 40.0, Vector4.ZERO)
-			ps.texture_margin_right = 46.0
-			play.add_theme_stylebox_override(st, ps)
-	var pl := UIKit.title(Loc.t("play"), 54)
+	_build_level_card(block, bw, card_h)
+	var play := Button.new()
+	play.focus_mode = Control.FOCUS_NONE
+	play.custom_minimum_size = Vector2(bw, play_h)
+	for st: String in ["normal", "hover", "pressed", "focus"]:
+		var ps: StyleBox = UIKit.kit_box("btn_play_d" if st == "pressed" else "btn_play", 0.0, 0.0, Vector4.ZERO)
+		if ps == null:
+			ps = UIKit.candy(UIKit.GREEN, st == "pressed")
+		play.add_theme_stylebox_override(st, ps if st != "focus" else StyleBoxEmpty.new())
+	var pl := UIKit.title(Loc.t("play"), 52)
 	pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	play.add_child(pl)
-	UIKit.fill_parent(pl)
-	pl.offset_bottom = -8
-	if Art.has("btn_play"):
-		pl.offset_left = 70                 # clear of the propeller emblem at the left end
+	# the green field of the art: x 28%..94%, y 15%..80% (left of it: the propeller badge)
+	pl.anchor_left = 0.28
+	pl.anchor_right = 0.94
+	pl.anchor_top = 0.15
+	pl.anchor_bottom = 0.80
+	UIKit.fit_text(pl, bw * 0.62, 52)
 	play.pressed.connect(_play)
+	play.button_down.connect(func() -> void: pl.position.y += 3.0)
+	play.button_up.connect(func() -> void: pl.position.y -= 3.0)
 	block.add_child(play)
 	var nxt := FlightLevels.make(GameState.level)
 	var tag := ""
@@ -182,8 +195,8 @@ func _build_ui() -> void:
 		var cl := UIKit.label(tag, 24)
 		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.add_child(cl)
-		UIKit.corner(chip, "tr", 120, 46, 10, -20)
-		chip.rotation = 0.08
+		UIKit.pin(chip, "tr", 118, 44, -6, -16)
+		chip.rotation = 0.06
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		play.add_child(chip)
 	var pulse := create_tween().set_loops()
@@ -249,6 +262,7 @@ var _gift_tw: Tween
 var gears_lbl: Label
 var stars_lbl: Label
 const NAV_H := 116.0
+const BLOCK_W := 470.0            # level card + PLAY width (art drawn whole at its aspect)
 const PILL_W := 184.0               # 360x106 capsule art at 54 px high
 const PILL_H := 54.0
 const RAIL_TOP := 268.0
@@ -382,7 +396,7 @@ func _build_nav(ins: Vector2, ink: Color) -> void:
 			var badge_bg := UIKit.pill(UIKit.CORAL)
 			badge_bg.add_child(missions_badge)
 			badge_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			UIKit.corner(badge_bg, "tr", 40, 36, 18, 0)
+			UIKit.pin(badge_bg, "tr", 40, 36, 18, 0)
 			b.add_child(badge_bg)
 			missions_badge.set_meta("bg", badge_bg)
 
@@ -393,53 +407,88 @@ func _go_map() -> void:
 
 
 ## The card above PLAY: where you are, and the star chest you are filling.
-func _build_level_card(into: Control) -> void:
-	var card := PanelContainer.new()
-	var csb := UIKit.kit_box("card_level", 50.0, 30.0, Vector4(44, 26, 20, 12))
-	if csb == null:
-		csb = UIKit.box(Color(0.98, 0.94, 0.84), 20, Color(0.45, 0.3, 0.18), 5)
-		csb.content_margin_left = 22
-		csb.content_margin_right = 18
-		csb.content_margin_top = 6
-		csb.content_margin_bottom = 6
-	else:
-		(csb as StyleBoxTexture).texture_margin_right = 110.0
-		card.layout_direction = Control.LAYOUT_DIRECTION_LTR    # chest socket is on the right of the art
-	card.add_theme_stylebox_override("panel", csb)
-	card.custom_minimum_size.y = 100
-	into.add_child(card)
-	var hb := UIKit.hbox(12)
-	card.add_child(hb)
-	var left := UIKit.vbox(0)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(left)
+func _build_level_card(into: Control, w: float, h: float) -> void:
 	var ink := Color(0.106, 0.149, 0.286)
-	var wl := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)), 19, Color(0.45, 0.3, 0.18), 0)
-	left.add_child(wl)
-	var ll := UIKit.label(Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 30, ink, 0)
-	left.add_child(ll)
-	var right := UIKit.vbox(4)
-	right.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_child(right)
-	var top := UIKit.hbox(6)
-	right.add_child(top)
-	top.add_child(UIIcon.make("star", 26))
-	top.add_child(UIKit.label("%s/%s" % [Loc.num(mini(GameState.star_chest, ConfigBalance.STAR_CHEST_SIZE)),
-		Loc.num(ConfigBalance.STAR_CHEST_SIZE)], 20, ink, 0))
-	var sb: Array = UIKit.bar(200, 20, UIKit.GOLD)
-	right.add_child(sb[0])
+	var card := Control.new()
+	card.custom_minimum_size = Vector2(w, h)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	into.add_child(card)
+	var bg := TextureRect.new()
+	bg.texture = Art.tex("card_level")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(bg)
+	UIKit.fill_parent(bg)
+	# areas of the art (fractions): paper x 5%..74%, y 22%..84%; chest socket x 78%..95%
+	var name_l := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)), 18, Color(0.45, 0.3, 0.18), 0)
+	_place(card, name_l, Rect2(0.06, 0.20, 0.36, 0.28))
+	UIKit.fit_text(name_l, w * 0.36, 18)
+	var lv_l := UIKit.label(Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 30, ink, 0)
+	_place(card, lv_l, Rect2(0.06, 0.46, 0.36, 0.38))
+	var star := UIIcon.make("star", 24)
+	_place(card, star, Rect2(0.45, 0.24, 0.05, 0.24))
+	var cnt := UIKit.label("%s/%s" % [Loc.num(mini(GameState.star_chest, ConfigBalance.STAR_CHEST_SIZE)),
+		Loc.num(ConfigBalance.STAR_CHEST_SIZE)], 20, ink, 0)
+	_place(card, cnt, Rect2(0.51, 0.22, 0.2, 0.28))
+	var sb: Array = UIKit.bar(int(w * 0.27), 16, UIKit.GOLD)
+	_place(card, sb[0], Rect2(0.45, 0.56, 0.27, 0.16))
 	UIKit.set_bar_ratio(sb[1], maxf(0.05, float(GameState.star_chest) / float(ConfigBalance.STAR_CHEST_SIZE)))
+	var sock := Rect2(0.785, 0.22, 0.165, 0.62)
 	if GameState.star_chest_ready():
-		var ob := UIKit.icon_button(Loc.t("open"), "gift", UIKit.PINK, 64, 22)
-		ob.custom_minimum_size = Vector2(124, 64)
+		var ob := Button.new()
+		ob.flat = true
+		ob.focus_mode = Control.FOCUS_NONE
+		_place(card, ob, Rect2(0.0, 0.0, 1.0, 1.0))
+		ob.mouse_filter = Control.MOUSE_FILTER_STOP
 		ob.pressed.connect(func() -> void:
 			var r := GameState.open_star_chest()
 			Audio.play("ui_reward", 1.0, -2.0)
 			_toast(Loc.f("daily_got", [r]))
 			get_tree().create_timer(1.2).timeout.connect(func() -> void: get_tree().reload_current_scene()))
-		hb.add_child(ob)
+		var open_l := UIKit.label(Loc.t("open"), 18, UIKit.GOLD)
+		open_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_place(card, open_l, Rect2(sock.position.x - 0.02, 0.86, sock.size.x + 0.04, 0.2))
+		var tw := create_tween().set_loops()
+		var ch := UIIcon.make("chest_open" if Art.has("icon_chest_open") else "chest", h * 0.5)
+		_place(card, ch, sock)
+		tw.tween_property(ch, "rotation", 0.08, 0.25)
+		tw.tween_property(ch, "rotation", -0.08, 0.25)
 	else:
-		hb.add_child(UIIcon.make("chest", 56))
+		_place(card, UIIcon.make("chest", h * 0.5), sock)
+
+
+## Put `c` in `parent` at a rectangle given in fractions of the parent's size,
+## centred inside it (labels: vertically centred).
+func _place(parent: Control, c: Control, r: Rect2) -> void:
+	c.anchor_left = r.position.x
+	c.anchor_top = r.position.y
+	c.anchor_right = r.position.x + r.size.x
+	c.anchor_bottom = r.position.y + r.size.y
+	c.offset_left = 0
+	c.offset_top = 0
+	c.offset_right = 0
+	c.offset_bottom = 0
+	if c is Label:
+		(c as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		(c as Label).clip_text = true
+	elif not (c is Button) and not (c is PanelContainer):
+		# icons keep their own size, centred in the box
+		var cc := CenterContainer.new()
+		cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cc.anchor_left = c.anchor_left
+		cc.anchor_top = c.anchor_top
+		cc.anchor_right = c.anchor_right
+		cc.anchor_bottom = c.anchor_bottom
+		c.anchor_left = 0
+		c.anchor_top = 0
+		c.anchor_right = 0
+		c.anchor_bottom = 0
+		parent.add_child(cc)
+		cc.add_child(c)
+		return
+	parent.add_child(c)
 
 
 func _go_shop() -> void:
@@ -611,6 +660,7 @@ func _play() -> void:
 		return
 	_going = true
 	GameState.play_level = -1
+	GameState.play_hard = false
 	var tw := create_tween()
 	tw.tween_property(ui, "modulate:a", 0.0, 0.3)
 	pad.call("take_off", _launch)

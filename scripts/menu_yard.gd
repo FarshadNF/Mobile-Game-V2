@@ -75,6 +75,11 @@ static func available() -> bool:
 
 ## Where the painted parking spot really lands on screen for a plane wanted
 ## at `want` (the painting covers the screen, so it can only shift so far).
+## Height at the bottom that is hidden under the opaque tab bar: the painting
+## may end behind it, which lets the parking spot sit higher on tall screens.
+static var bottom_cover := 0.0
+
+
 static func spot_y(view: Vector2, want: float) -> float:
 	var air := Art.has("bg_home_airstrip")
 	var tx := Art.tex("bg_home_airstrip" if air else "bg_yard_meadow")
@@ -82,7 +87,7 @@ static func spot_y(view: Vector2, want: float) -> float:
 		return want
 	var spot := SPOT_AIRSTRIP if air else SPOT
 	var sc := maxf(view.y / tx.get_size().y, view.x / tx.get_size().x)
-	var top := clampf(want - spot.y * sc + 10.0, view.y - tx.get_size().y * sc, 0.0)
+	var top := clampf(want - spot.y * sc + 10.0, view.y - bottom_cover - tx.get_size().y * sc, 0.0)
 	return top + spot.y * sc - 10.0
 
 
@@ -331,7 +336,7 @@ func _draw() -> void:
 	var sz := tx.get_size() * sc
 	var g_tl := global_position - spot * sc + Vector2(0, 10)
 	g_tl.x = clampf(g_tl.x, _view.x - sz.x, 0.0)
-	g_tl.y = clampf(g_tl.y, _view.y - sz.y, 0.0)
+	g_tl.y = clampf(g_tl.y, _view.y - bottom_cover - sz.y, 0.0)
 	draw_texture_rect(tx, Rect2(g_tl - global_position, sz), false)
 	# a soft ground shadow so the plane (wooden wing included) lifts off the floor
 	var k := plane.plane_scale / 2.15 if plane != null else 1.0

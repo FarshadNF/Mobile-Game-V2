@@ -24,6 +24,7 @@ var parts: Dictionary = {"wings": 1, "engine": 1, "body": 1, "gun": 1}
 var medals: Dictionary = {}
 ## level picked on the rally map (replay); -1 = play the next new level
 var play_level := -1
+var play_hard := false          # the level about to start is played on HARD
 var best_scores: Dictionary = {}
 
 # ------------------------------------------------------------------ stats ---
@@ -124,13 +125,15 @@ func grant_part(socket: String) -> bool:
 	return true
 
 
-func medal_mask(lv: int) -> int:
-	return int(medals.get(str(lv), 0))
+## Normal medals are bits 0-2, HARD medals bits 3-5.
+func medal_mask(lv: int, hard: bool = false) -> int:
+	var m := int(medals.get(str(lv), 0))
+	return (m >> 3) & 7 if hard else m & 7
 
 
 ## Store medals; returns how many are NEW (for stars / the star chest).
 func add_medals(lv: int, mask: int) -> int:
-	var old := medal_mask(lv)
+	var old := int(medals.get(str(lv), 0))
 	var merged := old | mask
 	medals[str(lv)] = merged
 	var gained := 0

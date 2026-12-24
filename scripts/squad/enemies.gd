@@ -332,7 +332,7 @@ func _draw_bomber() -> void:
 		# the basket swings on its ropes under the balloon
 		var sw := sin(t * 2.2) * 0.16
 		var hf := hit_flash
-		var tint := Color(1.0 + 1.8 * hf, 1.0 + 1.8 * hf, 1.0 + 1.8 * hf)
+		var tint := Color(1.0 + 0.7 * hf, 1.0 + 0.7 * hf, 1.0 + 0.7 * hf)
 		var piv := Vector2(0, 18)
 		Art.draw_xf(self, "bomber_basket", Transform2D(sw, piv) * Transform2D(0.0, Vector2(0, 36)), 62.0, tint)
 		Art.draw_xf(self, "bomber_balloon", Transform2D(sin(t * 1.3) * 0.04, Vector2(0, -26)), 112.0 * (1.0 + 0.06 * hf), tint)

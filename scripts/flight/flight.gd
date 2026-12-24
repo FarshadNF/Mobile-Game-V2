@@ -14,6 +14,8 @@ var world_i := 1
 var idx := 1
 var meta: Dictionary = {}
 var u := 1.0
+var hard := false
+static var _force_hard := false      # tests
 
 var cam: Camera2D
 var sky: SquadSky
@@ -26,14 +28,12 @@ var boss: SquadBoss
 # hud
 var hud: Control
 var level_lbl: Label
-var progress_fill: Panel
-var progress_bg: Panel
+var progress_bg: KitBar
 var _marks: Control
 var coins_lbl: Label
 var hint: Control
 var banner_lbl: Label
-var boss_bar: Control
-var boss_fill: Panel
+var boss_bar: KitBar
 var boss_name_lbl: Label
 var parts_ui: Control
 var results: Control
@@ -95,6 +95,7 @@ var combo_lbl: Label
 var _drag_idx := -1
 var weapon_ui: Control
 var bomb_btn: Button
+var bomb_lbl: Label
 var aura: BombAura
 var _last_tap := -10.0
 var _last_tap_pos := Vector2.ZERO
@@ -129,7 +130,8 @@ func _ready() -> void:
 	world_i = FlightCfg.world_of(level)
 	idx = FlightCfg.index_in_world(level)
 	meta = FlightLevels.make(level)
-	u = float(meta["u"])
+	hard = GameState.play_hard and level < GameState.level and not bot or _force_hard
+	u = float(meta["u"]) * (FlightCfg.HARD_HP if hard else 1.0)
 	plan = meta["events"]
 	plan_len = float(meta["len"])
 	scroll_speed = float(meta["scroll"])
@@ -357,7 +359,7 @@ func _process(delta: float) -> void:
 				_finish_run()
 		_tick_pit(dy)
 	elif state == State.BOSS and boss != null and is_instance_valid(boss):
-		boss_fill.size.x = maxf(0.0, (boss_bar.size.x - 8.0) * boss.hp / boss.max_hp)
+		boss_bar.ratio = boss.hp / boss.max_hp
 	_update_hud()
 
 
@@ -504,7 +506,7 @@ func _volley_of(w: String, at: Vector2, dmg: float, spd: float) -> void:
 func _bullet(at: Vector2, ang: float, dmg: float, spd: float, k: String, pierce: int = 0, homing: bool = false, life: float = 9.0) -> void:
 	var fxd: Dictionary = FlightCfg.GUN_FX.get(k, {})
 	var b := {"p": at, "dmg": dmg, "v": Vector2(sin(ang), -cos(ang)) * spd, "k": k,
-		"pierce": maxi(pierce, int(fxd.get("pierce", 0))), "homing": homing, "hits": {}, "life": float(fxd.get("range", life)), "age": 0.0}
+		"pierce": maxi(pierce, int(fxd.get("pierce", 0))), "homing": homing, "hits": {}, "life": float(fxd.get("range", life)) * (2.6 if state == State.BOSS else 1.0), "age": 0.0}    # short-range guns still reach a boss at the top
 	if fxd.has("bounce"):
 		b["bounce"] = int(fxd["bounce"])
 	field.pies.append(b)
@@ -1311,7 +1313,16 @@ func _on_enemy_shoot(from: Vector2, vel: Vector2, kind: String, cost: int) -> vo
 		field.add_sight(from, vel, float(cost) / 100.0)     # cost carries the warning time (centiseconds)
 		Audio.play_gap("sfx_enemy_charge", 0.2, 1.4, -10.0)
 		return
-	field.add_shot(from, vel, kind, cost)
+	# a lob's landing spot is on the ground and scrolls down while it flies:
+	# aim that much higher, so it lands where the enemy aimed
+	var kd: Dictionary = EnemyShots.KINDS.get(kind, {})
+	if str(kd.get("mode", "")) == "lob":
+		if state == State.PLAY:
+			vel.y -= scroll_speed * float(kd["t"])
+		var land := from + vel
+		vel = Vector2(clampf(land.x, 50.0, view.x - 50.0), clampf(land.y, 200.0, view.y - 90.0)) - from
+	var lob := str((EnemyShots.KINDS.get(kind, {}) as Dictionary).get("mode", "")) == "lob"
+	field.add_shot(from, vel * (FlightCfg.HARD_SHOT if hard and not lob else 1.0), kind, cost)
 	Audio.play_gap("sfx_enemy_shot", 0.09, randf_range(0.9, 1.15), -12.0)
 
 
@@ -1400,8 +1411,8 @@ func _start_boss() -> void:
 	Audio.play_music("boss_" + bk)
 	boss = SquadBoss.new()
 	# lieutenants whose attacks keep you dodging more get less health (sim: ~35 s fights)
-	var hp_k: float = {"scarecrow": 0.55, "hotair": 0.55}.get(bk, 1.0)
-	boss.setup(bk, FlightLevels.boss_hp(level, str(meta["role"])) * hp_k, 1 + world_i * 2 + idx / 12, view.x, plane, 1)
+	var hp_k: float = {"scarecrow": 1.3, "hotair": 0.95, "lid": 1.35, "gnome": 1.25}.get(bk, 1.0)
+	boss.setup(bk, FlightLevels.boss_hp(level, str(meta["role"])) * hp_k * (FlightCfg.HARD_HP if hard else 1.0), 1 + world_i * 2 + idx / 12, view.x, plane, 1)
 	boss.mega = false
 	boss.scale = Vector2.ONE if str(meta["role"]) != "lt" or bk != "king" else Vector2(0.85, 0.85)
 	boss.allow_phase2 = bool(meta["phase2"])
@@ -1414,6 +1425,7 @@ func _start_boss() -> void:
 	boss.defeated.connect(_on_boss_defeated)
 	world.add_child(boss)
 	boss_bar.visible = true
+	boss_bar.face = bk
 	boss_name_lbl.text = Loc.t("boss_" + bk)
 	_banner(Loc.t("boss_" + bk + "_intro"), UIKit.CORAL)
 	Audio.play("sfx_boss_alarm", 1.0, 0.0)
@@ -1619,25 +1631,29 @@ func _win() -> void:
 		Analytics.level_win(level, score)
 	field.pies.clear()
 	var medals := 1
-	if bolts_spawned > 0 and float(bolts) >= 0.8 * float(bolts_spawned):
+	if bolts_spawned > 0 and float(bolts) >= FlightCfg.BOLT_MEDAL * float(bolts_spawned):
 		medals |= 2
 	if plane.intact():
 		medals |= 4
 	var streak := GameState.streak_mult(GameState.win_streak + 1)
 	var base := bolts + FlightCfg.WIN_BONUS + FlightCfg.WIN_BONUS_GROWTH * level
-	var total := int(round(float(base) * streak))
+	var total := int(round(float(base) * streak * (FlightCfg.HARD_PAY if hard else 1.0)))
 	total = int(round(float(total) * LiveOps.event_mult()))      # calendar event bonus
 	var role := str(meta.get("role", ""))
 	var bounty := FlightCfg.first_bounty(level, role) if level >= GameState.level else 0
 	total += bounty
 	var gears_won := FlightCfg.first_gears(level, role) if level >= GameState.level else 0
+	if hard:
+		# every NEW hard medal pays gears
+		var had := GameState.medal_mask(level, true)
+		gears_won += FlightCfg.HARD_GEARS * _bits(medals & ~had)
 	if gears_won > 0 and not bot:
 		GameState.add_gears(gears_won)
 	var best := int(GameState.best_scores.get(str(level), 0))
 	_res = {"win": true, "total": total, "medals": medals, "stars": _bits(medals), "bounty": bounty,
 		"ad_mult": FlightCfg.BOSS_AD_MULT if role != "" else FlightCfg.DOUBLE_MULT,
 		"score": score, "best": best, "record": score > best, "combo": best_combo,
-		"streak": GameState.win_streak + 1, "streak_mult": streak, "gears": gears_won}
+		"streak": GameState.win_streak + 1, "streak_mult": streak, "gears": gears_won, "hard": hard}
 	Audio.play("ui_win_sting", 1.0, 0.0)
 	var post := "post_%d" % level
 	if level >= FlightCfg.WORLDS * FlightCfg.LEVELS_PER_WORLD and not DialogueBox.seen("ending"):
@@ -1747,7 +1763,9 @@ func bank(m: int) -> void:
 		GameState.win_streak += 1
 		if int(_res.get("score", 0)) > int(GameState.best_scores.get(str(level), 0)):
 			GameState.best_scores[str(level)] = int(_res["score"])
-		var gained := GameState.add_medals(level, int(_res["medals"]))
+		var gained := GameState.add_medals(level, int(_res["medals"]) << (3 if hard else 0))
+		if GameState.play_level >= GameState.level or GameState.play_level < 0:
+			GameState.play_hard = false          # the frontier is always played on normal first
 		GameState.report_stat("medals", gained)
 		if gained > 0:
 			GameState.add_stars(gained)
@@ -1818,10 +1836,8 @@ func _build_hud() -> void:
 	UIKit.span_top(level_lbl, 24, 30, 205)
 	hud.add_child(level_lbl)
 
-	var bars: Array = UIKit.bar(270, 26, UIKit.GOLD)
-	progress_bg = bars[0]
-	progress_fill = bars[1]
-	UIKit.span_center(progress_bg, 60, 22, 260)
+	progress_bg = KitBar.new()
+	UIKit.span_center(progress_bg, 54, KitBar.height_for("level", 290.0), 290)
 	hud.add_child(progress_bg)
 	_marks = Control.new()
 	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1829,23 +1845,25 @@ func _build_hud() -> void:
 	UIKit.fill_parent(_marks)
 	_marks.draw.connect(_draw_progress_marks)
 
-	boss_bar = Control.new()
-	UIKit.span_center(boss_bar, 120, 34, 520)
+	boss_bar = KitBar.new()
+	boss_bar.mode = "boss"
+	boss_bar.ratio = 1.0
+	UIKit.span_center(boss_bar, 118, KitBar.height_for("boss", 580.0), 580)
 	boss_bar.visible = false
 	hud.add_child(boss_bar)
-	var bb: Array = UIKit.bar(520, 34, UIKit.CORAL)
-	boss_bar.add_child(bb[0])
-	UIKit.fill_parent(bb[0])
-	boss_fill = bb[1]
-	boss_fill.size.x = 512
-	boss_name_lbl = UIKit.label("", 22)
+	boss_name_lbl = UIKit.label("", 20)
 	boss_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	boss_bar.add_child(boss_name_lbl)
-	UIKit.fill_parent(boss_name_lbl)
+	var bg: Rect2 = KitBar.ART["boss"]["groove"]
+	boss_name_lbl.anchor_left = bg.position.x
+	boss_name_lbl.anchor_right = bg.end.x
+	boss_name_lbl.anchor_top = bg.position.y - 0.08
+	boss_name_lbl.anchor_bottom = bg.end.y + 0.08
 
 	score_lbl = UIKit.label("0", 24, Color(0.9, 0.95, 1.0))
 	score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIKit.span_top(score_lbl, 90, 30, 250)
+	UIKit.span_top(score_lbl, 92, 30, 250)
 	hud.add_child(score_lbl)
 	combo_lbl = UIKit.title("", 26, UIKit.ORANGE)
 	combo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1863,18 +1881,26 @@ func _build_hud() -> void:
 
 	weapon_ui = WeaponChip.new()
 	weapon_ui.game = self
-	UIKit.corner(weapon_ui, "br", 240, 64, 16, 158)
+	UIKit.corner(weapon_ui, "br", 250, 78, 14, 150)
 	hud.add_child(weapon_ui)
-	bomb_btn = UIKit.pink_button("", 92, 26)
-	bomb_btn.custom_minimum_size = Vector2(104, 92)
-	UIKit.corner(bomb_btn, "br", 104, 92, 18, 30)
+	# the popcorn bomb: its own glossy badge as a round button, the count on a tag
+	bomb_btn = Button.new()
+	bomb_btn.focus_mode = Control.FOCUS_NONE
+	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var bs: StyleBox = UIKit.kit_box("pickup_bomb", 0.0, 0.0, Vector4.ZERO)
+		if bs == null or st == "focus":
+			bs = StyleBoxEmpty.new() if st == "focus" else UIKit.candy(UIKit.CORAL, st == "pressed")
+		elif st == "pressed":
+			(bs as StyleBoxTexture).modulate_color = Color(0.8, 0.8, 0.8)
+		bomb_btn.add_theme_stylebox_override(st, bs)
+	UIKit.corner(bomb_btn, "br", 108, 108, 18, 26)
 	bomb_btn.pressed.connect(use_bomb)
-	if Art.has("ui_bomb"):
-		bomb_btn.icon = Art.tex("ui_bomb")
-		bomb_btn.expand_icon = true
-		bomb_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bomb_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		bomb_btn.add_theme_constant_override("icon_max_width", 50)
+	bomb_lbl = UIKit.label("", 30, Color.WHITE)
+	bomb_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bomb_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bomb_lbl.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	bomb_btn.add_child(bomb_lbl)
+	UIKit.pin(bomb_lbl, "br", 60, 40, -8, -8)
 	hud.add_child(bomb_btn)
 	_update_arsenal_ui()
 
@@ -1904,7 +1930,7 @@ func _build_hud() -> void:
 func _update_arsenal_ui() -> void:
 	if bomb_btn == null:
 		return
-	bomb_btn.text = ("×" + Loc.digits(str(bombs))) if bomb_btn.icon != null else (Loc.t("bomb_btn") + "\n×" + Loc.digits(str(bombs)))
+	bomb_lbl.text = "×" + Loc.digits(str(bombs))
 	bomb_btn.disabled = bombs <= 0
 	bomb_btn.modulate.a = 1.0 if bombs > 0 else 0.45
 	if aura != null:
@@ -1924,7 +1950,7 @@ func _update_hud() -> void:
 	var p := clampf(dist / plan_len, 0.0, 1.0)
 	if state == State.BOSS:
 		p = 1.0
-	progress_fill.size.x = maxf(16.0, (progress_bg.size.x - 8.0) * p)
+	progress_bg.ratio = p
 	_marks.queue_redraw()
 
 
@@ -1998,11 +2024,12 @@ func _draw_progress_marks() -> void:
 	var w := _marks.size.x
 	var h := _marks.size.y
 	var ink := FinishGate.INK
-	var pit := Vector2(w * 0.5, h * 0.5)
+	var gr := progress_bg.groove()
+	var pit := Vector2(gr.get_center().x, h * 0.5)
 	_marks.draw_circle(pit, 10.0, ink)
 	_marks.draw_circle(pit, 7.0, UIKit.GREEN if (_pit_done or (_pit != null and _pit.used)) else Color(1.0, 0.8, 0.25))
-	var fx0 := w - 4.0
-	_marks.draw_line(Vector2(fx0, h + 6.0), Vector2(fx0, -16.0), ink, 3.0)
+	var fx0 := w - 16.0
+	_marks.draw_line(Vector2(fx0, h * 0.5), Vector2(fx0, -16.0), ink, 3.0)
 	if str(meta.get("boss", "")) != "":
 		_marks.draw_colored_polygon(PackedVector2Array([Vector2(fx0 + 2, -16), Vector2(fx0 + 26, -16), Vector2(fx0 + 22, -2), Vector2(fx0 + 2, -2)]), UIKit.CORAL)
 		return

@@ -365,7 +365,7 @@ func _draw_bird(width: float, mod: Color, ang: float = 0.0) -> void:
 				key = SquadThing.frame_key(base, SquadThing.flap_frame(_flap * 0.55))
 		width = SquadThing.frame_w(base, key, width)
 	var hf := hit_flash
-	var tint := Color(mod.r + 1.8 * hf, mod.g + 1.8 * hf, mod.b + 1.8 * hf)
+	var tint := Color(mod.r + 0.7 * hf, mod.g + 0.7 * hf, mod.b + 0.7 * hf)
 	if key != "":
 		Art.draw_xf(self, key, Transform2D(ang, Vector2.ZERO), width * (1.0 + 0.1 * hf), tint, 1.0 - 0.06 * hf)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -410,7 +410,7 @@ func _draw_thief() -> void:
 	var hf := hit_flash
 	if key != "":
 		Art.draw_xf(self, key, Transform2D(ang, Vector2.ZERO), SquadThing.frame_w("foe_thief", key, W["thief"]) * (1.0 + 0.1 * hf),
-			Color(1 + 1.8 * hf, 1 + 1.8 * hf, 1 + 1.8 * hf) if framed else Color(0.85 + 1.8 * hf, 0.8 + 1.8 * hf, 1.0 + 1.8 * hf))
+			Color(1 + 0.7 * hf, 1 + 0.7 * hf, 1 + 0.7 * hf) if framed else Color(0.85 + 0.7 * hf, 0.8 + 0.7 * hf, 1.0 + 0.7 * hf))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		poly(ell(0, 0, 22, 30, 14), Color(0.2, 0.22, 0.3), 3.0)
@@ -439,7 +439,7 @@ func _draw_turret() -> void:
 	var hf := hit_flash
 	var bk := _skin("foe_turret")
 	if bk != "":
-		Art.draw_xf(self, bk, Transform2D(0.0, Vector2.ZERO), W["turret"], Color(1 + 1.8 * hf, 1 + 1.8 * hf, 1 + 1.8 * hf))
+		Art.draw_xf(self, bk, Transform2D(0.0, Vector2.ZERO), W["turret"], Color(1 + 0.7 * hf, 1 + 0.7 * hf, 1 + 0.7 * hf))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		poly(ell(0, 0, 44, 38, 18), Color(0.55, 0.38, 0.22).lerp(Color.WHITE, hf * 0.5), 4.0)
@@ -479,7 +479,7 @@ func _draw_mine() -> void:
 	var hf := hit_flash
 	draw_line(Vector2(0, 30), Vector2(sin(_age * 2.0) * 8.0, 70), INK, 2.0)
 	if key != "":
-		Art.draw_xf(self, key, Transform2D(0.0, Vector2.ZERO), mw * pulse, Color(1 + 1.8 * hf, 1 + 1.8 * hf, 1 + 1.8 * hf))
+		Art.draw_xf(self, key, Transform2D(0.0, Vector2.ZERO), mw * pulse, Color(1 + 0.7 * hf, 1 + 0.7 * hf, 1 + 0.7 * hf))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		for i in 8:

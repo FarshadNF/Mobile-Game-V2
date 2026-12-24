@@ -21,6 +21,8 @@ func _ready() -> void:
 	if args.size() > 3:
 		no_upgrades = args[3] == "noup"
 	var fname := "res://tests/flight_sim.txt" if args.size() <= 4 else "res://tests/%s.txt" % args[4]
+	if args.size() > 5 and args[5] == "hard":
+		load("res://scripts/flight/flight.gd").set("_force_hard", true)
 	out = FileAccess.open(fname, FileAccess.WRITE)
 	GameState.reset_progress()
 	GameState.total_runs = 10

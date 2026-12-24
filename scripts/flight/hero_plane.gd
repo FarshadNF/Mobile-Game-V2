@@ -278,8 +278,8 @@ func _emit_damage(delta: float) -> void:
 # ============================================================== drawing ====
 
 func _draw() -> void:
-	if invuln > 0.0 and int(t * 18.0) % 2 == 0:
-		return
+	# safe after a hit: the plane flickers half-transparent but never vanishes
+	self_modulate.a = 0.45 if invuln > 0.0 and int(t * 14.0) % 2 == 0 else 1.0
 	var bank := _roll
 	# roll: the whole plane narrows (wings seen at an angle) and leans a touch
 	var sx := cos(bank * 0.75)

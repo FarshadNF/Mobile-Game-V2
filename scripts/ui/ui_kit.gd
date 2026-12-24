@@ -631,6 +631,21 @@ static func corner(c: Control, which: String, w: float, h: float, mx: float = 18
 	return c
 
 
+## Like corner(), but inside another control: no screen safe-area offsets.
+static func pin(c: Control, which: String, w: float, h: float, mx: float = 0.0, my: float = 0.0) -> Control:
+	var right := which.ends_with("r")
+	var bottom := which.begins_with("b")
+	c.anchor_left = 1.0 if right else 0.0
+	c.anchor_right = c.anchor_left
+	c.anchor_top = 1.0 if bottom else 0.0
+	c.anchor_bottom = c.anchor_top
+	c.offset_left = (-mx - w) if right else mx
+	c.offset_right = -mx if right else (mx + w)
+	c.offset_top = (-my - h) if bottom else my
+	c.offset_bottom = -my if bottom else (my + h)
+	return c
+
+
 ## Shrink a one-line label's font until its text fits `max_w` (down to min_size).
 static func fit_text(l: Label, max_w: float, size: int, min_size: int = 12) -> void:
 	var f := font()

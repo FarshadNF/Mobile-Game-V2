@@ -45,6 +45,14 @@ func _ready() -> void:
 		await _coo()
 	if what == "review":
 		await _review()
+	if what == "playthrough":
+		await _playthrough()
+	if what == "lt16":
+		await _coo(16, "lid")
+	if what == "lt20":
+		await _coo(20, "gnome")
+	if what == "sheet":
+		await _sheet()
 	if what == "arsenal":
 		GameState.best_level = 30
 		GameState.level = 30
@@ -782,4 +790,52 @@ func _review() -> void:
 	await _wait(90)
 	await _snap(lv, "r_lose")
 	lv.queue_free()
+
+
+## Real gameplay frames: the bot plays several levels, one picture every few seconds.
+func _playthrough() -> void:
+	var sim := preload("res://tests/flight_sim.gd").new()
+	for spec in [[2, 3], [9, 6], [22, 9], [27, 10]]:
+		GameState.level = int(spec[0])
+		GameState.best_level = int(spec[0])
+		var pl := int(spec[1])
+		GameState.parts = {"wings": pl, "engine": pl, "body": pl, "gun": pl}
+		var sv := _vp()
+		var g: Node = load("res://scenes/flight.tscn").instantiate()
+		g.bot = true
+		sv.add_child(g)
+		await _wait(15)
+		g.start()
+		for f in 60 * 45:
+			sim._bot(g)
+			await get_tree().process_frame
+			if f in [420, 1000, 1700, 2500]:
+				await _snap(sv, "pt_%d_%d" % [int(spec[0]), f])
+			if g.state == g.State.LOSE:
+				break
+		print("PT ", spec[0], " fps=", Engine.get_frames_per_second())
+		sv.queue_free()
+	sim.free()
+
+
+func _sheet() -> void:
+	GameState.medals["3"] = 7 | (1 << 3)
+	GameState.level = 9
+	GameState.best_level = 9
+	var c := ConfigFile.new()
+	c.set_value("map", "shown", 9)
+	c.save("user://map.cfg")
+	var sv := _vp()
+	var m: Node = load("res://scenes/rally_map.tscn").instantiate()
+	sv.add_child(m)
+	await _wait(30)
+	await _snap(sv, "sheet_map")
+	m._open_sheet(9)
+	await _wait(12)
+	await _snap(sv, "sheet_now")
+	m._sheet_hard = true
+	m._open_sheet(3)
+	await _wait(12)
+	await _snap(sv, "sheet_hard")
+	sv.queue_free()
 

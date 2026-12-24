@@ -32,10 +32,13 @@ func _process(delta: float) -> void:
 		var s := _trauma * _trauma
 		if GameState.get_setting("shake"):
 			_cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _max_offset * s
+			_cam.zoom = Vector2.ONE * (1.0 + _max_offset * s * 2.2 / 720.0)     # so the shake never shows the picture's edge
 		else:
 			_cam.offset = Vector2.ZERO
-	elif _cam.offset != Vector2.ZERO:
+			_cam.zoom = Vector2.ONE
+	elif _cam.offset != Vector2.ZERO or _cam.zoom != Vector2.ONE:
 		_cam.offset = Vector2.ZERO
+		_cam.zoom = Vector2.ONE
 
 
 func shake(strength: float = 0.6) -> void:

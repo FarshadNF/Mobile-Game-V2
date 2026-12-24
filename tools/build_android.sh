@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Sky Harbor - Android build helper
+# Sky Junkers - Android build helper
 #
 #   ./tools/build_android.sh apk        # debug-signed APK for testing on device
 #   ./tools/build_android.sh aab        # Play Store bundle (needs a keystore)
@@ -32,20 +32,20 @@ case "$TARGET" in
   apk)
     echo ">> exporting debug APK"
     "$GODOT_BIN" --headless --path "$ROOT" \
-      --export-debug "Android APK (test)" "build/android/SkyHarbor-1.0.0.apk"
-    echo "OK  build/android/SkyHarbor-1.0.0.apk"
+      --export-debug "Android APK (test)" "build/android/SkyJunkers-1.0.0.apk"
+    echo "OK  build/android/SkyJunkers-1.0.0.apk"
     ;;
   aab)
     echo ">> exporting Play Store bundle"
     "$GODOT_BIN" --headless --path "$ROOT" \
-      --export-release "Android AAB (Play Store)" "build/android/SkyHarbor-1.0.0.aab"
-    echo "OK  build/android/SkyHarbor-1.0.0.aab"
+      --export-release "Android AAB (Play Store)" "build/android/SkyJunkers-1.0.0.aab"
+    echo "OK  build/android/SkyJunkers-1.0.0.aab"
     ;;
   windows)
     echo ">> exporting Windows build"
     "$GODOT_BIN" --headless --path "$ROOT" \
-      --export-release "Windows Desktop" "build/windows/SkyHarbor.exe"
-    echo "OK  build/windows/SkyHarbor.exe"
+      --export-release "Windows Desktop" "build/windows/SkyJunkers.exe"
+    echo "OK  build/windows/SkyJunkers.exe"
     ;;
   *)
     echo "usage: $0 [apk|aab|windows]" >&2

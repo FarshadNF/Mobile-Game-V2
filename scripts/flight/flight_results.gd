@@ -48,7 +48,7 @@ func build(p_game: Node, p_res: Dictionary, quip: String, can_revive: bool) -> v
 			if not got:
 				st.modulate = Color(0.2, 0.25, 0.4, 0.9)
 			col.add_child(st)
-			var l := UIKit.small(Loc.t(MEDALS[i][0]), 20, Color(1, 1, 1, 1.0 if got else 0.45))
+			var l := UIKit.small(Loc.t(str(MEDALS[i][0]) + ("_hard" if bool(res.get("hard", false)) else "")), 20, Color(1, 1, 1, 1.0 if got else 0.45))
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			col.add_child(l)
 			st.pivot_offset = st.custom_minimum_size * 0.5

@@ -15,26 +15,27 @@ void vertex() {
 	phase = fract(c.x * 0.0137 + c.y * 0.0003);
 }
 
-float A(sampler2D tx, vec2 uv) {
-	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
-	return texture(tx, uv).a;
+// 1 inside the picture, 0 outside (the quad is bigger than the texture)
+float inb(vec2 uv) {
+	vec2 k = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+	return k.x * k.y;
 }
 
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	vec2 uv = (UV - 0.5) * (1.0 + 2.0 * pad) + 0.5;
-	vec4 c = vec4(texture(TEXTURE, uv).rgb, A(TEXTURE, uv)) * COLOR;
+	vec4 c = vec4(texture(TEXTURE, uv).rgb, (texture(TEXTURE, uv).a * inb(uv))) * COLOR;
 	// sticker outline
 	float around = 0.0;
 	for (int i = 0; i < 8; i++) {
 		float a = float(i) * 0.785398;
-		around = max(around, A(TEXTURE, uv + vec2(cos(a), sin(a)) * px * rim_px));
+		around = max(around, (texture(TEXTURE, uv + vec2(cos(a), sin(a)) * px * rim_px).a * inb(uv + vec2(cos(a), sin(a)) * px * rim_px)));
 	}
 	around = smoothstep(0.15, 0.55, around);
 	vec4 outl = vec4(rim_col.rgb, rim_col.a * around * COLOR.a);
 	// bevel
-	float tl = A(TEXTURE, uv - px * bevel_px);
-	float br = A(TEXTURE, uv + px * bevel_px);
+	float tl = (texture(TEXTURE, uv - px * bevel_px).a * inb(uv - px * bevel_px));
+	float br = (texture(TEXTURE, uv + px * bevel_px).a * inb(uv + px * bevel_px));
 	vec3 col = c.rgb;
 	col = mix(col, vec3(1.0), (1.0 - tl) * 0.45 * c.a);
 	col *= 1.0 - (1.0 - br) * 0.28;

@@ -41,7 +41,7 @@ const DOUBLE_MULT := 2
 ## Bolts inside a level are a bit scarcer (x0.8) so upgrades are worth more;
 ## lieutenants and world bosses pay a big bounty the FIRST time, and their
 ## optional ad pays x3 instead of x2.
-const LEVEL_BOLT_MULT := 0.8
+const LEVEL_BOLT_MULT := 0.88
 const BOSS_AD_MULT := 3
 static func first_bounty(lv: int, role: String) -> int:
 	if role == "world":
@@ -177,6 +177,16 @@ static func first_gears(lv: int, role: String) -> int:
 	if role == "lt":
 		return 4 + 2 * w
 	return 0
+
+
+## HARD: every finished level can be replayed tougher for 3 new medals. No
+## toll and no lock beyond finishing it once. Same enemies, more health and
+## faster shots; it pays more bolts, and each new hard medal pays gears.
+const BOLT_MEDAL := 0.65       # share of a level's bolts for the BOLTS medal
+const HARD_HP := 1.6
+const HARD_SHOT := 1.22
+const HARD_PAY := 1.5
+const HARD_GEARS := 2
 
 
 static func gun_level(w: String) -> int:

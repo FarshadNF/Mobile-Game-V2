@@ -21,6 +21,8 @@ const KINDS := {
 	"spike":     {"r": 9.0, "mode": "straight"},
 	"sock":      {"r": 12.0, "mode": "homing", "turn": 1.9, "life": 2.4},
 	"boomerang": {"r": 12.0, "mode": "boomerang", "back": 0.95},
+	"lid":       {"r": 38.0, "mode": "boomerang", "back": 1.3},
+	"rocketgnome": {"r": 17.0, "mode": "homing", "turn": 1.35, "life": 2.6},
 	"egg":       {"r": 13.0, "mode": "lob", "t": 1.15, "blast": 62.0},
 	"waterbomb": {"r": 15.0, "mode": "lob", "t": 1.3, "blast": 78.0},
 }
