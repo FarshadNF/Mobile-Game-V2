@@ -12,7 +12,7 @@ const INK := Color(0.106, 0.149, 0.286)
 
 ## Painted icons (assets/art/icon_*.png) replace the code drawings when present.
 const ART_ICONS := {
-	"coin": "icon_bolt", "star": "icon_star", "pause": "icon_pause", "back": "icon_back",
+	"coin": "icon_bolt_m", "star": "icon_star_m", "pause": "icon_pause", "back": "icon_back",
 	"gear": "icon_settings", "hangar": "icon_workshop", "gift": "icon_gift", "ad": "icon_ad",
 	"trophy": "icon_trophy", "missions": "icon_missions", "chest": "icon_chest_closed",
 	"chest_open": "icon_chest_open", "vip": "icon_vip", "map": "icon_map",

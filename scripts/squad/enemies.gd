@@ -311,7 +311,9 @@ func _draw_kite() -> void:
 	var cols := [Color(1.0, 0.35, 0.4), Color(0.3, 0.7, 1.0)]
 	for i in 2:
 		var k: Vector2 = a if i == 0 else b
-		if art("enemy_kite", 70.0, k + Vector2(0, 14), sin(t * 2.0 + i) * 0.15):
+		# the tail ribbon swings left / centre / right (frames), mirrored on the two kites
+		var kk := SquadThing.frame_key("enemy_kite", SquadThing.flap_frame(t * 5.0 + float(i) * 2.0))
+		if art(kk, SquadThing.frame_w("enemy_kite", kk, 70.0), k + Vector2(0, 14), sin(t * 2.0 + i) * 0.15):
 			continue
 		var c: Color = (cols[i] as Color).lerp(Color.WHITE, hit_flash * 0.5)
 		var d := PackedVector2Array([k + Vector2(0, -32), k + Vector2(24, 0), k + Vector2(0, 28), k + Vector2(-24, 0)])

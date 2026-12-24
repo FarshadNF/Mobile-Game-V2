@@ -2160,6 +2160,16 @@ func _draw_status() -> void:
 			_st.erase(id)
 			continue
 		var p := (nv as Node2D).position
+		# painted sticker marks (GPT pack 31), side by side above the enemy
+		var marks: Array = []
+		for pair in [["wet", "status_wet"], ["slow_t", "status_glue"], ["burn_t", "status_burn"], ["stun", "status_stun"]]:
+			if float(st.get(pair[0], 0.0)) > 0.0 and Art.has(pair[1]):
+				marks.append(pair[1])
+		if not marks.is_empty():
+			for mi in marks.size():
+				var mp := p + Vector2((float(mi) - 0.5 * float(marks.size() - 1)) * 36.0, -58.0 + sin(tt * 4.0 + float(mi)) * 3.0)
+				Art.draw_centered(_stfx, str(marks[mi]), mp, 34.0)
+			continue
 		if float(st.get("wet", 0.0)) > 0.0:
 			for i in 3:
 				var ph := fmod(tt * 1.6 + float(i) * 0.33, 1.0)

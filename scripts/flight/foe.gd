@@ -92,6 +92,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	_age += delta
 	_flap += delta * 16.0
+	_open_t = maxf(0.0, _open_t - delta)
 	if _wreck:
 		return
 	match kind:
@@ -232,6 +233,7 @@ func _guns(delta: float, rate: float) -> void:
 		"shield":
 			# the lid flips: a ring of spike balls; shut, it only pings a seed
 			if lid > 0.0:
+				_open_t = 0.5                  # the helmet lifts to fire
 				var off := randf() * TAU
 				for i in 8:
 					shoot.emit(position, Vector2.from_angle(off + TAU * float(i) / 8.0) * 230.0, "spike", 1)
@@ -244,6 +246,7 @@ func _guns(delta: float, rate: float) -> void:
 
 
 var _burst_dir := Vector2.DOWN
+var _open_t := 0.0
 var _burst_n := 0
 var _burst_t := 0.0
 
@@ -350,6 +353,17 @@ func _draw_bird(width: float, mod: Color, ang: float = 0.0) -> void:
 	var key := _skin("foe_" + kind)
 	if key == "":
 		key = _bird_key()
+	elif key == "foe_" + kind:
+		# real wing beats / the helmet lifting (frames line up on one canvas)
+		var base := key
+		match kind:
+			"chick":
+				key = SquadThing.frame_key(base, 1 + int(_flap * 0.7) % 2)
+			"shield":
+				key = SquadThing.frame_key(base, 3 if (lid <= 0.0 or _open_t > 0.18) else (2 if _open_t > 0.0 else 1))
+			_:
+				key = SquadThing.frame_key(base, SquadThing.flap_frame(_flap * 0.55))
+		width = SquadThing.frame_w(base, key, width)
 	var hf := hit_flash
 	var tint := Color(mod.r + 1.8 * hf, mod.g + 1.8 * hf, mod.b + 1.8 * hf)
 	if key != "":
@@ -387,17 +401,22 @@ func _draw_thief() -> void:
 		ang = atan2(_v.y, _v.x) - PI * 0.5
 	Glow.shadow(self, Vector2(14, 34), 70.0, 28.0, 0.3)
 	var key := _skin("foe_thief")
+	var framed := false
 	if key == "":
 		key = "enemy_crow" if Art.has("enemy_crow") else ""
+	elif key == "foe_thief" and Art.has("foe_thief_f1"):
+		key = SquadThing.frame_key("foe_thief", SquadThing.flap_frame(_flap * 0.55))
+		framed = true                 # these frames carry the loot sack in its feet
 	var hf := hit_flash
 	if key != "":
-		Art.draw_xf(self, key, Transform2D(ang, Vector2.ZERO), W["thief"] * (1.0 + 0.1 * hf), Color(0.85 + 1.8 * hf, 0.8 + 1.8 * hf, 1.0 + 1.8 * hf))
+		Art.draw_xf(self, key, Transform2D(ang, Vector2.ZERO), SquadThing.frame_w("foe_thief", key, W["thief"]) * (1.0 + 0.1 * hf),
+			Color(1 + 1.8 * hf, 1 + 1.8 * hf, 1 + 1.8 * hf) if framed else Color(0.85 + 1.8 * hf, 0.8 + 1.8 * hf, 1.0 + 1.8 * hf))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		poly(ell(0, 0, 22, 30, 14), Color(0.2, 0.22, 0.3), 3.0)
 	if _st == "eye" or _st == "enter":
 		text("!", Vector2(0, -62), 48, Color(1, 0.85, 0.2))
-	if loot > 0:
+	if loot > 0 and not framed:
 		var sk := _skin("foe_sack")
 		var sp := Vector2(0, 40).rotated(ang)
 		if sk != "":
@@ -430,8 +449,13 @@ func _draw_turret() -> void:
 			draw_circle(Vector2(cos(a) * 37.0, sin(a) * 32.0), 3.5, Color(0.45, 0.45, 0.5))
 	var gk := _skin("foe_turret_gun")
 	var dir := Vector2.from_angle(_aim)
+	var gw := 26.0
+	if gk == "foe_turret_gun" and Art.has("foe_turret_gun_f1"):
+		# rest / recoil with a smoke ring / hot tip
+		gk = SquadThing.frame_key("foe_turret_gun", 2 if _recoil > 0.55 else (3 if _recoil > 0.05 or _burst_n > 0 else 1))
+		gw = 44.0
 	if gk != "":
-		Art.draw_xf(self, gk, Transform2D(_aim + PI * 0.5, -dir * _recoil * 12.0), 26.0, Color(1, 1, 1))
+		Art.draw_xf(self, gk, Transform2D(_aim + PI * 0.5, -dir * _recoil * 12.0), gw, Color(1, 1, 1))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		var n := dir.orthogonal()
@@ -445,11 +469,17 @@ func _draw_turret() -> void:
 func _draw_mine() -> void:
 	Glow.shadow(self, Vector2(16, 40), 60.0, 24.0, 0.25)
 	var key := _skin("foe_mine")
+	var mw: float = W["mine"]
+	if key == "foe_mine" and Art.has("foe_mine_f1"):
+		# light off / on, and swollen when it is about to go
+		var fk := SquadThing.frame_key("foe_mine", 3 if hp < max_hp * 0.5 else (2 if fmod(_age, 0.9) < 0.3 else 1))
+		mw = SquadThing.frame_w("foe_mine", fk, mw)
+		key = fk
 	var pulse := 1.0 + 0.06 * sin(_age * 6.0)
 	var hf := hit_flash
 	draw_line(Vector2(0, 30), Vector2(sin(_age * 2.0) * 8.0, 70), INK, 2.0)
 	if key != "":
-		Art.draw_xf(self, key, Transform2D(0.0, Vector2.ZERO), W["mine"] * pulse, Color(1 + 1.8 * hf, 1 + 1.8 * hf, 1 + 1.8 * hf))
+		Art.draw_xf(self, key, Transform2D(0.0, Vector2.ZERO), mw * pulse, Color(1 + 1.8 * hf, 1 + 1.8 * hf, 1 + 1.8 * hf))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		for i in 8:

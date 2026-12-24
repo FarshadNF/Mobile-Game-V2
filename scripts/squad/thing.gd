@@ -109,3 +109,20 @@ func round_rect(r: Rect2, fill: Color, radius: float, border: Color = INK, bw: f
 static func flap_frame(phase: float) -> int:
 	return [1, 2, 3, 2][int(phase) % 4]
 
+
+## Animation frame of an enemy picture (GPT pack 38: <base>_f1.._f3, all
+## frames of one enemy share one canvas). `idx` 1..3; falls back to the still.
+static func frame_key(base: String, idx: int) -> String:
+	var k := "%s_f%d" % [base, idx]
+	return k if Art.has(k) else base
+
+
+## Width to draw frame `key` so the body matches the still `base` drawn at w
+## (frames have a different canvas: same height is kept).
+static func frame_w(base: String, key: String, w: float) -> float:
+	if key == base or not Art.has(base) or not Art.has(key):
+		return w
+	var b := Art.tex(base).get_size()
+	var f := Art.tex(key).get_size()
+	return w * (f.x / f.y) / (b.x / b.y)
+

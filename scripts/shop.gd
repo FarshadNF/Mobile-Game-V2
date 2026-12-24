@@ -111,6 +111,9 @@ func _build() -> void:
 
 func _row(icon: String, title: String, sub: String, col: Color = UIKit.PANEL) -> HBoxContainer:
 	var card := UIKit.card(26, Color(col, 0.92))
+	var inset := UIKit.kit_box("kit_inset_s", 34.0, -1.0, Vector4(22, 16, 22, 16))
+	if inset != null:
+		card.add_theme_stylebox_override("panel", inset)      # rows: the slim inset frame, not the heavy modal one
 	list.add_child(card)
 	var hb := UIKit.hbox(14)
 	card.add_child(hb)

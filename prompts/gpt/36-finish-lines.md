@@ -34,3 +34,7 @@ NO text, letters, numbers. No people's faces from real life.
 - Top-down like the level tiles, the line exactly at y = 615 across the full width.
 - Plain bands at top and bottom; the middle third stays free for the plane.
 - No text anywhere.
+
+## Round 2 (24 Dec): redo four tiles
+The first round is in the repository. `finish_w1.png` and `finish_w3.png` are approved. Redo **`finish_w2.png`, `finish_w4.png`, `finish_w5.png` and `finish_w6.png`**: they are too pale, empty and flat next to the level tiles. Match the richness of `assets/art/map_desert_01.jpg` … `08.jpg` (World 2) and of `finish_w1.png`: saturated colours, lots of small details on the sides (rocks, plants, props), clear shadows, a crowd that reads at phone size. City (W5) must look like a real rooftop: roof tiles, chimneys, water tanks, a painted helipad circle. Same rules as above; paint with the image tool only, never with code.
+

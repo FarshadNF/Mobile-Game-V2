@@ -5,7 +5,7 @@ An audit of the repository (23 Dec) found these parts of `prompts/gpt/26-batch-r
 ## Session 1: comic panel illustrator: BATCH C (11 images)
 Do BATCH C of `prompts/gpt/26-batch-remaining.md` in full:
 `cs_baron_first_1.png`, `cs_baron_first_2.png`, `cs_baron_first_3.png`, `cs_look4_1.png`, `cs_look4_2.png`, `cs_mom_pre_1.png`, `cs_mom_pre_2.png`, `cs_mom_post_1.png`, `cs_mom_post_2.png`, `cs_mom_post_3.png`, `portraits_miro.png`.
-Read the files that BATCH C lists before drawing. Note: the game is now called **SKY JUNKERS**; never write the old name anywhere.
+Read the files that BATCH C lists before drawing, AND `prompts/gpt/00-CANON.md` and `assets/art_inbox/canon_plane_sheet.png` (task 39): every panel that shows the plane must match the canon exactly and pass the 8 checks in `00-CANON.md` before it is saved. Keep the same scene elements, colours and clothes from panel to panel. Note: the game is now called **SKY JUNKERS**; never write the old name anywhere.
 
 ## Sessions 2 to 5: environment painter: BATCH D, one world per session
 Do BATCH D of `prompts/gpt/26-batch-remaining.md`: SEA in session 2, SNOW in session 3, CITY in session 4, SPACE in session 5. Each world = the map tiles and connectors listed there (the same formula as `map_meadow_*` and `map_desert_*`: 720 x 1080 tiles that join seamlessly top to bottom, and 720 x 480 connectors). Read `gpt_out/WORLD_BIBLE_W3.md` … `W6.md` for each world's look.

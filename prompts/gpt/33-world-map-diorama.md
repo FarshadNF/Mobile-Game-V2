@@ -4,6 +4,7 @@
 The map screen is a tall painted landscape that the player scrolls UP, like the flight itself. Every world is **6 pages**, one painted image each; the pages sit on top of each other and must look like ONE continuous land. A dirt trail winds up through every page; the game draws the signposts, the dotted line, the numbers and the plane ON TOP of your painting, so you paint only the land and the trail. Every page ends at the top with a **LAIR**: the home of that page's lieutenant (or the world boss on page 6), drawn as a landmark next to the last stop.
 
 ## How to work
+- **PAINT with the image tool. NEVER build the pages with code, scripts, PowerShell, noise or geometric drawing.** (The last attempt generated `.task33_tmp/` with a PowerShell script: that is not allowed and was deleted.) Do not create temporary files or folders in the repository.
 - One world per session. Make ALL 6 pages of that world in this same turn, one after another, without stopping or asking. Skip files that already exist in `assets/art_inbox/`. At the end write a short Persian list.
 - Session order: World 1 FARM, then 2 DESERT, 3 SEA, 4 SNOW, 5 CITY, 6 SPACE.
 - File names: `mapw_<world>_<page>.png`, for example `mapw_1_1.png` … `mapw_1_6.png`. Page 1 is the BOTTOM of the world (the start).

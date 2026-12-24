@@ -30,3 +30,6 @@ tests/sim.txt
 
 # own keys (never on GitHub)
 data/keys.cfg
+
+# GPT scratch folders must never be committed
+.task*_tmp/

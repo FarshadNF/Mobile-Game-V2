@@ -725,4 +725,3 @@ func _attacks() -> void:
 	await _wait(3)
 	await _snap(sv, "attacks")
 	sv.queue_free()
-

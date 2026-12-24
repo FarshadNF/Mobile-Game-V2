@@ -93,13 +93,14 @@ static func shadowed(bg: Color, radius: int = 20) -> StyleBoxFlat:
 ## framed = the painted wooden frame (top-level cards/modals only). Nested rows
 ## use a flat, quiet box so frames never sit inside frames.
 static func panel_box(radius: int = 30, fill: Color = PANEL, framed: bool = true) -> StyleBox:
-	var art := Art.stylebox("ui_panel", Color.WHITE, 42.0) if framed else null
+	# the kit's riveted navy frame, at a size where its brass corners stay small
+	var art := Art.stylebox("kit_modal_s" if Art.has("kit_modal_s") else "ui_panel", Color.WHITE, 46.0 if Art.has("kit_modal_s") else 42.0) if framed else null
 	if art != null:
-		# keep content clear of the painted frame band (~30 px) and corner brass
-		art.content_margin_left = 40.0
-		art.content_margin_right = 40.0
-		art.content_margin_top = 40.0
-		art.content_margin_bottom = 38.0
+		# keep content clear of the painted frame band and the corner brass
+		art.content_margin_left = 34.0
+		art.content_margin_right = 34.0
+		art.content_margin_top = 32.0
+		art.content_margin_bottom = 30.0
 		return art
 	if not framed and Art.has("ui_panel"):
 		var f := box(Color(0.07, 0.06, 0.12, 0.72), mini(radius, 20), Color(1.0, 0.85, 0.55, 0.28), 2)
@@ -121,6 +122,16 @@ static func panel_box(radius: int = 30, fill: Color = PANEL, framed: bool = true
 
 ## Candy button face. `lip` = height of the darker 3D edge.
 static func candy(col: Color, pressed: bool = false, radius: int = 28, lip: int = 10) -> StyleBox:
+	# the Sky Junkers kit (GPT pack 29): riveted painted-metal plates by colour
+	var kk := kit_colour(col)
+	if kk != "" and Art.has("kit_btn_" + kk):
+		var ks := Art.stylebox("kit_btn_%s%s" % [kk, "_d" if pressed else ""], Color.WHITE if col.v < 0.95 else Color(1.06, 1.06, 1.06), 34.0, false, 30.0)
+		if ks != null:
+			ks.content_margin_left = 26.0
+			ks.content_margin_right = 26.0
+			ks.content_margin_top = 12.0 if pressed else 8.0
+			ks.content_margin_bottom = 10.0 if pressed else 14.0
+			return ks
 	var art := Art.stylebox("ui_button_pressed" if pressed and Art.has("ui_button_pressed") else "ui_button",
 		col.lightened(0.25), 44.0, false, 36.0)
 	if art != null:
@@ -278,6 +289,21 @@ static func round_icon_button(icon_kind: String, size: int = 84) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(size, size)
 	b.focus_mode = Control.FOCUS_NONE
+	var rk: String = KIT_ROUND.get(icon_kind, "")
+	if rk != "" and Art.has(rk):
+		# a complete painted round button: no extra ring, no icon on top
+		for st: String in ["normal", "hover", "pressed", "disabled"]:
+			var ts := Art.stylebox(rk, Color(0.85, 0.85, 0.85) if st == "pressed" else Color.WHITE, float(size) * 0.2)
+			ts.content_margin_left = 0
+			ts.content_margin_right = 0
+			ts.content_margin_top = 0
+			ts.content_margin_bottom = 0
+			b.add_theme_stylebox_override(st, ts)
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		b.button_down.connect(func() -> void: b.scale = Vector2(0.92, 0.92))
+		b.button_up.connect(func() -> void: b.scale = Vector2.ONE)
+		b.resized.connect(func() -> void: b.pivot_offset = b.size * 0.5)
+		return b
 	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.07, 0.06, 0.12, 0.62 if st != "pressed" else 0.8)
@@ -584,4 +610,35 @@ static func fit_text(l: Label, max_w: float, size: int, min_size: int = 12) -> v
 		fs -= 1
 	l.add_theme_font_size_override("font_size", fs)
 	l.clip_text = true
+
+
+const KIT_ROUND := {"back": "kit_back", "gear": "top_settings", "pause": "kit_pause", "close": "kit_close"}
+
+
+## Which kit plate fits a button colour ("" = keep the wooden plank).
+static func kit_colour(col: Color) -> String:
+	if col.s < 0.22:
+		return ""
+	var h := col.h * 360.0
+	if h >= 75.0 and h < 170.0:
+		return "green"
+	if h >= 170.0 and h < 255.0:
+		return "blue"
+	if h >= 255.0 and h < 330.0:
+		return "purple"
+	if h >= 330.0 or h < 18.0:
+		return "red"
+	return ""
+
+
+## A 9-slice painted piece as a StyleBox, or null.
+static func kit_box(key: String, margin: float, mv: float = -1.0, cm: Vector4 = Vector4(24, 12, 24, 12)) -> StyleBox:
+	if not Art.has(key):
+		return null
+	var s := Art.stylebox(key, Color.WHITE, margin, false, mv)
+	s.content_margin_left = cm.x
+	s.content_margin_top = cm.y
+	s.content_margin_right = cm.z
+	s.content_margin_bottom = cm.w
+	return s
 

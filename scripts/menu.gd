@@ -28,8 +28,8 @@ func _ready() -> void:
 	sky.chunk_seed = GameState.level
 	var ins := UIKit.safe_insets()
 	# the pad sits in the free band between the meta card and the PLAY block
-	var free_top := 250.0 + ins.x
-	var free_bot := view.y - ins.y - (NAV_H + 16.0 + 124.0 + 12.0 + 84.0) - 10.0
+	var free_top := (380.0 if Art.has("logo_emblem") else 250.0) + ins.x
+	var free_bot := view.y - ins.y - (NAV_H + 16.0 + 124.0 + 12.0 + 96.0) - 10.0
 	parade = HeroPlane.new()
 	var use_yard := MenuYard.available()
 	var py := (free_top + free_bot) * 0.5 - 5.0
@@ -103,10 +103,10 @@ func _build_ui() -> void:
 	top_shade.offset_top = 0
 	top_shade.offset_bottom = 104 + ins.x
 	ui.add_child(top_shade)
-	var cp := _currency("coin", 200, 18, true)
+	var cp := _currency("coin", PILL_W, 14, true)
 	coins_lbl = cp
-	gears_lbl = _currency("gear_coin", 150, 230, false)
-	stars_lbl = _currency("star", 150, 392, false)
+	gears_lbl = _currency("gear_coin", PILL_W, 14 + PILL_W + 8, false)
+	stars_lbl = _currency("star", PILL_W, 14 + (PILL_W + 8) * 2.0, false)
 	var gear := UIKit.icon_button("", "gear", UIKit.PANEL_HI, 76, 30)
 	UIKit.corner(gear, "tr", 76, 76, 18, 14)
 	gear.pressed.connect(_open_settings)
@@ -114,7 +114,27 @@ func _build_ui() -> void:
 
 	# logo + slogan ----------------------------------------------------------
 	var logo_y := 116.0
-	if Art.has("logo_en") and Loc.lang != "fa":
+	if Art.has("logo_emblem"):
+		# the brand frame (task 28) with the name set in the game's own font
+		var em := TextureRect.new()
+		em.texture = Art.tex("logo_emblem")
+		em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		em.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ew := 470.0
+		var eh := ew * Art.tex("logo_emblem").get_size().y / Art.tex("logo_emblem").get_size().x
+		UIKit.span_top(em, logo_y - 18.0, eh, (view.x - ew) * 0.5)
+		ui.add_child(em)
+		var nm := UIKit.label(Loc.t("game_title"), 50, Color(0.33, 0.18, 0.08))
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nm.add_theme_color_override("font_outline_color", Color(1.0, 0.95, 0.82))
+		nm.add_theme_constant_override("outline_size", 6)
+		UIKit.span_top(nm, logo_y - 18.0 + eh * 0.52, eh * 0.3, (view.x - ew) * 0.5 + 40.0)
+		UIKit.fit_text(nm, ew - 110.0, 50)
+		ui.add_child(nm)
+		logo_y += eh - 92.0
+	elif Art.has("logo_en") and Loc.lang != "fa":
 		var lt := TextureRect.new()
 		lt.texture = Art.tex("logo_en")
 		lt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -139,16 +159,23 @@ func _build_ui() -> void:
 	var block := UIKit.vbox(12)
 	block.alignment = BoxContainer.ALIGNMENT_END
 	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.span_bottom(block, NAV_H + 16.0, 84 + 12 + 124, 80)
+	UIKit.span_bottom(block, NAV_H + 16.0, 96 + 12 + 124, 80)
 	ui.add_child(block)
 	_build_level_card(block)
 	var play := UIKit.primary_button("", 124, 56)
 	play.custom_minimum_size.y = 124
+	if Art.has("btn_play"):
+		for st: String in ["normal", "hover", "pressed"]:
+			var ps := UIKit.kit_box("btn_play_d" if st == "pressed" else "btn_play", 110.0, 40.0, Vector4.ZERO)
+			ps.texture_margin_right = 46.0
+			play.add_theme_stylebox_override(st, ps)
 	var pl := UIKit.title(Loc.t("play"), 54)
 	pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	play.add_child(pl)
 	UIKit.fill_parent(pl)
 	pl.offset_bottom = -8
+	if Art.has("btn_play"):
+		pl.offset_left = 70                 # clear of the propeller emblem at the left end
 	play.pressed.connect(_play)
 	block.add_child(play)
 	var nxt := FlightLevels.make(GameState.level)
@@ -199,7 +226,12 @@ func _tile(text: String, icon: String, col: Color) -> Button:
 	var b := UIKit.button("", 118, 24, col)
 	b.custom_minimum_size = Vector2(118, 118)
 	b.tooltip_text = text
-	if Art.has("ui_tile"):
+	if Art.has("rail_frame"):
+		for st: String in ["normal", "hover", "pressed"]:
+			var rs := UIKit.kit_box("rail_frame", 40.0, -1.0, Vector4.ZERO)
+			rs.modulate_color = Color(0.85, 0.85, 0.85) if st == "pressed" else Color.WHITE
+			b.add_theme_stylebox_override(st, rs)
+	elif Art.has("ui_tile"):
 		for st: String in ["normal", "hover", "pressed"]:
 			var c := col.lightened(0.25)
 			if st == "hover":
@@ -213,8 +245,8 @@ func _tile(text: String, icon: String, col: Color) -> Button:
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(cc)
 	UIKit.fill_parent(cc)
-	cc.offset_bottom = -9                    # the plank's thicker base
-	var ic := UIIcon.make(icon, 76)
+	cc.offset_bottom = 0 if Art.has("rail_frame") else -9    # the plank's thicker base
+	var ic := UIIcon.make(icon, 66 if Art.has("rail_frame") else 76)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cc.add_child(ic)
 	return b
@@ -224,6 +256,8 @@ var _gift_tw: Tween
 var gears_lbl: Label
 var stars_lbl: Label
 const NAV_H := 116.0
+const PILL_W := 184.0               # 360x106 capsule art at 54 px high
+const PILL_H := 54.0
 const RAIL_TOP := 268.0
 const RAIL_STEP := 136.0
 var spin_btn: Button
@@ -244,8 +278,8 @@ func _side(text: String, icon: String, col: Color, side: String, slot: int, top:
 	cap.add_theme_constant_override("outline_size", 8)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.corner(cap, "t" + side, 120, 28, 6, y + 94.0)
-	UIKit.fit_text(cap, 110.0, 18)
+	UIKit.corner(cap, "t" + side, 120, 30, 6, y + 94.0)
+	UIKit.fit_text(cap, 104.0, 18)
 	ui.add_child(cap)
 	_side_lbls[b] = cap
 	return b
@@ -254,25 +288,31 @@ func _side(text: String, icon: String, col: Color, side: String, slot: int, top:
 ## One currency counter in the top bar (the bolt one opens the shop).
 func _currency(icon: String, w: float, x: float, shop: bool) -> Label:
 	var p := UIKit.pill()
+	# the painted capsule is drawn whole (no 9-slice): the pill keeps its aspect
+	var painted := UIKit.kit_box("top_pill" if shop else "kit_pill", 0.0, 0.0, Vector4(2, 2, 44 if shop else 16, 2))
+	if painted != null:
+		p.add_theme_stylebox_override("panel", painted)
+		p.layout_direction = Control.LAYOUT_DIRECTION_LTR    # the icon sits in the capsule's left socket
 	var hb := UIKit.hbox(6)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(hb)
-	hb.add_child(UIIcon.make(icon, 40))
+	hb.add_child(UIIcon.make(icon, 52 if painted != null else 46))
 	var l := UIKit.label("0", 28, UIKit.GOLD)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hb.add_child(l)
-	if shop:
+	if shop and painted == null:
 		var plus := UIKit.label("+", 34, UIKit.GREEN)
 		plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		hb.add_child(plus)
-	UIKit.corner(p, "tl", w, 60, x, 22)
+	UIKit.corner(p, "tl", w, PILL_H, x, 24)
 	ui.add_child(p)
 	if shop:
 		var hit := Button.new()
 		hit.flat = true
 		hit.focus_mode = Control.FOCUS_NONE
-		UIKit.corner(hit, "tl", w, 60, x, 22)
+		UIKit.corner(hit, "tl", w, PILL_H, x, 24)
 		hit.pressed.connect(_go_shop)
 		ui.add_child(hit)
 	return l
@@ -282,9 +322,11 @@ func _currency(icon: String, w: float, x: float, shop: bool) -> Label:
 func _build_nav(ins: Vector2, ink: Color) -> void:
 	var bar := Panel.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_STOP
-	var sb := UIKit.box(Color(0.36, 0.24, 0.15), 0, ink, 0)
-	sb.border_width_top = 6
-	sb.border_color = Color(0.86, 0.66, 0.3)
+	var sb: StyleBox = UIKit.kit_box("nav_bar", 60.0, 40.0, Vector4.ZERO)
+	if sb == null:
+		sb = UIKit.box(Color(0.36, 0.24, 0.15), 0, ink, 0)
+		(sb as StyleBoxFlat).border_width_top = 6
+		(sb as StyleBoxFlat).border_color = Color(0.86, 0.66, 0.3)
 	bar.add_theme_stylebox_override("panel", sb)
 	UIKit.span_bottom(bar, 0, NAV_H + ins.y, 0)
 	ui.add_child(bar)
@@ -305,7 +347,8 @@ func _build_nav(ins: Vector2, ink: Color) -> void:
 		if here:
 			var plate := Panel.new()
 			plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			plate.add_theme_stylebox_override("panel", UIKit.box(Color(0.25, 0.5, 0.8), 22, ink, 4))
+			var psb: StyleBox = UIKit.kit_box("nav_sel", 40.0, 40.0, Vector4.ZERO)
+			plate.add_theme_stylebox_override("panel", psb if psb != null else UIKit.box(Color(0.25, 0.5, 0.8), 22, ink, 4))
 			b.add_child(plate)
 			UIKit.fill_parent(plate)
 			plate.offset_left = 8
@@ -318,9 +361,20 @@ func _build_nav(ins: Vector2, ink: Color) -> void:
 		var cc := CenterContainer.new()
 		cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(cc)
-		var ic := UIIcon.make(str(t[1]), 62.0 if here else 54.0)
-		if not here:
-			ic.modulate = Color(0.85, 0.85, 0.85)
+		var nk := "icon_nav_%s%s" % [{"workshop": "garage"}.get(str(t[0]), str(t[0])), "" if here else "_off"]
+		var ic: Control
+		if Art.has(nk):
+			var tr := TextureRect.new()
+			tr.texture = Art.tex(nk)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(66, 66) if here else Vector2(56, 56)
+			ic = tr
+		else:
+			ic = UIIcon.make(str(t[1]), 62.0 if here else 54.0)
+			if not here:
+				ic.modulate = Color(0.85, 0.85, 0.85)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cc.add_child(ic)
 		var lb := UIKit.label(Loc.t("tab_" + str(t[0])), 18, Color.WHITE if here else Color(0.95, 0.88, 0.75))
 		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -348,13 +402,18 @@ func _go_map() -> void:
 ## The card above PLAY: where you are, and the star chest you are filling.
 func _build_level_card(into: Control) -> void:
 	var card := PanelContainer.new()
-	var csb := UIKit.box(Color(0.98, 0.94, 0.84), 20, Color(0.45, 0.3, 0.18), 5)
-	csb.content_margin_left = 22
-	csb.content_margin_right = 18
-	csb.content_margin_top = 6
-	csb.content_margin_bottom = 6
+	var csb := UIKit.kit_box("card_level", 50.0, 30.0, Vector4(40, 14, 20, 10))
+	if csb == null:
+		csb = UIKit.box(Color(0.98, 0.94, 0.84), 20, Color(0.45, 0.3, 0.18), 5)
+		csb.content_margin_left = 22
+		csb.content_margin_right = 18
+		csb.content_margin_top = 6
+		csb.content_margin_bottom = 6
+	else:
+		(csb as StyleBoxTexture).texture_margin_right = 110.0
+		card.layout_direction = Control.LAYOUT_DIRECTION_LTR    # chest socket is on the right of the art
 	card.add_theme_stylebox_override("panel", csb)
-	card.custom_minimum_size.y = 84
+	card.custom_minimum_size.y = 96
 	into.add_child(card)
 	var hb := UIKit.hbox(12)
 	card.add_child(hb)
@@ -362,7 +421,7 @@ func _build_level_card(into: Control) -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(left)
 	var ink := Color(0.106, 0.149, 0.286)
-	var wl := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)), 22, Color(0.45, 0.3, 0.18), 0)
+	var wl := UIKit.label(Loc.t("world_%d" % FlightCfg.world_of(GameState.level)), 19, Color(0.45, 0.3, 0.18), 0)
 	left.add_child(wl)
 	var ll := UIKit.label(Loc.f("level_short", [FlightCfg.index_in_world(GameState.level)]), 30, ink, 0)
 	left.add_child(ll)

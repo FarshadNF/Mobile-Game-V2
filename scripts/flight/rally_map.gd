@@ -349,7 +349,7 @@ func _draw_trail(top: float, bot: float) -> void:
 
 func _draw_border(w: int, yb: float) -> void:
 	for i in 9:
-		var ck := "cloud_%02d" % (i % 3 + 1)
+		var ck := "fog_%d" % (i % 5 + 1) if Art.has("fog_1") else "cloud_%02d" % (i % 3 + 1)
 		var x := -60.0 + float(i) * 105.0
 		var y := yb - 30.0 + sin(float(i) * 1.7) * 26.0
 		if Art.has(ck):
@@ -362,9 +362,15 @@ func _draw_border(w: int, yb: float) -> void:
 	var fs := 30
 	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var r := Rect2(360.0 - tw * 0.5 - 30.0, yb - 54.0, tw + 60.0, 62.0)
-	map.draw_rect(r.grow(4.0), INK)
-	map.draw_rect(r, UIKit.CORAL)
-	map.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 10.0), Vector2(r.size.x, 10.0)), Color(0, 0, 0, 0.18))
+	var bk := "map_banner_w%d" % w
+	if Art.has(bk):
+		# the world's own cloth ribbon (GPT pack 35), the name on its middle
+		var bw := maxf(tw + 200.0, 460.0)
+		Art.draw_centered(map, bk, Vector2(360.0, yb - 24.0), bw)
+	else:
+		map.draw_rect(r.grow(4.0), INK)
+		map.draw_rect(r, UIKit.CORAL)
+		map.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 10.0), Vector2(r.size.x, 10.0)), Color(0, 0, 0, 0.18))
 	map.draw_string_outline(f, r.position + Vector2(30, 43), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, INK)
 	map.draw_string(f, r.position + Vector2(30, 43), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
@@ -382,9 +388,9 @@ func _draw_fog(top: float, bot: float) -> void:
 	for i in 8:
 		var x := -40.0 + float(i) * 115.0
 		var y := edge + 10.0 + sin(float(i) * 2.3 + _t * 0.4) * 18.0
-		var ck := "cloud_%02d" % (i % 3 + 1)
+		var ck := "fog_%d" % (i % 5 + 1) if Art.has("fog_1") else "cloud_%02d" % (i % 3 + 1)
 		if Art.has(ck):
-			Art.draw_centered(map, ck, Vector2(x, y), 260.0, 0.0, Color(0.92, 0.95, 1.0, 0.95))
+			Art.draw_centered(map, ck, Vector2(x, y), 280.0, 0.0, Color(0.95, 0.97, 1.0, 0.97))
 		else:
 			map.draw_circle(Vector2(x, y), 80.0, Color(0.86, 0.9, 0.97, 0.9))
 
@@ -396,6 +402,10 @@ func _draw_stop(lv: int, sp: Vector2) -> void:
 	var key := "stop_locked" if locked else ("stop_current" if lv == frontier else "stop_done")
 	if role != "":
 		key = "stop_boss"
+	# every world has its own signposts (GPT pack 35): stop_<state>_w<N>
+	var wk := "%s_w%d" % [key, world_of_stop(lv)]
+	if Art.has(wk):
+		key = wk
 	var w := 150.0 if role == "world" else (128.0 if role != "" else 112.0)
 	var pulse := 1.0 + (0.05 * sin(_t * 5.0) if lv == frontier else 0.0)
 	var tint := Color(0.62, 0.6, 0.66) if locked and role != "" else Color.WHITE
@@ -408,7 +418,8 @@ func _draw_stop(lv: int, sp: Vector2) -> void:
 		var tx := Art.tex(key)
 		var h := w * pulse * tx.get_size().y / tx.get_size().x
 		map.draw_texture_rect(tx, Rect2(sp.x - w * pulse * 0.5, sp.y + 8.0 - h, w * pulse, h), false, tint)
-		face = sp + Vector2(0, 8.0 - h * float({"stop_current": 0.6, "stop_boss": 0.52}.get(key, 0.62)))
+		var base := key.get_slice("_w", 0)
+		face = sp + Vector2(0, 8.0 - h * float({"stop_current": 0.6, "stop_boss": 0.52}.get(base, 0.62)))
 	else:
 		map.draw_circle(face, w * 0.34, INK)
 		map.draw_circle(face, w * 0.3, Color(0.75, 0.55, 0.32))
